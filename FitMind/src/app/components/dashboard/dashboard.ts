@@ -19,6 +19,7 @@ import { ChartsService } from '../../services/charts.service';
 import { PaymentService, SubscriptionStatus } from '../../services/payment.service';
 import { UserProfile } from '../../models/user-profile.interface';
 import { FoodEntry, WorkoutEntry, WeightEntry, MoodEntry, SleepEntry, StressEntry } from '../../models/user-fitness-data.interface';
+import { EMPTY_ENTRIES, targetCalories } from '../../ai/context';
 import { User } from '@angular/fire/auth';
 
 @Component({
@@ -289,7 +290,8 @@ export class DashboardComponent implements OnInit {
         this.userProfile = profile;
         if (profile) {
           this.weightForm.weight = profile.currentWeight || 0;
-          this.todayStats.calories.target = profile.targetCalories || 2000;
+          // the same daily target the coach and the meal plan use (profile value, else computed from the profile)
+          this.todayStats.calories.target = targetCalories({ profile, entries: { ...EMPTY_ENTRIES }, now: new Date() }) || 2000;
           this.todayStats.calories.remaining = this.todayStats.calories.target;
         }
       },
@@ -922,7 +924,6 @@ export class DashboardComponent implements OnInit {
   // ===== TVORBA GRAFOV =====
 
   createPieChart(data: any, title: string): any {
-    console.log(`[CHART] Data for ${title}:`, data);
     if (!data || Object.keys(data).length === 0) {
       return {
         // title: { text: title, left: 'center', textStyle: { color: '#555', fontSize: 14 } },
@@ -1023,10 +1024,10 @@ export class DashboardComponent implements OnInit {
   createLineChart(data: any[], title: string, valueKey: string): any {
     if (!data || data.length === 0) {
       return {
-        title: { text: title, left: 'center', textStyle: { color: '#3ddc84' } },
-        xAxis: { type: 'category', data: [] },
-        yAxis: { type: 'value' },
-        series: [{ data: [], type: 'line' }]
+        graphic: [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Zatiaľ žiadne záznamy', fill: '#777', fontSize: 13 } }],
+        xAxis: { show: false, type: 'category', data: [] },
+        yAxis: { show: false, type: 'value' },
+        series: []
       };
     }
 
@@ -1039,7 +1040,7 @@ export class DashboardComponent implements OnInit {
     const values = data.map(d => d[valueKey] || 0);
 
     return {
-      title: { text: title, left: 'center', textStyle: { color: '#3ddc84' } },
+      grid: { left: 40, right: 16, top: 24, bottom: 32 },
       tooltip: { trigger: 'axis' },
       xAxis: {
         type: 'category',
@@ -1078,10 +1079,10 @@ export class DashboardComponent implements OnInit {
   createBarChart(data: any, title: string): any {
     if (!data || Object.keys(data).length === 0) {
       return {
-        title: { text: title, left: 'center', textStyle: { color: '#3ddc84' } },
-        xAxis: { type: 'category', data: [] },
-        yAxis: { type: 'value' },
-        series: [{ type: 'bar', data: [] }]
+        graphic: [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Zatiaľ žiadne záznamy', fill: '#777', fontSize: 13 } }],
+        xAxis: { show: false, type: 'category', data: [] },
+        yAxis: { show: false, type: 'value' },
+        series: []
       };
     }
 
@@ -1091,7 +1092,7 @@ export class DashboardComponent implements OnInit {
     }));
 
     return {
-      title: { text: title, left: 'center', textStyle: { color: '#3ddc84' } },
+      grid: { left: 40, right: 16, top: 24, bottom: 32 },
       tooltip: { trigger: 'axis' },
       xAxis: {
         type: 'category',

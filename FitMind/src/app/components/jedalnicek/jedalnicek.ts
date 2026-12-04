@@ -49,12 +49,12 @@ export class JedalnicekComponent implements OnInit, OnDestroy {
   constructor(private authService: AuthService, private aiService: AiService) { }
 
   ngOnInit(): void {
-    this.regenerate();
+    // the plan waits for the profile, so it never shows a generic 2000 kcal first
     this.userSubscription = this.authService.getCurrentUser().subscribe(user => {
-      if (!user?.uid) return;
+      if (!user?.uid) { this.regenerate(); return; }
       this.aiService.getCoachContext(user.uid).subscribe({
         next: ctx => { this.context = ctx; this.regenerate(); },
-        error: () => { /* ostane všeobecný jedálniček */ }
+        error: () => this.regenerate() // všeobecný jedálniček
       });
     });
   }
