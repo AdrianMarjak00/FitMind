@@ -79,7 +79,7 @@ describe('food logging', () => {
   });
 
   it('estimates an unknown dish by type instead of refusing', () => {
-    const result = respond('zjedol som babkin zapekaný baklažán', context());
+    const result = respond('zjedol som babkinu zeleninovú zapekanku', context());
     const [entry] = result.actions.filter((a): a is Save => a.kind === 'save');
     expect(entry.data.name).toContain('(odhad)');
     expect(entry.data.calories).toBeGreaterThan(100);
@@ -256,5 +256,42 @@ describe('unknown and branded foods', () => {
   it('does not ask about non-food words with numbers', () => {
     expect(respond('zjedol som 2 vajcia pred 3 hodinami', context()).pending).toBeUndefined();
     expect(respond('mal som 2 schôdzky', context()).pending).toBeUndefined();
+  });
+});
+
+describe('real-world sentences from a sweep', () => {
+  const names = (message: string) => saves(message).map(a => a.data.name);
+  const intent = (message: string) => respond(message, context()).intent;
+
+  it('does not confuse similar words with other foods', () => {
+    expect(names('zjedol som pečené zemiaky')).toEqual(['Zemiaky (varené) (200 g)']);
+    expect(names('mal som pečené kuracie stehno s hranolkami')).toHaveLength(2);
+    expect(names('mal som bravčový rezeň so zemiakovým šalátom')).toHaveLength(2);
+    expect(names('zjedol som cuketu a baklažán na grile')).toEqual(['Cuketa (200 g)', 'Baklažán (200 g)']);
+  });
+
+  it('counts bread slices once', () => {
+    expect(names('zjedol som 2 krajce chleba s maslom a šunkou')).toEqual(['Chlieb s maslom (120 g)', 'Šunka (40 g)']);
+  });
+
+  it('knows more generic foods', () => {
+    expect(names('zjedol som 3 mandarínky')).toEqual(['Mandarínka (240 g)']);
+    expect(names('zjedol som kukuričné lupienky s mliekom')[0]).toContain('Cornflakes');
+    expect(names('mal som cestoviny s pestom')[1]).toContain('Pesto');
+    expect(names('mal som tvarohové knedle')[0]).toContain('Ovocné knedle');
+  });
+
+  it('understands weight without a verb and the daily intake question', () => {
+    expect(saves('dnes ráno 80,2 kg')[0].data.weight).toBe(80.2);
+    expect(intent('aký mám dnes príjem')).toBe('today');
+  });
+
+  it('answers steps, sauna, night eating and workout food questions', () => {
+    expect(intent('koľko krokov mám denne prejsť')).toBe('topic:steps');
+    expect(intent('bol som v saune')).toBe('topic:sauna');
+    expect(intent('je dobré jesť v noci')).toBe('topic:evening-carbs');
+    expect(intent('čo mám jesť pred tréningom')).toBe('topic:workout-fuel');
+    expect(intent('čo mám jesť po tréningu')).toBe('topic:workout-fuel');
+    expect(saves('prešiel som 8000 krokov')[0].type).toBe('exercise');
   });
 });
