@@ -2,10 +2,6 @@
 
   <div class="container">
     <header class="page-header">
-      <div class="main-badge">
-        <mat-icon>manage_accounts</mat-icon>
-        <span>MOJE NASTAVENIA</span>
-      </div>
       <h1 class="title-lg">Tvoj <span>Profil</span></h1>
       <p class="subtitle">Uprav si svoje údaje a spravuj svoje predplatné.</p>
     </header>
@@ -209,7 +205,7 @@
         <button mat-raised-button class="save-btn" (click)="saveProfile()" [disabled]="isSaving">
           <mat-spinner diameter="20" *ngIf="isSaving"></mat-spinner>
           <mat-icon *ngIf="!isSaving">save</mat-icon>
-          {{ isSaving ? 'UKLADÁM...' : 'ULOŽIŤ ZMENY' }}
+          {{ isSaving ? 'Ukladám…' : 'Uložiť zmeny' }}
         </button>
 
         <button mat-stroked-button class="logout-btn" (click)="logout()">

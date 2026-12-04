@@ -8,6 +8,8 @@
 export function norm(input: string): string {
   return (input || '')
     .toLowerCase()
+    // písmená, ktoré NFD nerozloží (poľské ł, nemecké ß)
+    .replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/ø/g, 'o')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/(\d),(\d)/g, '$1.$2')

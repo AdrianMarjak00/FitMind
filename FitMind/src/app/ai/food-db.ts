@@ -3,6 +3,8 @@
  * Hodnoty sú orientačné priemery na 100 g (pri nápojoch na 100 ml).
  */
 
+import { EXTRA_ALIASES, REGIONAL_FOODS } from './food-regional';
+
 export interface FoodItem {
   name: string;
   /** Aliasy bez diakritiky – porovnávajú sa cez stemmer. */
@@ -307,3 +309,13 @@ export const FOODS: FoodItem[] = [
   f('Paradajková omáčka', 'paradajkova omacka|paradajkovou omackou|rajcinova omacka', 60, 1.5, 9, 2, 120),
   f('Omáčka', 'omacka|omackou|stava z masa|vypek', 90, 2, 7, 6, 80)
 ];
+
+// --- Regionálne jedlá (SK, CZ, PL, HU, AT) – food-regional.ts ---
+// Vkladajú sa na začiatok, aby pri rovnakom slove mali prednosť pred všeobecným jedlom.
+FOODS.unshift(...REGIONAL_FOODS.map(([name, aliases, kcal, protein, carbs, fats, portion, o]) =>
+  f(name, aliases, kcal, protein, carbs, fats, portion, { pc: o?.pc, d: o?.d })));
+
+for (const [name, aliases] of Object.entries(EXTRA_ALIASES)) {
+  const item = FOODS.find(food => food.name === name);
+  if (item) item.aliases.push(...aliases.split('|'));
+}

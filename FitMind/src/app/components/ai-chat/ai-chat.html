@@ -1,10 +1,10 @@
 <div class="chat-layout-wrapper">
   <aside class="chat-history-sidebar" [class.open]="showHistory">
     <div class="sidebar-header">
-      <h4>📜 Konverzácie</h4>
+      <h4>Konverzácie</h4>
       <div class="sidebar-header-actions">
-        <button class="new-chat-btn" (click)="onNewConversation()" title="Nový chat">+</button>
-        <button class="mobile-close" (click)="showHistory = false">✕</button>
+        <button class="new-chat-btn icon-only" (click)="onNewConversation()" title="Nový chat" aria-label="Nový chat"><mat-icon aria-hidden="true">add</mat-icon></button>
+        <button class="mobile-close icon-only" (click)="showHistory = false" aria-label="Zavrieť konverzácie"><mat-icon aria-hidden="true">close</mat-icon></button>
       </div>
     </div>
     <div class="history-items">
@@ -25,7 +25,7 @@
           <span class="last-message">{{ conv.lastMessage }}</span>
           }
         </div>
-        <button class="delete-conv-btn" (click)="onDeleteConversation($event, conv.id)" title="Vymazať">🗑️</button>
+        <button class="delete-conv-btn" (click)="onDeleteConversation($event, conv.id)" title="Vymazať" aria-label="Vymazať konverzáciu"><mat-icon aria-hidden="true">delete_outline</mat-icon></button>
       </div>
       }
     </div>
@@ -34,20 +34,20 @@
   <div class="ai-chat-container">
     <div class="chat-header">
       <div class="header-left-side">
-        <button class="history-toggle-btn" (click)="showHistory = !showHistory" aria-label="Konverzácie">📜</button>
+        <button class="history-toggle-btn" (click)="showHistory = !showHistory" aria-label="Konverzácie"><mat-icon aria-hidden="true">history</mat-icon></button>
         <div class="chat-title">
-          <h3>🤖 AI tréner</h3>
+          <h3><span class="trainer-mark" aria-hidden="true">✦</span> Tréner</h3>
           <small>Zapíše jedlo, poradí a zostaví plán</small>
         </div>
       </div>
       <div class="header-buttons">
         <button class="llm-btn" [class.on]="llmState.status === 'ready'" [class.loading]="llmState.status === 'loading'"
           (click)="showLlmInfo = !showLlmInfo" title="Rozšírený režim – jazykový model v zariadení">
-          🧠
+          <mat-icon aria-hidden="true">psychology</mat-icon>
           @if (llmState.status === 'loading') { <span>{{ llmState.progress }}%</span> }
           @if (llmState.status === 'ready') { <span>ON</span> }
         </button>
-        <button (click)="clearChat()" class="clear-btn" title="Vyčistiť konverzáciu">🗑️</button>
+        <button (click)="clearChat()" class="clear-btn" title="Vyčistiť konverzáciu" aria-label="Vyčistiť konverzáciu"><mat-icon aria-hidden="true">delete_sweep</mat-icon></button>
       </div>
     </div>
 
@@ -85,8 +85,8 @@
     </div>
     }
 
-    @if (!userId) { <div class="warning-message">⚠️ Pre použitie AI coacha sa musíte prihlásiť</div> }
-    @if (sendError) { <div class="warning-message">⚠️ {{ sendError }}</div> }
+    @if (!userId) { <div class="warning-message">Pre použitie AI coacha sa musíte prihlásiť</div> }
+    @if (sendError) { <div class="warning-message">{{ sendError }}</div> }
 
     @if (userId && !isPremium && !canSendMessage) {
     <div class="upgrade-banner">

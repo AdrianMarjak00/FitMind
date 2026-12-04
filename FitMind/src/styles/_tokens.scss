@@ -25,12 +25,12 @@
   --fm-radius-sm: #{$radius-sm};
   --fm-radius-md: #{$radius-md};
   --fm-radius: #{$radius-lg};
-  --fm-header-h: 80px;
+  --fm-header-h: 72px;
   --fm-bottom-nav-h: 64px;
   --fm-safe-top: env(safe-area-inset-top, 0px);
   --fm-safe-bottom: env(safe-area-inset-bottom, 0px);
 
-  @media (max-width: 768px) {
-    --fm-header-h: 60px;
+  @media (max-width: 639px) {
+    --fm-header-h: 56px;
   }
 }

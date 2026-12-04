@@ -20,49 +20,49 @@
   @media (max-width: $bp-phone) { padding: 32px 0; }
 }
 
+// rovnaká šírka a okraje ako úvodná stránka
 .container {
-  max-width: $container;
+  width: min(100% - 2 * #{$gut}, #{$container});
   margin: 0 auto;
-  padding: 0 $gutter;
+  padding: 0;
+
+  @media (max-width: 1023px) { width: min(100% - 2 * #{$gut-tablet}, #{$container}); }
+  @media (max-width: 639px) { width: calc(100% - 2 * #{$gut-phone}); }
 }
 
+// Nadpis stránky ako sekcie na úvodnej stránke: nadpis vľavo, jedna veta vedľa neho
 .page-header {
-  text-align: center;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 24px 64px;
+  align-items: end;
+  text-align: left;
   margin-bottom: 48px;
 
+  @media (max-width: 1023px) { grid-template-columns: minmax(0, 1fr); }
   @media (max-width: $bp-phone) { margin-bottom: 32px; }
 }
 
-.main-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  background: rgba($primary, 0.1);
-  border: 1px solid rgba($primary, 0.2);
-  border-radius: $radius-pill;
-  padding: 8px 18px;
-  margin-bottom: 20px;
-
-  mat-icon { color: $primary; font-size: 20px; width: 20px; height: 20px; }
-  span { color: $primary; font-size: 0.85rem; font-weight: 600; }
-}
+.main-badge { display: none; }
 
 .title-lg {
   font-family: $font;
-  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  font-size: $t-h2;
   font-weight: $display-weight;
   letter-spacing: $display-tracking;
-  line-height: 1.05;
+  line-height: 1.1;
   color: $ink;
-  margin: 12px 0 16px;
+  margin: 0;
+  text-wrap: balance;
 
   span { color: inherit; }
 }
 
 .subtitle {
   color: $ink-soft;
-  font-size: 1.05rem;
-  line-height: 1.6;
-  max-width: 600px;
-  margin: 0 auto;
+  font-size: $t-lead;
+  line-height: 1.5;
+  max-width: 56ch;
+  margin: 0;
+  text-wrap: pretty;
 }

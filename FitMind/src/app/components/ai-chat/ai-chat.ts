@@ -1,3 +1,4 @@
+import { MatIconModule } from '@angular/material/icon';
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewChecked } from '@angular/core';
 import { AiService, WeeklyReport, GoalProgress, Conversation } from '../../services/ai.service';
 import { AuthService } from '../../services/auth.service';
@@ -12,7 +13,7 @@ import { Subscription } from 'rxjs';
 @Component({
   selector: 'app-ai-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, RouterModule],
+  imports: [CommonModule, FormsModule, DatePipe, RouterModule, MatIconModule],
   templateUrl: './ai-chat.html',
   styleUrls: ['./ai-chat.scss']
 })

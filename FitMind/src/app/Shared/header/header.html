@@ -1,60 +1,46 @@
-<mat-toolbar class="main-header">
+<header class="main-header">
   <div class="header-container">
-    <a class="logo-wrapper" routerLink="/">
+    <a class="logo-wrapper" href="/" aria-label="FitMind – domov">
       <svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2.5" width="20" height="5.5" rx="2.75"/><rect x="2" y="9.25" width="14" height="5.5" rx="2.75"/><rect x="2" y="16" width="8" height="5.5" rx="2.75"/></svg>
       <span class="logo">FitMind</span>
     </a>
 
-    <span class="spacer"></span>
-
-    <nav class="desktop-nav">
-      <a mat-button href="/">
-        Domov
-      </a>
-      <a mat-button routerLink="/jedalnicek" routerLinkActive="active-link">
-        Jedálničky
-      </a>
-      <a mat-button routerLink="/training" routerLinkActive="active-link">
-        Tréningy
-      </a>
+    <nav class="desktop-nav" aria-label="Hlavná navigácia">
       @if (currentUser()) {
-        <a mat-button routerLink="/dashboard" routerLinkActive="active-link">
-          Prehľad
-        </a>
-        <a mat-button routerLink="/ai-chat" routerLinkActive="active-link">
-          Tréner
-        </a>
+        <a class="nav-link" routerLink="/dashboard" routerLinkActive="active-link" ariaCurrentWhenActive="page">Prehľad</a>
+        <a class="nav-link" routerLink="/ai-chat" routerLinkActive="active-link" ariaCurrentWhenActive="page">Tréner</a>
       }
+      <a class="nav-link" routerLink="/jedalnicek" routerLinkActive="active-link" ariaCurrentWhenActive="page">Jedálničky</a>
+      <a class="nav-link" routerLink="/training" routerLinkActive="active-link" ariaCurrentWhenActive="page">Tréningy</a>
     </nav>
 
     <div class="actions">
       @if (!currentUser()) {
-        <a mat-button routerLink="/login" class="login-ghost-btn hide-mobile">Prihlásiť sa</a>
-        <a mat-flat-button routerLink="/register" class="cta-btn btn-custom-green">Registrácia</a>
+        <a class="nav-link login-ghost-btn" routerLink="/login">Prihlásiť sa</a>
+        <a class="btn-primary hide-narrow" routerLink="/register">Založiť účet zadarmo</a>
       } @else {
-        <button mat-icon-button class="settings-btn hide-with-bottom-nav" routerLink="/settings" matTooltip="Nastavenia profilu">
-          <mat-icon>manage_accounts</mat-icon>
-        </button>
-
-        <button mat-icon-button class="logout-btn hide-with-bottom-nav" (click)="logout()" matTooltip="Odhlásiť sa">
+        <a class="icon-btn hide-with-bottom-nav" routerLink="/settings" routerLinkActive="active-link" matTooltip="Profil a nastavenia" aria-label="Profil a nastavenia">
+          <mat-icon>person</mat-icon>
+        </a>
+        <button type="button" class="icon-btn hide-with-bottom-nav" (click)="logout()" matTooltip="Odhlásiť sa" aria-label="Odhlásiť sa">
           <mat-icon>logout</mat-icon>
         </button>
       }
-      
-      <button mat-icon-button class="mobile-menu-btn" [class.hide-with-bottom-nav]="currentUser()" (click)="toggleMobileMenu()"
-        [attr.aria-label]="isMobileMenuOpen() ? 'Zavrieť menu' : 'Otvoriť menu'">
+
+      <button type="button" class="icon-btn mobile-menu-btn" [class.hide-with-bottom-nav]="currentUser()" (click)="toggleMobileMenu()"
+        [attr.aria-label]="isMobileMenuOpen() ? 'Zavrieť menu' : 'Otvoriť menu'" [attr.aria-expanded]="isMobileMenuOpen()">
         <mat-icon>{{ isMobileMenuOpen() ? 'close' : 'menu' }}</mat-icon>
       </button>
     </div>
   </div>
-</mat-toolbar>
+</header>
 
 @if (isMobileMenuOpen()) {
   <div class="mobile-menu-overlay" (click)="toggleMobileMenu()">
     <nav class="mobile-nav" (click)="$event.stopPropagation()">
       <div class="mobile-nav-header">
-        <span class="logo">Fit<span>Mind</span></span>
-        <button mat-icon-button (click)="toggleMobileMenu()">
+        <span class="logo">FitMind</span>
+        <button type="button" class="icon-btn" (click)="toggleMobileMenu()" aria-label="Zavrieť menu">
           <mat-icon>close</mat-icon>
         </button>
       </div>
@@ -87,6 +73,9 @@
           <div class="menu-divider"></div>
           <a routerLink="/login" class="mobile-login-link" (click)="toggleMobileMenu()">
             <mat-icon>login</mat-icon> Prihlásiť sa
+          </a>
+          <a routerLink="/register" (click)="toggleMobileMenu()">
+            <mat-icon>person_add</mat-icon> Založiť účet zadarmo
           </a>
         }
       </div>

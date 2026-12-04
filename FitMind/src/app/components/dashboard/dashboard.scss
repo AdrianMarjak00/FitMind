@@ -1,17 +1,13 @@
 @use 'theme' as *;
 
-// --- PREMENNÉ ---
-// Zmenená farba na tú sýtejšiu z druhého obrázka
-
 // --- ZÁKLADNÝ RESET ---
 .modern-dashboard {
   background-color: $bg;
   color: $ink;
-  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   padding-bottom: 50px;
 
-  h1, h2, h3 { margin: 0; font-weight: 700; }
+  h1, h2, h3 { margin: 0; font-weight: $display-weight; letter-spacing: $display-tracking; }
 }
 
 // --- EMAIL VERIFICATION BANNER ---
@@ -78,19 +74,15 @@
 
 // --- HERO SEKCIA ---
 .hero-section {
-  padding: 40px 0;
+  padding: 56px 0 24px;
   background: none;
-  
-  .container {
-    max-width: 1300px;
-    margin: 0 auto;
-    padding: 0 20px;
-  }
+
+  @media (max-width: 639px) { padding: 32px 0 16px; }
 
   .greeting {
-    margin-bottom: 30px;
-    h1 { font-size: 2.2rem; letter-spacing: -0.5px; }
-    p { color: $muted; font-size: 1.1rem; margin-top: 5px; }
+    margin-bottom: 32px;
+    h1 { font-size: $t-h2; line-height: 1.1; }
+    p { color: $muted; font-size: $t-lead; margin: 8px 0 0; }
   }
 }
 
@@ -98,19 +90,17 @@
 .daily-goals {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 20px;
+  gap: 16px;
 
+  // karta ako na úvodnej stránke („Dnes 1 214 z 2 330 kcal“): malý popis, veľké číslo, tenký pruh
   .goal-card {
     background: $surface;
     border: 1px solid $line;
-    border-radius: 20px;
+    border-radius: $radius-lg;
     padding: 24px;
-    transition: transform 0.3s ease, border-color 0.3s ease;
+    transition: border-color $dur-fast $ease-out;
 
-    &:hover {
-      transform: translateY(-5px);
-      border-color: rgba($primary, 0.3);
-    }
+    &:hover { border-color: $line-strong; }
 
     .card-header {
       display: flex;
@@ -120,23 +110,23 @@
       .icon {
         display: grid;
         place-items: center;
-        width: 40px;
-        height: 40px;
-        padding: 8px;
+        width: 32px;
+        height: 32px;
+        padding: 6px;
         box-sizing: border-box;
-        font-size: 24px;
+        font-size: 20px;
         border-radius: $radius-sm;
         background: rgba($primary, 0.1);
         color: $primary;
       }
-      h3 { font-size: 1.1rem; color: $muted; text-transform: none; letter-spacing: normal; }
+      h3 { font-size: 15px; font-weight: 500; color: $ink-soft; text-transform: none; letter-spacing: normal; }
     }
 
     .numbers {
       margin-bottom: 10px;
-      .current { font-size: 2.5rem; font-weight: 600; }
-      .separator { color: $muted; margin: 0 8px; font-size: 1.5rem; }
-      .target { color: $muted; font-size: 1.2rem; }
+      .current { font-size: $t-stat; font-weight: $display-weight; letter-spacing: $display-tracking; font-variant-numeric: tabular-nums; }
+      .separator { color: $muted; margin: 0 6px; font-size: 1.25rem; }
+      .target { color: $muted; font-size: 1rem; }
     }
 
     .remaining {
@@ -148,23 +138,23 @@
     }
 
     .progress-bar {
-      height: 10px;
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 20px;
+      height: 6px;
+      background: $line;
+      border-radius: $radius-pill;
       overflow: hidden;
       margin-bottom: 8px;
 
       .progress-fill {
         height: 100%;
         background: $primary;
-        border-radius: 20px;
-        transition: width 1s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+        border-radius: inherit;
+        transition: width 600ms $ease-out;
       }
     }
 
     .percentage {
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: $t-label;
+      font-weight: 500;
       color: $primary;
     }
   }
@@ -186,12 +176,15 @@
 
 // --- HLAVNÝ KONTAJNER ---
 .dashboard-container {
-  max-width: 1300px;
+  width: min(100% - 2 * #{$gut}, #{$container});
   margin: 0 auto;
-  padding: 20px;
+  padding: 24px 0;
   display: grid;
   grid-template-columns: 380px 1fr;
-  gap: 30px;
+  gap: 32px;
+
+  @media (max-width: 1023px) { width: min(100% - 2 * #{$gut-tablet}, #{$container}); }
+  @media (max-width: 639px) { width: calc(100% - 2 * #{$gut-phone}); }
 
   @media (max-width: 1100px) {
     grid-template-columns: 1fr;
@@ -241,7 +234,7 @@
       background: $primary;
       color: $bg;
       border-color: $primary;
-      font-weight: 700;
+      font-weight: 600;
     }
   }
 }
@@ -305,7 +298,7 @@
 
     .icon { font-size: 1.4rem; }
     .label { font-size: 0.8rem; color: $muted; margin: 0; }
-    .value { font-size: 1.1rem; font-weight: 700; margin: 0; }
+    .value { font-size: 1.1rem; font-weight: 600; margin: 0; }
   }
 }
 
@@ -385,7 +378,7 @@
         font-size: 0.68rem;
         padding: 2px 6px;
         border-radius: 4px;
-        font-weight: 700;
+        font-weight: 600;
         letter-spacing: 0.04em;
       }
     }
@@ -603,45 +596,64 @@
   inset: 0;
   background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(4px);
-  z-index: 1000;
+  z-index: 1150; // nad hlavičkou aj spodnou navigáciou (1100)
 }
 
 .detail-panel {
   position: fixed;
-  top: 0; right: 0;
-  width: 450px;
-  height: 100vh;
+  top: 0; right: 0; bottom: 0;
+  box-sizing: border-box;
+  width: min(450px, 100%);
   background: $surface;
   border-left: 1px solid $line;
-  z-index: 1001;
-  padding: 30px;
+  z-index: 1200;
+  padding: 0 24px calc(24px + var(--fm-safe-bottom, 0px));
   overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: -10px 0 40px rgba(0,0,0,0.5);
 
-  @media (max-width: 500px) { width: 100%; }
+  @media (max-width: 600px) {
+    border-left: none;
+    padding: 0 16px calc(16px + var(--fm-safe-bottom, 0px));
+  }
 
+  // hlavička ostáva hore pri rolovaní, zatváracie tlačidlo je vždy po ruke
   .panel-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 30px;
-    h2 { font-size: 1.5rem; }
+    gap: 12px;
+    padding: 24px 0 16px;
+    margin-bottom: 8px;
+    background: $surface;
+    h2 { font-size: 1.5rem; min-width: 0; overflow-wrap: anywhere; }
+    .close-btn { flex-shrink: 0; }
     .close-btn { display: grid; place-items: center; width: 40px; height: 40px; background: none; border: 1px solid $line; border-radius: $radius-sm; color: $ink; cursor: pointer; mat-icon { color: inherit; } &:hover { border-color: $line-strong; } }
   }
 
   .detail-item {
-    background: rgba(255, 255, 255, 0.03);
-    border-radius: 12px;
+    background: $surface-2;
+    border: 1px solid $line;
+    border-radius: $radius-md;
     padding: 20px;
-    margin-bottom: 15px;
+    margin-bottom: 12px;
     position: relative;
+
+    @media (max-width: 600px) { padding: 16px; }
 
     .detail-header {
       display: flex;
       justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
       margin-bottom: 15px;
-      strong { font-size: 1.1rem; }
+      strong { font-size: 1.1rem; min-width: 0; overflow-wrap: anywhere; }
     }
+
+    .detail-info { margin-top: 12px; }
 
     .calories-big {
       margin: 15px 0;
@@ -654,12 +666,12 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
       padding-top: 15px;
-      border-top: 1px solid rgba(255,255,255,0.05);
+      border-top: 1px solid $line;
       
       .macro-item {
         text-align: center;
         .macro-label { font-size: 0.7rem; color: $muted; display: block; }
-        .macro-value { font-size: 0.9rem; font-weight: 700; }
+        .macro-value { font-size: 0.9rem; font-weight: 600; }
       }
     }
 
@@ -691,7 +703,7 @@
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: none;
 }
 
@@ -727,9 +739,7 @@
   .modern-dashboard { padding-bottom: 16px; }
 
   .hero-section {
-    padding: 18px 0 8px;
-    .container { padding: 0 14px; }
-    .greeting { margin-bottom: 16px; h1 { font-size: 1.55rem; } p { font-size: 0.95rem; } }
+    .greeting { margin-bottom: 16px; p { font-size: 1rem; } }
   }
 
   .daily-goals {
