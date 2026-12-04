@@ -1,6 +1,6 @@
 // 1. DEFINÍCIA PREMENNÝCH (Musia byť na začiatku súboru)
 $primary: #3ddc84;
-$bg-dark: #050505;
+$bg-dark: #0b0d0c;
 $surface: rgba(255, 255, 255, 0.04);
 $gold: #ffd700;
 
@@ -11,14 +11,14 @@ $gold: #ffd700;
   padding: 80px 0;
   position: relative;
   overflow: hidden;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Manrope', sans-serif;
 }
 
 .hero-glow {
   position: absolute;
   top: -100px; left: 50%; transform: translateX(-50%);
   width: 120%; height: 500px;
-  background: radial-gradient(circle, rgba($primary, 0.12) 0%, transparent 70%);
+  background: none;
   pointer-events: none;
 }
 
@@ -42,14 +42,14 @@ $gold: #ffd700;
     span {
       color: $primary;
       font-size: 0.8rem;
-      font-weight: 800;
-      letter-spacing: 2px;
+      font-weight: 600;
+      letter-spacing: normal;
     }
   }
 
   .title-lg {
     font-size: clamp(2.5rem, 6vw, 4.5rem);
-    font-weight: 900;
+    font-weight: 600;
     color: white;
     margin: 10px 0 20px;
     letter-spacing: -1px;
@@ -59,7 +59,7 @@ $gold: #ffd700;
   .subtitle {
     max-width: 600px;
     margin: 0 auto;
-    color: #aaa;
+    color: #b4b8b4;
     font-size: 1.1rem;
     line-height: 1.6;
   }
@@ -83,7 +83,7 @@ $gold: #ffd700;
 .training-card {
   background: $surface !important;
   border: 1px solid rgba(255, 255, 255, 0.07) !important;
-  border-radius: 28px !important;
+  border-radius: 20px !important;
   backdrop-filter: blur(12px);
   padding: 24px;
   position: relative;
@@ -110,7 +110,7 @@ $gold: #ffd700;
     position: absolute;
     top: 20px; right: 20px;
     font-size: 0.65rem;
-    font-weight: 900;
+    font-weight: 600;
     padding: 4px 12px;
     background: rgba(255, 255, 255, 0.1);
     border-radius: 50px;
@@ -125,21 +125,20 @@ $gold: #ffd700;
     mat-icon { color: $primary; }
   }
 
-  mat-card-title { color: white !important; font-weight: 800 !important; font-size: 1.5rem !important; }
-  mat-card-subtitle { color: $primary !important; letter-spacing: 1px; }
+  mat-card-title { color: white !important; font-weight: 600 !important; font-size: 1.5rem !important; }
+  mat-card-subtitle { color: $primary !important; letter-spacing: normal; }
 }
 
 // 4. CENY A VÝHODY
 .price-tag {
   text-align: center;
   margin: 30px 0;
-  .amount { font-size: 3.5rem; font-weight: 900; color: white; }
+  .amount { font-size: 3.5rem; font-weight: 600; color: white; }
   .currency { font-size: 1.5rem; color: white; margin-right: 5px; }
-  .period { color: #666; font-size: 0.8rem; }
+  .period { color: #5f635f; font-size: 0.8rem; }
   
   &.featured .amount {
     color: $primary;
-    text-shadow: 0 0 15px rgba($primary, 0.3);
   }
 }
 
@@ -149,7 +148,7 @@ $gold: #ffd700;
   .benefit-item {
     display: flex; align-items: center; gap: 10px;
     margin-bottom: 12px;
-    color: #bbb;
+    color: #b4b8b4;
     font-size: 0.9rem;
     mat-icon { color: $primary; font-size: 18px; width: 18px; height: 18px; }
     &.disabled { color: #444; mat-icon { color: #333; } span { text-decoration: line-through; } }
@@ -160,9 +159,9 @@ $gold: #ffd700;
 .buy-btn {
   width: 100%;
   padding: 12px !important;
-  border-radius: 14px !important;
-  font-weight: 800 !important;
-  letter-spacing: 1px;
+  border-radius: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: normal;
   background: rgba(255, 255, 255, 0.05) !important;
   color: white !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
@@ -179,21 +178,21 @@ $gold: #ffd700;
   align-items: center;
   gap: 10px;
   margin-top: 28px;
-  color: #aaa;
+  color: #b4b8b4;
   font-size: 0.9rem;
 
   button {
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: 100px;
-    color: #ddd;
+    color: #b4b8b4;
     padding: 6px 16px;
     font-weight: 700;
     cursor: pointer;
     transition: 0.2s;
 
     &:hover { border-color: $primary; }
-    &.active { background: $primary; border-color: $primary; color: #000; }
+    &.active { background: $primary; border-color: $primary; color: #0b0d0c; }
   }
 }
 
@@ -228,8 +227,8 @@ $gold: #ffd700;
   padding: 28px;
   background: $surface;
   border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 24px;
-  color: #ccc;
+  border-radius: 20px;
+  color: #b4b8b4;
 
   h3 {
     display: flex;

@@ -1,11 +1,11 @@
 $primary: #3ddc84;
-$bg-dark: #050505;
-$bg-form: #0d0d0d;
+$bg-dark: #0b0d0c;
+$bg-form: #141615;
 $border-alpha: rgba(255, 255, 255, 0.08);
 
 .reviews-section {
   padding: clamp(60px, 8vw, 100px) 20px;
-  background: radial-gradient(circle at top, #0f2f1f 0%, $bg-dark 50%);
+  background: #0b0d0c;
   min-height: 100vh;
 
   .container {
@@ -23,7 +23,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 
   h1 {
     font-size: clamp(2rem, 5vw, 3rem);
-    font-weight: 900;
+    font-weight: 600;
     color: white;
     margin: 15px 0;
 
@@ -33,7 +33,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   }
 
   .subtitle {
-    color: #888;
+    color: #868986;
     max-width: 550px;
     margin: 0 auto;
     line-height: 1.6;
@@ -47,7 +47,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   border-radius: 20px;
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 1px;
+  letter-spacing: normal;
 }
 
 /* GRID RECENZIÍ */
@@ -59,9 +59,9 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 }
 
 .review-card {
-  background: linear-gradient(180deg, #111 0%, #080808 100%) !important;
+  background: linear-gradient(180deg, #141615 0%, #0b0d0c 100%) !important;
   border: 1px solid $border-alpha !important;
-  border-radius: 24px !important;
+  border-radius: 20px !important;
   padding: 25px;
   transition: all 0.3s ease;
 
@@ -82,12 +82,12 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   width: 44px;
   height: 44px;
   background: $primary;
-  color: #000;
+  color: #0b0d0c;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .author-info {
@@ -100,7 +100,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   }
 
   .review-date {
-    color: #555;
+    color: #5f635f;
     font-size: 0.75rem;
   }
 }
@@ -120,7 +120,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 }
 
 .review-text {
-  color: #bbb;
+  color: #b4b8b4;
   font-size: 0.95rem;
   line-height: 1.6;
   font-style: italic;
@@ -148,12 +148,12 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 
   &:hover {
     background: $primary;
-    color: #000;
+    color: #0b0d0c;
   }
 
   &.active {
     background: #ff4d4d;
-    color: #fff;
+    color: #eef2ee;
     border-color: #ff4d4d;
   }
 }
@@ -177,7 +177,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 .modern-form {
   background: $bg-form;
   border: 1px solid $border-alpha;
-  border-radius: 24px;
+  border-radius: 20px;
   padding: clamp(20px, 5vw, 40px);
   max-width: 650px;
   margin: 20px auto;
@@ -201,11 +201,11 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   margin-bottom: 15px;
 
   label {
-    color: #666;
+    color: #5f635f;
     font-size: 0.75rem;
     margin-bottom: 8px;
     font-weight: 700;
-    text-transform: uppercase;
+    text-transform: none;
   }
 
   input,
@@ -228,11 +228,11 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 
 .rating-input {
   label {
-    color: #666;
+    color: #5f635f;
     font-size: 0.75rem;
     margin-bottom: 8px;
     font-weight: 700;
-    text-transform: uppercase;
+    text-transform: none;
   }
 
   .stars {
@@ -260,11 +260,11 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 .submit-btn {
   width: 100%;
   background: $primary;
-  color: #000;
+  color: #0b0d0c;
   border: none;
   padding: 18px;
-  border-radius: 14px;
-  font-weight: 900;
+  border-radius: 12px;
+  font-weight: 600;
   cursor: pointer;
   transition: 0.3s;
   margin-top: 10px;
@@ -300,7 +300,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   }
 
   p {
-    color: #888;
+    color: #868986;
     margin-bottom: 25px;
     line-height: 1.6;
   }

@@ -1,5 +1,5 @@
 $primary: #3ddc84;
-$bg-dark: #050505;
+$bg-dark: #0b0d0c;
 $card-bg: rgba(15, 15, 15, 0.85);
 $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
@@ -42,7 +42,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 // =========================
 .auth {
   min-height: 100vh;
-  background: radial-gradient(circle at 50% 0%, #1a4d33 0%, #050505 70%);
+  background: #0b0d0c;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -57,7 +57,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   position: absolute;
   width: 700px;
   height: 700px;
-  background: radial-gradient(circle, rgba(61,220,132,0.12), transparent 70%);
+  background: none;
   top: -250px;
   left: 50%;
   transform: translateX(-50%);
@@ -76,7 +76,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   background: $card-bg;
   backdrop-filter: blur(25px);
   padding: 3.2rem;
-  border-radius: 32px;
+  border-radius: 20px;
   border: 1px solid rgba(61, 220, 132, 0.2);
   box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
   transition: $transition;
@@ -95,14 +95,14 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
   h1 {
     font-size: 2.4rem;
-    font-weight: 800;
-    color: #fff;
+    font-weight: 600;
+    color: #eef2ee;
     letter-spacing: -1px;
     margin-bottom: 0.6rem;
   }
 
   .subtitle {
-    color: #888;
+    color: #868986;
     font-size: 0.95rem;
 
     span {
@@ -124,7 +124,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
     top: 50%;
     width: 100%;
     height: 4px;
-    background: #1e1e1e;
+    background: #1a1d1b;
     transform: translateY(-50%);
     border-radius: 8px;
     overflow: hidden;
@@ -132,7 +132,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
   .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, $primary, lighten($primary, 12%));
+    background: $primary;
     transition: width 0.4s ease;
   }
 
@@ -144,21 +144,20 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
     .step-dot {
       width: 36px;
       height: 36px;
-      background: #111;
+      background: #141615;
       border: 2px solid #333;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #777;
+      color: #868986;
       font-weight: 700;
       transition: $transition;
 
       &.active {
         background: $primary;
         border-color: $primary;
-        color: #000;
-        box-shadow: 0 0 25px rgba(61, 220, 132, 0.6);
+        color: #0b0d0c;
       }
     }
   }
@@ -213,13 +212,13 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
     .bmi-label {
       font-size: 0.85rem;
-      color: #aaa;
+      color: #b4b8b4;
     }
 
     .bmi-value {
       margin-top: 0.5rem;
       font-size: 2.3rem;
-      font-weight: 800;
+      font-weight: 600;
       color: $primary;
     }
   }
@@ -245,7 +244,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 .error-box {
   margin-top: 1rem;
   padding: 1rem 1.2rem;
-  border-radius: 16px;
+  border-radius: 12px;
   background: rgba(255, 0, 0, 0.08);
   border: 1px solid rgba(255, 0, 0, 0.3);
   color: #ff6b6b;
@@ -265,20 +264,19 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
   button {
     height: 56px;
-    border-radius: 18px;
-    font-weight: 800;
-    text-transform: uppercase;
+    border-radius: 12px;
+    font-weight: 600;
+    text-transform: none;
     flex: 1;
     transition: $transition;
   }
 
   .primary-btn {
     background-color: $primary !important;
-    color: #000 !important;
+    color: #0b0d0c !important;
 
     &:hover:not(:disabled) {
       transform: translateY(-3px);
-      box-shadow: 0 15px 35px rgba(61, 220, 132, 0.6) !important;
     }
 
     &:active {
@@ -292,7 +290,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   }
 
   [mat-stroked-button] {
-    color: #fff !important;
+    color: #eef2ee !important;
     border-color: rgba(255,255,255,0.25) !important;
 
     &:hover {
@@ -309,7 +307,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   margin-top: 2.5rem;
   text-align: center;
   font-size: 0.9rem;
-  color: #777;
+  color: #868986;
 
   a {
     color: $primary;
@@ -340,7 +338,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
   .register-container {
     padding: 2.2rem;
-    border-radius: 24px;
+    border-radius: 20px;
   }
 
   .form-row {

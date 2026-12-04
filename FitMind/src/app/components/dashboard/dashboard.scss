@@ -2,10 +2,10 @@
 // Zmenená farba na tú sýtejšiu z druhého obrázka
 $primary: #3ddc84; 
 $primary-dark: #28af3f;
-$bg-body: #050505;
-$bg-card: #121212;
-$bg-widget: #1a1a1a;
-$text-main: #ffffff;
+$bg-body: #0b0d0c;
+$bg-card: #141615;
+$bg-widget: #1a1d1b;
+$text-main: #eef2ee;
 $text-muted: #a0a0a0;
 $border-glass: rgba(255, 255, 255, 0.08);
 $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
@@ -14,7 +14,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
 .modern-dashboard {
   background-color: $bg-body;
   color: $text-main;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   padding-bottom: 50px;
 
@@ -46,7 +46,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
     .resend-btn {
       background: none;
       border: none;
-      color: #fff;
+      color: #eef2ee;
       text-decoration: underline;
       cursor: pointer;
       font-size: inherit;
@@ -61,7 +61,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
   .close-banner {
     background: none;
     border: none;
-    color: #888;
+    color: #868986;
     cursor: pointer;
     padding: 4px;
     display: flex;
@@ -72,7 +72,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
 
     &:hover {
       background: rgba(255, 255, 255, 0.1);
-      color: #fff;
+      color: #eef2ee;
     }
 
     mat-icon {
@@ -86,7 +86,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
 // --- HERO SEKCIA ---
 .hero-section {
   padding: 40px 0;
-  background: radial-gradient(circle at top right, rgba($primary, 0.05), transparent 40%);
+  background: none;
   
   .container {
     max-width: 1300px;
@@ -110,7 +110,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
   .goal-card {
     background: $bg-card;
     border: 1px solid $border-glass;
-    border-radius: 24px;
+    border-radius: 20px;
     padding: 24px;
     transition: transform 0.3s ease, border-color 0.3s ease;
 
@@ -125,12 +125,12 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
       gap: 12px;
       margin-bottom: 20px;
       .icon { font-size: 1.8rem; }
-      h3 { font-size: 1.1rem; color: $text-muted; text-transform: uppercase; letter-spacing: 1px; }
+      h3 { font-size: 1.1rem; color: $text-muted; text-transform: none; letter-spacing: normal; }
     }
 
     .numbers {
       margin-bottom: 10px;
-      .current { font-size: 2.5rem; font-weight: 800; }
+      .current { font-size: 2.5rem; font-weight: 600; }
       .separator { color: $text-muted; margin: 0 8px; font-size: 1.5rem; }
       .target { color: $text-muted; font-size: 1.2rem; }
     }
@@ -152,7 +152,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
 
       .progress-fill {
         height: 100%;
-        background: linear-gradient(90deg, $primary, lighten($primary, 15%));
+        background: $primary;
         border-radius: 20px;
         transition: width 1s cubic-bezier(0.17, 0.67, 0.83, 0.67);
       }
@@ -173,7 +173,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
   align-items: center;
   background: rgba($primary, 0.1);
   padding: 12px 20px;
-  border-radius: 14px;
+  border-radius: 12px;
   margin-top: 10px;
   
   span { color: $primary; font-weight: 600; }
@@ -203,7 +203,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
   .widget {
     background: $bg-card;
     border: 1px solid $border-glass;
-    border-radius: 24px;
+    border-radius: 20px;
     padding: 24px;
 
     h2 { font-size: 1.2rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
@@ -230,7 +230,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
     &:hover { background: rgba(255, 255, 255, 0.08); }
     &.active {
       background: $primary;
-      color: #000;
+      color: #0b0d0c;
       border-color: $primary;
       font-weight: 700;
     }
@@ -254,18 +254,17 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
   // Úprava tlačidla PRIDAŤ ZÁZNAM
   button[mat-flat-button] {
     height: 52px;
-    border-radius: 14px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
+    border-radius: 12px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
     margin-top: 10px;
     background-color: $primary; // Použitie novej sýtej zelenej
-    color: #000; // Čierny text pre lepší kontrast na zelenej
+    color: #0b0d0c; // Čierny text pre lepší kontrast na zelenej
     transition: all 0.3s ease;
 
     &:hover {
       background-color: lighten($primary, 5%);
-      box-shadow: 0 4px 15px rgba($primary, 0.4);
       transform: translateY(-1px);
     }
 
@@ -328,7 +327,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
     border-radius: 10px;
     cursor: pointer;
     margin-top: 10px;
-    &:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+    &:hover { background: rgba(255, 255, 255, 0.05); color: #eef2ee; }
   }
 }
 
@@ -384,7 +383,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
 
       .premium-badge {
         background: linear-gradient(135deg, #ffd700, #ffaa00);
-        color: #000;
+        color: #0b0d0c;
         font-size: 0.65rem;
         padding: 0.1rem 0.4rem;
         border-radius: 4px;
@@ -416,12 +415,12 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
         
         &:hover {
           background: rgba(255, 255, 255, 0.08);
-          color: #fff;
+          color: #eef2ee;
         }
         
         &.active {
           background: $primary;
-          color: #000;
+          color: #0b0d0c;
           border-color: $primary;
           font-weight: 700;
         }
@@ -436,7 +435,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
       padding: 15px;
       background: rgba(255, 255, 255, 0.02);
       border: 1px solid $border-glass;
-      border-radius: 16px;
+      border-radius: 12px;
       
       mat-form-field {
         width: 150px;
@@ -464,7 +463,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
     .chart-card {
       background: $bg-card;
       border: 1px solid $border-glass;
-      border-radius: 24px;
+      border-radius: 20px;
       padding: 24px;
       
       &.full-width { grid-column: 1 / -1; }
@@ -535,12 +534,12 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
     align-items: center;
     margin-bottom: 30px;
     h2 { font-size: 1.5rem; }
-    .close-btn { background: none; border: none; color: #fff; font-size: 1.5rem; cursor: pointer; }
+    .close-btn { background: none; border: none; color: #eef2ee; font-size: 1.5rem; cursor: pointer; }
   }
 
   .detail-item {
     background: rgba(255, 255, 255, 0.03);
-    border-radius: 18px;
+    border-radius: 12px;
     padding: 20px;
     margin-bottom: 15px;
     position: relative;
@@ -555,7 +554,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
     .calories-big {
       margin: 15px 0;
       .label { display: block; font-size: 0.8rem; color: $text-muted; }
-      .value-big { font-size: 1.8rem; font-weight: 800; color: $primary; }
+      .value-big { font-size: 1.8rem; font-weight: 600; color: $primary; }
     }
 
     .nutrition-breakdown {
@@ -585,7 +584,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
   border-radius: 6px;
   font-size: 0.7rem;
   font-weight: 700;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 // === Skratka na AI trénera ===
@@ -596,7 +595,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
   gap: 12px;
   margin: -6px 0 18px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: rgba($primary, 0.08);
   border: 1px solid rgba($primary, 0.25);
   color: $text-main;
@@ -629,7 +628,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
 
     .goal-card {
       padding: 16px 18px;
-      border-radius: 18px;
+      border-radius: 12px;
       &:hover { transform: none; }
 
       .card-header { margin-bottom: 10px; .icon { font-size: 1.4rem; } h3 { font-size: 0.85rem; } }
@@ -643,7 +642,7 @@ $shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.5);
 
   .sidebar {
     gap: 16px;
-    .widget { padding: 18px 16px; border-radius: 18px; h2 { font-size: 1.1rem; margin-bottom: 14px; } }
+    .widget { padding: 18px 16px; border-radius: 12px; h2 { font-size: 1.1rem; margin-bottom: 14px; } }
   }
 
   .main-content .stats-header h2 { font-size: 1.35rem; }

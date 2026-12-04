@@ -1,5 +1,5 @@
 $primary: #3ddc84;
-$bg-black: #050505;
+$bg-black: #0b0d0c;
 $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
 .auth {
@@ -8,7 +8,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: radial-gradient(circle at top, #0c1a12, $bg-black);
+  background: #0b0d0c;
 }
 
 .auth-card {
@@ -17,7 +17,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   background: rgba(15, 15, 15, 0.8);
   backdrop-filter: blur(20px);
   padding: 2.8rem 2.2rem;
-  border-radius: 24px; 
+  border-radius: 20px; 
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
@@ -27,21 +27,20 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   margin-bottom: 2.2rem;
 
   h2 {
-    color: #ffffff;
+    color: #eef2ee;
     font-size: 2rem;
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: -0.5px;
     margin-bottom: 0.6rem;
   }
 
   .subtitle {
     font-size: 0.95rem;
-    color: #888;
+    color: #868986;
 
     span {
       color: $primary;
       font-weight: 700;
-      text-shadow: 0 0 10px rgba($primary, 0.2);
     }
   }
 }
@@ -64,7 +63,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
   .forgot-link {
     font-size: 0.85rem;
-    color: #888;
+    color: #868986;
     cursor: pointer;
     transition: $transition;
     &:hover {
@@ -78,10 +77,10 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   margin-top: 0.8rem;
   height: 54px !important; 
   font-size: 1.05rem !important;
-  font-weight: 800 !important;
-  border-radius: 14px !important;
+  font-weight: 600 !important;
+  border-radius: 12px !important;
   background-color: $primary !important;
-  color: #000 !important;
+  color: #0b0d0c !important;
   transition: $transition !important;
   display: flex;
   align-items: center;
@@ -90,7 +89,6 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   &:hover {
     transform: translateY(-2px);
     background-color: lighten($primary, 5%) !important;
-    box-shadow: 0 10px 25px rgba($primary, 0.4) !important;
   }
 
   &:disabled {
@@ -101,11 +99,11 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
 .btn-back {
   width: 100%;
-  color: #aaa !important;
+  color: #b4b8b4 !important;
   font-size: 0.9rem !important;
   margin-top: -0.5rem !important;
   &:hover {
-    color: #fff !important;
+    color: #eef2ee !important;
   }
 }
 
@@ -135,7 +133,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   margin-top: 2rem;
   text-align: center;
   font-size: 0.95rem;
-  color: #777;
+  color: #868986;
 
   a {
     color: $primary;
@@ -165,10 +163,10 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
   span {
     padding: 0 1rem;
-    color: #666;
+    color: #5f635f;
     font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    text-transform: none;
+    letter-spacing: normal;
   }
 }
 
@@ -187,7 +185,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   transition: $transition !important;
   border: 1px solid rgba(255, 255, 255, 0.15) !important;
   background: rgba(255, 255, 255, 0.03) !important;
-  color: #fff !important;
+  color: #eef2ee !important;
 
   ::ng-deep .mdc-button__label {
     display: flex !important;

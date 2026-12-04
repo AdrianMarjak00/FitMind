@@ -6,22 +6,22 @@ html {
     color: (
       primary: mat.$green-palette,
     ),
-    typography: Roboto,
+    typography: 'Manrope',
     density: 0,
   ));
 }
 
 // Dizajnové premenné – jedno miesto pre farby a rozmery celej appky
 :root {
-  --fm-bg: #050505;
-  --fm-surface: #0d0d0d;
-  --fm-surface-2: #151515;
+  --fm-bg: #0b0d0c;
+  --fm-surface: #141615;
+  --fm-surface-2: #1a1d1b;
   --fm-border: rgba(255, 255, 255, 0.08);
   --fm-primary: #3ddc84;
   --fm-primary-strong: #2fbf6d;
-  --fm-text: #eaeaea;
-  --fm-muted: rgba(255, 255, 255, 0.55);
-  --fm-radius: 16px;
+  --fm-text: #eef2ee;
+  --fm-muted: #868986;
+  --fm-radius: 20px;
   --fm-header-h: 80px;
   --fm-bottom-nav-h: 64px;
   --fm-safe-top: env(safe-area-inset-top, 0px);
@@ -36,7 +36,7 @@ html,
 body {
   height: 100%;
   margin: 0;
-  font-family: 'Inter', 'Roboto', "Helvetica Neue", sans-serif;
+  font-family: 'Manrope', "Helvetica Neue", sans-serif;
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
@@ -64,10 +64,10 @@ body {
 
 body {
   color-scheme: dark;
-  background-color: #050505; // Čistá tmavá
-  color: #eaeaea;
+  background-color: #0b0d0c; // Čistá tmavá
+  color: #eef2ee;
   font: var(--mat-sys-body-medium);
-  font-family: 'Inter', 'Roboto', "Helvetica Neue", sans-serif;
+  font-family: 'Manrope', "Helvetica Neue", sans-serif;
   overflow-x: hidden;
   line-height: 1.6;
 }
@@ -80,7 +80,6 @@ a {
 
   &:hover {
     color: #2fbf6d;
-    text-shadow: 0 0 10px rgba(61, 220, 132, 0.2);
   }
 }
 
@@ -88,7 +87,7 @@ a {
 .mat-toolbar {
   background-color: rgba(11, 11, 11, 0.9) !important;
   backdrop-filter: blur(15px);
-  color: #ffffff;
+  color: #eef2ee;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   position: sticky;
   top: 0;
@@ -103,7 +102,7 @@ a {
 // Tlačidlá - Responzívne zaoblenie a interakcia
 .mat-mdc-button,
 .mat-mdc-stroked-button {
-  color: #eaeaea;
+  color: #eef2ee;
   border-radius: 10px !important;
   transition: transform 0.2s ease !important;
 
@@ -114,11 +113,9 @@ a {
 
 .mat-mdc-flat-button.mat-primary {
   background-color: #3ddc84 !important;
-  color: #000 !important;
+  color: #0b0d0c !important;
   font-weight: 600;
   border-radius: 10px !important;
-  box-shadow: 0 4px 14px 0 rgba(61, 220, 132, 0.3) !important;
-
   &:hover {
     background-color: #2fbf6d !important;
   }
@@ -126,8 +123,8 @@ a {
 
 // Karty s moderným "Border" efektom
 .mat-mdc-card {
-  background-color: #0f0f0f !important;
-  color: #eaeaea !important;
+  background-color: #141615 !important;
+  color: #eef2ee !important;
   border-radius: 20px !important;
   border: 1px solid rgba(255, 255, 255, 0.05);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
@@ -150,7 +147,7 @@ a {
 }
 
 .mat-mdc-text-field-wrapper {
-  background-color: #151515 !important;
+  background-color: #1a1d1b !important;
   border-radius: 12px 12px 0 0 !important;
 }
 
@@ -165,11 +162,11 @@ a {
 }
 
 ::-webkit-scrollbar-track {
-  background: #050505;
+  background: #0b0d0c;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1a1a1a;
+  background: #1a1d1b;
   border-radius: 10px;
   transition: background 0.3s;
 }
@@ -184,7 +181,7 @@ a {
 }
 
 .bg-dark {
-  background-color: #0b0b0b;
+  background-color: #0b0d0c;
 }
 
 .center {
@@ -204,4 +201,14 @@ a {
   @media (max-width: 600px) {
     padding: 1rem;
   }
+}
+// Jeden vzhľad nadpisov ako na úvodnej stránke (fit-mind.sk/): Manrope 500, tesné písmo,
+// bez zeleného slova v nadpise a bez žiary
+h1, h2, h3, .title-lg {
+  font-family: 'Manrope', system-ui, sans-serif;
+  letter-spacing: -0.035em;
+}
+h1.title-lg {
+  font-weight: 500 !important;
+  span { color: inherit !important; }
 }
