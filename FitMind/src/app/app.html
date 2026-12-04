@@ -4,4 +4,9 @@
   <router-outlet></router-outlet>
 </main>
 
-<app-footer></app-footer>
+@if (!signedIn()) {
+  <app-footer></app-footer>
+} @else {
+  <app-footer class="desktop-only"></app-footer>
+  <app-bottom-nav></app-bottom-nav>
+}

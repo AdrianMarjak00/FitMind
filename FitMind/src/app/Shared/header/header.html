@@ -10,7 +10,7 @@
     <span class="spacer"></span>
 
     <nav class="desktop-nav">
-      <a mat-button routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}">
+      <a mat-button href="/">
         Domov
       </a>
       <a mat-button routerLink="/jedalnicek" routerLinkActive="active-link">
@@ -34,16 +34,17 @@
         <a mat-button routerLink="/login" class="login-ghost-btn hide-mobile">Prihlásiť sa</a>
         <a mat-flat-button routerLink="/register" class="cta-btn btn-custom-green">Registrácia</a>
       } @else {
-        <button mat-icon-button class="settings-btn" routerLink="/settings" matTooltip="Nastavenia profilu">
+        <button mat-icon-button class="settings-btn hide-with-bottom-nav" routerLink="/settings" matTooltip="Nastavenia profilu">
           <mat-icon>manage_accounts</mat-icon>
         </button>
 
-        <button mat-icon-button class="logout-btn" (click)="logout()" matTooltip="Odhlásiť sa">
+        <button mat-icon-button class="logout-btn hide-with-bottom-nav" (click)="logout()" matTooltip="Odhlásiť sa">
           <mat-icon>logout</mat-icon>
         </button>
       }
       
-      <button mat-icon-button class="mobile-menu-btn" (click)="toggleMobileMenu()">
+      <button mat-icon-button class="mobile-menu-btn" [class.hide-with-bottom-nav]="currentUser()" (click)="toggleMobileMenu()"
+        [attr.aria-label]="isMobileMenuOpen() ? 'Zavrieť menu' : 'Otvoriť menu'">
         <mat-icon>{{ isMobileMenuOpen() ? 'close' : 'menu' }}</mat-icon>
       </button>
     </div>
@@ -61,7 +62,7 @@
       </div>
       
       <div class="mobile-links">
-        <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}" (click)="toggleMobileMenu()">
+        <a href="/">
           <mat-icon>home</mat-icon> Domov
         </a>
         <a routerLink="/jedalnicek" routerLinkActive="active-link" (click)="toggleMobileMenu()">

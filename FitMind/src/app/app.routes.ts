@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 
-import { HomeComponent } from './home/home';
 import { RegisterComponent } from './components/register/register';
 import { LoginComponent } from './components/login/login';
 import { CompleteProfileComponent } from './components/complete-profile/complete-profile';
@@ -16,7 +15,8 @@ import { AdminGuard } from '../guards/admin.guard';
 import { AuthGuard } from '../guards/auth.guard';
 
 export const routes: Routes = [
-    { path: '', component: HomeComponent },
+    // fit-mind.sk/ is the static landing page (landing/index.html); inside the app the root opens the dashboard
+    { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     { path: 'login', component: LoginComponent },
     { path: 'register', component: RegisterComponent },
     { path: 'complete-profile', component: CompleteProfileComponent },
@@ -29,5 +29,5 @@ export const routes: Routes = [
     { path: 'settings', component: SettingsComponent, canActivate: [AuthGuard] },
     { path: 'payment-success', component: PaymentSuccessComponent, canActivate: [AuthGuard] },
 
-    { path: '**', redirectTo: '' }
+    { path: '**', redirectTo: 'dashboard' }
 ];

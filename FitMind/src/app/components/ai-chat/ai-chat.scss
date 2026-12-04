@@ -733,3 +733,58 @@ $border: rgba(255, 255, 255, 0.1);
     }
   }
 }
+
+
+// === Titulok ===
+.chat-header .chat-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  small { color: rgba(255, 255, 255, 0.55); font-size: 0.75rem; }
+}
+
+// === Tablet so spodnou navigáciou ===
+@media (max-width: 1024px) and (min-width: 769px) {
+  .chat-layout-wrapper {
+    height: calc(100dvh - var(--fm-header-h) - var(--fm-safe-top) - var(--fm-bottom-nav-h) - var(--fm-safe-bottom) - 3rem);
+  }
+}
+
+// === Telefón: chat na celú obrazovku ako v messengeri ===
+@media (max-width: 768px) {
+  .chat-layout-wrapper {
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    height: calc(100dvh - var(--fm-header-h) - var(--fm-safe-top) - var(--fm-bottom-nav-h) - var(--fm-safe-bottom));
+  }
+
+  .ai-chat-container {
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .chat-header {
+    padding: 0.55rem 0.8rem;
+
+    .header-left-side { gap: 0.6rem; min-width: 0; }
+    .chat-title small { display: none; }
+    h3 { font-size: 1rem; font-weight: 700; }
+  }
+
+  .messages-container { padding: 1rem 0.8rem; gap: 0.9rem; }
+  .message-bubble { max-width: 88%; }
+
+  .input-container {
+    padding: 0.55rem 0.7rem;
+    gap: 0.5rem;
+
+    input { padding: 0.75rem 1rem; border-radius: 22px; }
+    button { border-radius: 50%; width: 46px; height: 46px; padding: 0; flex-shrink: 0; }
+  }
+
+  .chat-welcome { padding: 1rem 0.5rem; }
+}

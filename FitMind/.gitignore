@@ -59,3 +59,6 @@ firebase-*.json
 # Backend secrets
 backend/.env
 backend/serviceAccountKey.json
+
+# design-check history of the landing page
+/landing/.taste-skill

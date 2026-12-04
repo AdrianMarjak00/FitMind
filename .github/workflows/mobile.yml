@@ -1,0 +1,85 @@
+name: Mobile apps
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+# Zostaví natívne aplikácie z rovnakého webového buildu ako fit-mind.sk.
+# Android: APK na priame nainštalovanie do telefónu (artefakt "fitmind-android").
+# iOS: kontrolný build pre simulátor; podpis a odoslanie do App Store robí vlastník účtu.
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./FitMind
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: FitMind/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app
+        run: npx ng build --configuration production,native
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: ./FitMind/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fitmind-android
+          path: FitMind/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+  ios:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ./FitMind
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: FitMind/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app
+        run: npx ng build --configuration production,native
+
+      - name: Sync Capacitor (installs CocoaPods)
+        run: npx cap sync ios
+
+      - name: Build for iOS Simulator (unsigned)
+        working-directory: ./FitMind/ios/App
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build

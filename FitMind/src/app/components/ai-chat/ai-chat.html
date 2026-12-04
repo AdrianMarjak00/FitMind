@@ -34,8 +34,11 @@
   <div class="ai-chat-container">
     <div class="chat-header">
       <div class="header-left-side">
-        <button class="history-toggle-btn" (click)="showHistory = !showHistory">📜</button>
-        <h3>🤖 FitMind AI Coach - Tvoj Osobný Tréner</h3>
+        <button class="history-toggle-btn" (click)="showHistory = !showHistory" aria-label="Konverzácie">📜</button>
+        <div class="chat-title">
+          <h3>🤖 AI tréner</h3>
+          <small>Zapíše jedlo, poradí a zostaví plán</small>
+        </div>
       </div>
       <div class="header-buttons">
         <button class="llm-btn" [class.on]="llmState.status === 'ready'" [class.loading]="llmState.status === 'loading'"

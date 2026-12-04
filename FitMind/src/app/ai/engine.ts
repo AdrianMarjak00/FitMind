@@ -213,10 +213,10 @@ function hoursFromMatch(m: RegExpExecArray): number {
 
 function detectWeight(p: Parse, ctx: CoachContext): void {
   if (/cielov|chcem vazit|chcel\w* by som vazit/.test(p.work)) return;
-  const re = /(?:vazim|vazil\w* som|navazil\w* som|odvazil\w* som sa(?: na)?|(?:moja |dnesna |ranna )?vaha(?: je| bola| mam| dnes| rano)*)\s*(?:dnes |teraz |rano |presne |okolo |asi |uz |len )*(\d{2,3}(?:\.\d+)?)\s*(?:kg|kil\w*)?|\bmam\s+(?:teraz |uz |dnes |rano )*(\d{2,3}(?:\.\d+)?)\s*(?:kg|kil\w*)/;
+  const re = /^(?:dnes |rano |vecer |teraz |dnes rano )*(\d{2,3}(?:\.\d+)?)\s*(?:kg|kil\w*)$|(?:vazim|vazil\w* som|navazil\w* som|odvazil\w* som sa(?: na)?|(?:moja |dnesna |ranna )?vaha(?: je| bola| mam| dnes| rano)*)\s*(?:dnes |teraz |rano |presne |okolo |asi |uz |len )*(\d{2,3}(?:\.\d+)?)\s*(?:kg|kil\w*)?|\bmam\s+(?:teraz |uz |dnes |rano )*(\d{2,3}(?:\.\d+)?)\s*(?:kg|kil\w*)/;
   const m = re.exec(p.work);
   if (!m) return;
-  const value = parseFloat(m[1] ?? m[2]);
+  const value = parseFloat(m[1] ?? m[2] ?? m[3]);
   if (value < 30 || value > 300) return;
   p.work = blank(p.work, m.index, m[0].length);
 
@@ -645,18 +645,21 @@ const FILLER = new Set(('som si sa mi ma to ten ta tu tam a aj i s so z zo na v 
 /** Koľko slov v texte ostalo nerozpoznaných (po vymaskovaní známych jedál). */
 function unknownWords(work: string): number {
   return tokens(work).filter(t => t.length >= 4 && !FILLER.has(t) && !/^\d/.test(t) &&
-    !UNITS.has(stem(t)) && !FRIED_RE.test(t) && !/^(zapek|pecen|varen|dusen|grilovan|domac|cerstv|special|babkin|mamin)/.test(t)).length;
+    !UNITS.has(stem(t)) && !FRIED_RE.test(t) && !COOKING_RE.test(t) && !/^(zapek|pecen|varen|dusen|grilovan|domac|cerstv|special|babkin|mamin)/.test(t)).length;
 }
 
 /** Slová z otázok typu "koľko kalórií má…", ktoré nie sú názvom jedla. */
 const LOOKUP_WORDS = /^(kolko|ake|aky|aka|aku|maju|obsahuj|bielkovin|protein|sacharid|tuk|cukr|hodnot|nutricn|zlozen|gram|porci|kusok|kus)/;
+
+/** Spôsob prípravy ("na grile", "pečené") nie je názov jedla. */
+const COOKING_RE = /^(gril|pecen|pecie|varen|dusen|opekan|zapekan|surov|cerstv|domac|tepl|studen|rozmrazen)/;
 
 const NOT_FOOD = /^(hodin|minut|sekund|dn|den|tyzd|mesiac|rok|krat|raz|kg|km|kcal|kalori|percent|eur|krok|seri|opakovan)/;
 
 function isContentWord(t: string): boolean {
   return t.length >= 3 && /^[a-z]/.test(t) && !FILLER.has(t) && parseNumber(t) === null &&
     !UNITS.has(stem(t)) && SIZE_EXACT[t] === undefined && SIZE_STEMS[stem(t)] === undefined &&
-    !NOT_FOOD.test(t) && !FRIED_RE.test(t) && !EAT_VERB.test(t);
+    !NOT_FOOD.test(t) && !FRIED_RE.test(t) && !EAT_VERB.test(t) && !COOKING_RE.test(t);
 }
 
 interface UnknownItem {
@@ -1186,7 +1189,7 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
     return { text: CAPABILITIES, actions: [], intent: 'capabilities' };
   }
 
-  if (has(/(kolko|co) .*(dnes|zatial).*(zjedol|zjedla|prijal|prijala|najedol|mal|mala)|kolko (mi )?(dnes )?(este )?(zostava|ostava|zvysuje|mozem (este )?(zjest|jest))|dnesn\w* (prijem|kalori\w*|bilanc\w*|prehlad|sumar)|ako som na tom dnes|kolko mam dnes|bilanc|moj dnesok|dnesny den/)) {
+  if (has(/(kolko|co) .*(dnes|zatial).*(zjedol|zjedla|prijal|prijala|najedol|mal|mala)|kolko (mi )?(dnes )?(este )?(zostava|ostava|zvysuje|mozem (este )?(zjest|jest))|dnesn\w* (prijem|kalori\w*|bilanc\w*|prehlad|sumar)|ako som na tom dnes|kolko mam dnes|(mam|je) dnes prijem|prijem (mam )?dnes|bilanc|moj dnesok|dnesny den/)) {
     return { text: todayStatus(ctx), actions: [], intent: 'today' };
   }
   if (has(/tyzden|tyzdn|report|zhrnutie|sumar|ako sa mi dari|ako som na tom|pokrok|progres|vyhodnot|statistik|prehlad/) && !has(/jedalnic|nakup|strav|menu|diet/)) {
@@ -1213,6 +1216,15 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
       const hit = catalogHit(product, 1);
       return { text: nutritionLookup([hit]) + '\n\n📦 Zdroj: databáza Open Food Facts.', actions: [], intent: 'nutrition' };
     }
+  }
+
+  if (has(/krok\w*/) && has(/denne|mam|treba|potreb|odporuc|kolko/) && !has(/prešiel|presiel|presla|nachodil|spravil|spravila/)) {
+    const steps = findTopic('kolko krokov denne');
+    if (steps) return { text: steps.answer(ctx), actions: [], intent: `topic:${steps.id}` };
+  }
+  if (has(/(po|pred) (treningu|treningom|cviceni|cvicenim|posilke|posilkou|behu|behom|zapase|zapasom)/) && has(/jest|zjest|jedl|dat si|najest/)) {
+    const fuel = findTopic('jedlo pred treningom a po treningu');
+    if (fuel) return { text: fuel.answer(ctx), actions: [], intent: `topic:${fuel.id}` };
   }
 
   const toks = tokenize(full);

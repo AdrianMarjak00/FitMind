@@ -27,11 +27,23 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "landing",
+                "output": "/",
+                "ignore": [
+                  ".taste-skill/**"
+                ]
               }
             ],
             "styles": [
               "src/styles.scss"
-            ]
+            ],
+            "index": {
+              "input": "src/index.html",
+              "output": "app.html"
+            }
           },
           "configurations": {
             "production": {
@@ -58,6 +70,15 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.development.ts"
+                }
+              ]
+            },
+            "native": {
+              "index": "src/index.html",
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
                 }
               ]
             }

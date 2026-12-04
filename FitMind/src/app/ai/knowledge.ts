@@ -117,7 +117,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'evening-carbs',
-    match: /sacharidy vecer|jest vecer|po 18|po osemnast|po siestej|vecer nejest|neskoro vecer/,
+    match: /sacharidy vecer|jest vecer|po 18|po osemnast|po siestej|vecer nejest|neskoro vecer|jest v noci|v noci jest|pred spanim jest|jest pred spanim/,
     answer: () =>
       '🌙 To, že sa po šiestej večer nemá jesť, je mýtus. Rozhoduje celkový denný príjem, nie hodina.\n\nVečera ti neuškodí, ak sa zmestí do tvojho kalorického cieľa. Len ťažké jedlo tesne pred spaním môže zhoršiť spánok – ideálne dojedz 2–3 hodiny pred spaním.'
   },
@@ -152,6 +152,34 @@ export const TOPICS: Topic[] = [
       const name = (ctx.profile?.firstName || '').trim();
       return `💚 ${name ? name + ', to' : 'To'} pozná každý, kto niekedy začal. Motivácia kolíše, výsledky robí zvyk.\n\n  • dohodni sa so sebou len na 10 minútach – väčšinou potom pokračuješ\n  • priprav si veci na tréning večer vopred\n  • sleduj, čo už máš za sebou, nie len to, čo chýba\n  • vynechaný deň nevadí, len nevynechaj dva po sebe\n\nNapíš mi, čo ťa dnes brzdí, a nájdeme najmenší krok, ktorý zvládneš.`;
     }
+  },
+  {
+    id: 'steps',
+    match: /krok/,
+    answer: () =>
+      '👣 Dobrý cieľ je **7 000 – 10 000 krokov denne**. Prínos pre zdravie rastie zhruba do 8 000 – 10 000, ďalšie kroky už pridávajú menej.\n\n' +
+      '  • 1 000 krokov je približne 10 minút chôdze a 35 – 50 kcal\n  • ak máš teraz 4 000, pridávaj 1 000 týždenne\n' +
+      '  • pomáha prechádzka po jedle, schody namiesto výťahu, telefonovanie v chôdzi\n\nKeď ich prejdeš, napíš mi napríklad „prešiel som 8000 krokov“ a zapíšem ich.'
+  },
+  {
+    id: 'workout-fuel',
+    match: /(pred|po) trening|(pred|po) cvicen|jedlo pred treningom/,
+    answer: ctx => {
+      const kg = w(ctx);
+      const protein = kg ? `asi ${Math.round(kg * 0.3)} – ${Math.round(kg * 0.4)} g` : '20 – 40 g';
+      return '🍌 **Pred tréningom** (1 – 3 hodiny): sacharidy a trochu bielkovín, málo tuku a vlákniny.\n' +
+        '  • ovsená kaša s banánom, chlieb so šunkou, jogurt s ovocím\n  • 30 – 60 minút pred: stačí banán alebo ryžový chlebík s medom\n\n' +
+        `🍗 **Po tréningu** (do 2 hodín): bielkoviny (${protein}) a sacharidy.\n` +
+        '  • kuracie mäso s ryžou, tvaroh s ovocím, vajcia s chlebom, proteín a banán\n\nRozhoduje hlavne celodenný príjem – presné načasovanie je až druhoradé.';
+    }
+  },
+  {
+    id: 'sauna',
+    match: /saun|wellness|parn/,
+    answer: () =>
+      '🧖 Sauna je skvelá na **regeneráciu a uvoľnenie**, kalórie však takmer nespaľuje – stratená váha je len voda, ktorá sa po napití vráti.\n\n' +
+      '  • 2 – 3 kolá po 8 – 15 minút, medzi nimi ochladenie\n  • vypi navyše 0,5 – 1 liter vody\n  • nechoď do sauny hneď po ťažkom tréningu ani s alkoholom\n\n' +
+      'Ako pohyb ju nezapisujem, ale môžeš mi napísať náladu alebo stres, ako sa po nej cítiš.'
   },
   {
     id: 'hard-day',

@@ -7,8 +7,9 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './interceptors/auth.interceptor';
 import { provideAnimations } from '@angular/platform-browser/animations';
 
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
-import { provideAuth, getAuth } from '@angular/fire/auth';
+import { provideFirebaseApp, initializeApp, getApp } from '@angular/fire/app';
+import { provideAuth, getAuth, initializeAuth, indexedDBLocalPersistence } from '@angular/fire/auth';
+import { isNativeApp } from './services/native';
 import { provideFirestore, getFirestore } from '@angular/fire/firestore';
 
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
@@ -39,12 +40,16 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
 
     provideFirebaseApp(() => initializeApp(firebaseConfig)),
-    provideAuth(() => getAuth()),
+    // V natívnej appke nie sú k dispozícii vyskakovacie okná ani iframe z authDomain,
+    // preto sa Auth inicializuje bez nich a reláciu drží v IndexedDB.
+    provideAuth(() => isNativeApp
+      ? initializeAuth(getApp(), { persistence: indexedDBLocalPersistence })
+      : getAuth()),
     provideFirestore(() => getFirestore()),
 
     // PWA: appka sa dá nainštalovať a škrupina funguje aj offline
     provideServiceWorker('ngsw-worker.js', {
-      enabled: !isDevMode(),
+      enabled: !isDevMode() && !isNativeApp,
       registrationStrategy: 'registerWhenStable:30000'
     }),
 

@@ -1,0 +1,95 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-488.jpg",
+   "files": [
+    "photo-488-500.jpg",
+    "photo-488-960.jpg",
+    "photo-488-1280.jpg",
+    "photo-488.jpg"
+   ],
+   "id": "488",
+   "alt": "Bowl of colourful salad on a wooden board, seen from above",
+   "by": "Monstruo Estudio",
+   "licence": "Unsplash License",
+   "licenceUrl": "https://unsplash.com/license",
+   "page": "https://unsplash.com/photos/lQy6mHZ7fYk",
+   "source": "Unsplash"
+  },
+  {
+   "file": "photo-667.jpg",
+   "files": [
+    "photo-667-500.jpg",
+    "photo-667-960.jpg",
+    "photo-667.jpg"
+   ],
+   "id": "667",
+   "alt": "Empty hillside road curving along a guardrail toward a low sun, a tiny distant runner",
+   "by": "Joshua Sortino",
+   "licence": "Unsplash License",
+   "licenceUrl": "https://unsplash.com/license",
+   "page": "https://unsplash.com/photos/XMcoTHgNcQA",
+   "source": "Unsplash"
+  },
+  {
+   "file": "photo-m61757972.jpg",
+   "files": [
+    "photo-m61757972-500.jpg",
+    "photo-m61757972-960.jpg",
+    "photo-m61757972.jpg"
+   ],
+   "id": "m61757972",
+   "alt": "Woven basket of groceries on a dark floor: asparagus, avocados, yellow peppers and tomatoes",
+   "by": "Leonie Wise",
+   "licence": "CC0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "page": "https://commons.wikimedia.org/wiki/File:Healthy_Grocery_Shopping_(Unsplash).jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-m81124206-960.jpg",
+   "files": [
+    "photo-m81124206-500.jpg",
+    "photo-m81124206-960.jpg"
+   ],
+   "id": "m81124206",
+   "alt": "Porridge with blueberries, a mug of coffee and a glass of milk on a blue checked cloth",
+   "by": "Olavi Tokainen",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "page": "https://commons.wikimedia.org/wiki/File:Finnish_breakfast_II.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-m58807683.jpg",
+   "files": [
+    "photo-m58807683-500.jpg",
+    "photo-m58807683-960.jpg",
+    "photo-m58807683.jpg"
+   ],
+   "id": "m58807683",
+   "alt": "Cyclist seen from behind on a narrow road over green hills toward a low evening sun",
+   "by": "David Marcu",
+   "licence": "CC0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "page": "https://commons.wikimedia.org/wiki/File:Cycling_in_the_countryside_(Unsplash).jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-292.jpg",
+   "files": [
+    "photo-292-500.jpg",
+    "photo-292-960.jpg",
+    "photo-292.jpg"
+   ],
+   "id": "292",
+   "alt": "Fresh vegetables, red onion and peppercorns on a wooden cutting board",
+   "by": "Webvilla",
+   "licence": "Unsplash License",
+   "licenceUrl": "https://unsplash.com/license",
+   "page": "https://unsplash.com/photos/hv1MrBzGGNY",
+   "source": "Unsplash"
+  }
+ ]
+}
