@@ -1,6 +1,6 @@
 .chart-container {
   min-height: calc(100vh - 64px);
-  background: radial-gradient(circle at top, #0f2f1f, #050505);
+  background: #0b0d0c;
   padding: 3rem 1.5rem;
   display: flex;
   flex-direction: column;
@@ -23,8 +23,8 @@
   width: 100%;
   max-width: 900px;
   height: 500px;
-  background: #0b0b0b;
-  border-radius: 16px;
+  background: #0b0d0c;
+  border-radius: 12px;
   padding: 1rem;
   box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
 }

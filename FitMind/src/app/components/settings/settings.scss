@@ -1,5 +1,5 @@
 $primary: #3ddc84;
-$bg-dark: #050505;
+$bg-dark: #0b0d0c;
 
 .settings-page {
   background-color: $bg-dark;
@@ -13,7 +13,7 @@ $bg-dark: #050505;
   position: absolute;
   top: 0; left: 50%; transform: translateX(-50%);
   width: 100%; height: 300px;
-  background: radial-gradient(circle, rgba($primary, 0.08) 0%, transparent 70%);
+  background: none;
   pointer-events: none;
 }
 
@@ -23,12 +23,12 @@ $bg-dark: #050505;
 
   .title-lg {
     font-size: clamp(2rem, 5vw, 3.5rem);
-    font-weight: 900;
+    font-weight: 600;
     margin: 15px 0;
     span { color: $primary; }
   }
 
-  .subtitle { color: #888; max-width: 500px; margin: 0 auto; }
+  .subtitle { color: #868986; max-width: 500px; margin: 0 auto; }
 }
 
 .loading-container {
@@ -38,7 +38,7 @@ $bg-dark: #050505;
   justify-content: center;
   min-height: 300px;
   gap: 20px;
-  color: #888;
+  color: #868986;
 }
 
 .settings-content {
@@ -52,7 +52,7 @@ $bg-dark: #050505;
 .settings-card {
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  border-radius: 24px !important;
+  border-radius: 20px !important;
   backdrop-filter: blur(10px);
   padding: 20px;
 
@@ -101,7 +101,7 @@ $bg-dark: #050505;
       font-size: 48px;
       width: 48px;
       height: 48px;
-      color: #555;
+      color: #5f635f;
     }
   }
 
@@ -171,7 +171,7 @@ $bg-dark: #050505;
   }
 
   .plan-description {
-    color: #888;
+    color: #868986;
     font-size: 0.9rem;
   }
 
@@ -182,8 +182,8 @@ $bg-dark: #050505;
   }
 
   .upgrade-btn {
-    background: linear-gradient(90deg, $primary, #00c853) !important;
-    color: #000 !important;
+    background: $primary !important;
+    color: #0b0d0c !important;
     font-weight: 700;
 
     mat-icon {
@@ -206,7 +206,7 @@ $bg-dark: #050505;
     mat-label {
       font-size: 0.85rem;
       font-weight: 600;
-      color: #aaa;
+      color: #b4b8b4;
       margin-left: 5px;
     }
   }
@@ -224,7 +224,7 @@ $bg-dark: #050505;
     padding: 15px;
     background: rgba(255, 255, 255, 0.05);
     border-radius: 12px;
-    color: #888;
+    color: #868986;
 
     mat-icon {
       color: $primary;
@@ -254,13 +254,13 @@ $bg-dark: #050505;
 
   .bmi-value {
     font-size: 1.5rem;
-    font-weight: 800;
+    font-weight: 600;
     color: $primary;
   }
 
   .bmi-category {
     font-size: 0.75rem;
-    color: #888;
+    color: #868986;
   }
 }
 
@@ -274,12 +274,12 @@ $bg-dark: #050505;
 
 .save-btn {
   background-color: $primary !important;
-  color: #000 !important;
+  color: #0b0d0c !important;
   height: 55px;
-  border-radius: 14px;
-  font-weight: 800;
+  border-radius: 12px;
+  font-weight: 600;
   font-size: 1rem;
-  letter-spacing: 1px;
+  letter-spacing: normal;
   transition: transform 0.2s ease;
   display: flex;
   align-items: center;
@@ -295,7 +295,7 @@ $bg-dark: #050505;
 
 .logout-btn {
   height: 50px;
-  border-radius: 14px;
+  border-radius: 12px;
   font-weight: 600;
   color: #ff5252 !important;
   border-color: rgba(#ff5252, 0.3) !important;
@@ -319,18 +319,18 @@ $bg-dark: #050505;
   border: 1px solid rgba($primary, 0.3);
 
   mat-icon { color: $primary; font-size: 20px; width: 20px; height: 20px; }
-  span { color: $primary; font-size: 0.85rem; font-weight: 800; letter-spacing: 1.5px; }
+  span { color: $primary; font-size: 0.85rem; font-weight: 600; letter-spacing: normal; }
 }
 
 // Snackbar styles
 ::ng-deep .snackbar-success {
   --mdc-snackbar-container-color: #{$primary};
-  --mdc-snackbar-supporting-text-color: #000;
+  --mdc-snackbar-supporting-text-color: #0b0d0c;
 }
 
 ::ng-deep .snackbar-error {
   --mdc-snackbar-container-color: #ff5252;
-  --mdc-snackbar-supporting-text-color: #fff;
+  --mdc-snackbar-supporting-text-color: #eef2ee;
 }
 
 @media (max-width: 600px) {
