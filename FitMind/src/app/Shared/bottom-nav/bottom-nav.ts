@@ -77,10 +77,9 @@ import { MatIconModule } from '@angular/material/icon';
       width: 46px;
       height: 46px;
       margin-top: -18px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, var(--fm-primary), #1fa863);
-      box-shadow: 0 6px 18px rgba(61, 220, 132, 0.35);
-      mat-icon { color: #04130a; }
+      border-radius: var(--fm-radius-md);
+      background: var(--fm-primary);
+      mat-icon { color: var(--fm-primary-ink); }
     }
     .coach.active { color: var(--fm-primary); }
   `]

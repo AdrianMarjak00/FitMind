@@ -1,6 +1,4 @@
-$primary: #3ddc84;
-$bg-black: #0b0d0c;
-$transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+@use 'theme' as *;
 
 .auth {
   min-height: calc(100vh - 80px); 
@@ -8,7 +6,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: #0b0d0c;
+  background: $bg;
 }
 
 .auth-card {
@@ -27,7 +25,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   margin-bottom: 2.2rem;
 
   h2 {
-    color: #eef2ee;
+    color: $ink;
     font-size: 2rem;
     font-weight: 600;
     letter-spacing: -0.5px;
@@ -36,7 +34,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
   .subtitle {
     font-size: 0.95rem;
-    color: #868986;
+    color: $muted;
 
     span {
       color: $primary;
@@ -63,7 +61,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
   .forgot-link {
     font-size: 0.85rem;
-    color: #868986;
+    color: $muted;
     cursor: pointer;
     transition: $transition;
     &:hover {
@@ -80,7 +78,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   font-weight: 600 !important;
   border-radius: 12px !important;
   background-color: $primary !important;
-  color: #0b0d0c !important;
+  color: $bg !important;
   transition: $transition !important;
   display: flex;
   align-items: center;
@@ -99,11 +97,11 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
 .btn-back {
   width: 100%;
-  color: #b4b8b4 !important;
+  color: $ink-soft !important;
   font-size: 0.9rem !important;
   margin-top: -0.5rem !important;
   &:hover {
-    color: #eef2ee !important;
+    color: $ink !important;
   }
 }
 
@@ -120,7 +118,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 .error-box {
   background: rgba(255, 107, 107, 0.1);
   border: 1px solid rgba(255, 107, 107, 0.2);
-  color: #ff6b6b;
+  color: $danger;
 }
 
 .success-box {
@@ -133,7 +131,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   margin-top: 2rem;
   text-align: center;
   font-size: 0.95rem;
-  color: #868986;
+  color: $muted;
 
   a {
     color: $primary;
@@ -163,7 +161,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
   span {
     padding: 0 1rem;
-    color: #5f635f;
+    color: $faint;
     font-size: 0.85rem;
     text-transform: none;
     letter-spacing: normal;
@@ -185,7 +183,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   transition: $transition !important;
   border: 1px solid rgba(255, 255, 255, 0.15) !important;
   background: rgba(255, 255, 255, 0.03) !important;
-  color: #eef2ee !important;
+  color: $ink !important;
 
   ::ng-deep .mdc-button__label {
     display: flex !important;

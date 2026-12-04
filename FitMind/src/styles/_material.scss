@@ -1,0 +1,69 @@
+// Angular Material – téma a jednotný vzhľad komponentov (tlačidlá, karty, polia, ikony).
+@use '@angular/material' as mat;
+@use 'theme' as *;
+
+html {
+  @include mat.theme((
+    color: (
+      primary: mat.$green-palette,
+    ),
+    typography: 'Manrope',
+    density: 0,
+  ));
+}
+
+.mat-toolbar {
+  background-color: $bg !important;
+  color: $ink;
+  border-bottom: 1px solid $line;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  padding: 0 1rem !important;
+
+  @media (min-width: 768px) { padding: 0 10% !important; }
+}
+
+.mat-mdc-button,
+.mat-mdc-stroked-button {
+  color: $ink;
+  border-radius: $radius-sm !important;
+  transition: transform 0.2s $ease !important;
+
+  &:hover { transform: translateY(-2px); }
+}
+
+.mat-mdc-flat-button.mat-primary {
+  background-color: $primary !important;
+  color: $primary-ink !important;
+  font-weight: 600;
+  border-radius: $radius-sm !important;
+
+  &:hover { background-color: $primary-strong !important; }
+}
+
+.mat-mdc-card {
+  background-color: $surface !important;
+  color: $ink !important;
+  border-radius: $radius-lg !important;
+  border: 1px solid $line;
+  box-shadow: $shadow !important;
+  padding: 1rem;
+  transition: border-color 0.3s $ease;
+
+  &:hover { border-color: rgba($primary, 0.3); }
+
+  @media (max-width: 600px) {
+    border-radius: $radius-md !important;
+    padding: 0.5rem;
+  }
+}
+
+.mat-mdc-form-field { width: 100%; }
+
+.mat-mdc-text-field-wrapper {
+  background-color: $surface-2 !important;
+  border-radius: $radius-md $radius-md 0 0 !important;
+}
+
+.mat-icon { color: $primary; }

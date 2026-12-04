@@ -1,0 +1,50 @@
+// ============================================================================
+// FitMind – jediný zdroj dizajnu (farby, písmo, rozmery)
+//
+// Zmeň hodnotu tu a zmení sa na všetkých stránkach appky.
+// Komponenty ho načítajú cez:   @use 'theme' as *;
+// (cesta `src/styles` je v angular.json → stylePreprocessorOptions.includePaths)
+//
+// Rovnaké hodnoty používa aj úvodná stránka FitMind/landing/index.html (:root --p-*).
+// ============================================================================
+
+// --- Podklady ---------------------------------------------------------------
+$bg: #0b0d0c;              // pozadie stránky
+$surface: #141615;         // karty, panely, formuláre
+$surface-2: #1a1d1b;       // prvok na karte (widget, input, bublina)
+$line: rgba(238, 242, 238, 0.08);        // tenká čiara, okraj karty
+$line-strong: rgba(238, 242, 238, 0.16); // okraj pri hoveri / aktívny
+
+// --- Text -------------------------------------------------------------------
+$ink: #eef2ee;             // hlavný text
+$ink-soft: #b4b8b4;        // druhoradý text, ktorý sa číta
+$muted: #868986;           // popisky, dátumy, meta
+$faint: #5f635f;           // neaktívne, placeholder
+
+// --- Akcent a stavy -----------------------------------------------------------
+$primary: #3ddc84;         // hlavné tlačidlo, odkazy, aktívny stav
+$primary-strong: #2fbf6d;  // hover hlavného tlačidla
+$primary-ink: #0b0d0c;     // text na zelenom tlačidle
+$danger: #ff5252;
+$warning: #ffaa00;
+$gold: #ffd700;            // premium
+
+// --- Písmo --------------------------------------------------------------------
+$font: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+$display-weight: 500;
+$display-tracking: -0.035em;
+
+// --- Tvary a pohyb ------------------------------------------------------------
+$radius-sm: 8px;           // tlačidlá, inputy, čipy
+$radius-md: 12px;          // menšie karty, panely
+$radius-lg: 20px;          // veľké karty, sekcie
+$radius-pill: 999px;
+$shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+$ease: cubic-bezier(0.165, 0.84, 0.44, 1);
+$transition: all 0.3s $ease;
+
+// --- Rozloženie ---------------------------------------------------------------
+$container: 1200px;
+$gutter: 20px;
+$bp-phone: 640px;
+$bp-tablet: 1024px;

@@ -1,0 +1,30 @@
+// CSS premenné z _theme.scss – pre inline štýly, grafy a miesta mimo Sass.
+// Hodnoty sa nemenia tu, ale v _theme.scss.
+@use 'theme' as *;
+
+:root {
+  --fm-bg: #{$bg};
+  --fm-surface: #{$surface};
+  --fm-surface-2: #{$surface-2};
+  --fm-border: #{$line};
+  --fm-border-strong: #{$line-strong};
+  --fm-text: #{$ink};
+  --fm-text-soft: #{$ink-soft};
+  --fm-muted: #{$muted};
+  --fm-primary: #{$primary};
+  --fm-primary-strong: #{$primary-strong};
+  --fm-primary-ink: #{$primary-ink};
+  --fm-danger: #{$danger};
+  --fm-font: #{$font};
+  --fm-radius-sm: #{$radius-sm};
+  --fm-radius-md: #{$radius-md};
+  --fm-radius: #{$radius-lg};
+  --fm-header-h: 80px;
+  --fm-bottom-nav-h: 64px;
+  --fm-safe-top: env(safe-area-inset-top, 0px);
+  --fm-safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  @media (max-width: 768px) {
+    --fm-header-h: 60px;
+  }
+}

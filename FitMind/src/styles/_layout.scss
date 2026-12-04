@@ -1,0 +1,68 @@
+// Spoločné časti stránok – použi tieto triedy namiesto vlastného CSS v komponente.
+//
+//   <section class="page">
+//     <div class="container">
+//       <header class="page-header">
+//         <div class="main-badge"><mat-icon>…</mat-icon><span>Odznak</span></div>
+//         <h1 class="title-lg">Nadpis stránky</h1>
+//         <p class="subtitle">Jedna veta pod nadpisom.</p>
+//       </header>
+//       …
+@use 'theme' as *;
+
+.page {
+  background-color: $bg;
+  color: $ink;
+  min-height: 100vh;
+  padding: 64px 0;
+  position: relative;
+
+  @media (max-width: $bp-phone) { padding: 32px 0; }
+}
+
+.container {
+  max-width: $container;
+  margin: 0 auto;
+  padding: 0 $gutter;
+}
+
+.page-header {
+  text-align: center;
+  margin-bottom: 48px;
+
+  @media (max-width: $bp-phone) { margin-bottom: 32px; }
+}
+
+.main-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba($primary, 0.1);
+  border: 1px solid rgba($primary, 0.2);
+  border-radius: $radius-pill;
+  padding: 8px 18px;
+  margin-bottom: 20px;
+
+  mat-icon { color: $primary; font-size: 20px; width: 20px; height: 20px; }
+  span { color: $primary; font-size: 0.85rem; font-weight: 600; }
+}
+
+.title-lg {
+  font-family: $font;
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  font-weight: $display-weight;
+  letter-spacing: $display-tracking;
+  line-height: 1.05;
+  color: $ink;
+  margin: 12px 0 16px;
+
+  span { color: inherit; }
+}
+
+.subtitle {
+  color: $ink-soft;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  max-width: 600px;
+  margin: 0 auto;
+}

@@ -1,7 +1,4 @@
-$primary: #3ddc84;
-$bg-black: #0b0d0c;
-$bg-card: #0b0d0c;
-$border: rgba(255, 255, 255, 0.1);
+@use 'theme' as *;
 
 .chat-layout-wrapper {
   display: flex;
@@ -15,9 +12,9 @@ $border: rgba(255, 255, 255, 0.1);
 /* --- SIDEBAR --- */
 .chat-history-sidebar {
   width: 280px;
-  background: $bg-card;
+  background: $bg;
   border-radius: 12px;
-  border: 1px solid $border;
+  border: 1px solid $line;
   display: flex;
   flex-direction: column;
   transition: all 0.3s ease;
@@ -38,7 +35,7 @@ $border: rgba(255, 255, 255, 0.1);
 
   .sidebar-header {
     padding: 1.2rem;
-    border-bottom: 1px solid $border;
+    border-bottom: 1px solid $line;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -58,7 +55,7 @@ $border: rgba(255, 255, 255, 0.1);
 
     .new-chat-btn {
       background: $primary;
-      color: #0b0d0c;
+      color: $bg;
       border: none;
       border-radius: 6px;
       width: 28px;
@@ -79,7 +76,7 @@ $border: rgba(255, 255, 255, 0.1);
     .mobile-close {
       background: none;
       border: none;
-      color: white;
+      color: $ink;
       cursor: pointer;
       font-size: 1.2rem;
     }
@@ -93,7 +90,7 @@ $border: rgba(255, 255, 255, 0.1);
     .no-conversations {
       text-align: center;
       padding: 2rem 1rem;
-      color: #5f635f;
+      color: $faint;
 
       p {
         margin-bottom: 1rem;
@@ -102,7 +99,7 @@ $border: rgba(255, 255, 255, 0.1);
 
       .start-chat-btn {
         background: $primary;
-        color: #0b0d0c;
+        color: $bg;
         border: none;
         border-radius: 8px;
         padding: 0.6rem 1.2rem;
@@ -154,7 +151,7 @@ $border: rgba(255, 255, 255, 0.1);
         margin-top: 6px;
 
         &.gray {
-          background: #5f635f;
+          background: $faint;
         }
       }
 
@@ -163,7 +160,7 @@ $border: rgba(255, 255, 255, 0.1);
         min-width: 0;
 
         small {
-          color: #5f635f;
+          color: $faint;
           font-size: 0.7rem;
           display: block;
         }
@@ -178,7 +175,7 @@ $border: rgba(255, 255, 255, 0.1);
 
         .last-message {
           font-size: 0.75rem;
-          color: #868986;
+          color: $muted;
           display: block;
           white-space: nowrap;
           overflow: hidden;
@@ -208,9 +205,9 @@ $border: rgba(255, 255, 255, 0.1);
 /* --- CHAT CONTAINER --- */
 .ai-chat-container {
   flex: 1;
-  background: $bg-card;
+  background: $bg;
   border-radius: 12px;
-  border: 1px solid $border;
+  border: 1px solid $line;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -221,7 +218,7 @@ $border: rgba(255, 255, 255, 0.1);
 .chat-header {
   padding: 1rem 1.5rem;
   background: linear-gradient(90deg, #12231e, #1a352d);
-  border-bottom: 1px solid $border;
+  border-bottom: 1px solid $line;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -234,8 +231,8 @@ $border: rgba(255, 255, 255, 0.1);
 
   .history-toggle-btn {
     background: rgba(255, 255, 255, 0.05);
-    border: 1px solid $border;
-    color: white;
+    border: 1px solid $line;
+    color: $ink;
     padding: 0.4rem 0.6rem;
     border-radius: 8px;
     cursor: pointer;
@@ -249,7 +246,7 @@ $border: rgba(255, 255, 255, 0.1);
     margin: 0;
     font-size: 1.1rem;
     font-weight: 500;
-    color: #eef2ee;
+    color: $ink;
   }
 
   .header-buttons {
@@ -270,7 +267,7 @@ $border: rgba(255, 255, 255, 0.1);
   flex: 1;
   padding: 1.5rem;
   overflow-y: auto;
-  background: $bg-black;
+  background: $bg;
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
@@ -306,15 +303,15 @@ $border: rgba(255, 255, 255, 0.1);
       white-space: nowrap;
 
       &.ai-badge {
-        background: linear-gradient(135deg, #1a1d1b 0%, #1a1d1b 100%);
-        color: #eef2ee;
+        background: linear-gradient(135deg, $surface-2 0%, $surface-2 100%);
+        color: $ink;
         border: 1px solid rgba(255, 255, 255, 0.1);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
       }
 
       &.user-badge {
         background: rgba(0, 0, 0, 0.2);
-        color: #eef2ee;
+        color: $ink;
         border: 1px solid rgba(255, 255, 255, 0.2);
         font-weight: 600;
         letter-spacing: normal;
@@ -340,7 +337,7 @@ $border: rgba(255, 255, 255, 0.1);
 
     ::ng-deep {
       .highlight-calories {
-        color: #3ddc84;
+        color: $primary;
         font-weight: 700;
         background: rgba(61, 220, 132, 0.1);
         padding: 0.1rem 0.35rem;
@@ -349,14 +346,14 @@ $border: rgba(255, 255, 255, 0.1);
       }
 
       .highlight-number {
-        color: #eef2ee;
+        color: $ink;
         font-weight: 600;
         padding: 0.05rem 0.2rem;
         white-space: nowrap;
       }
 
       .bullet {
-        color: #3ddc84;
+        color: $primary;
         font-weight: bold;
         margin-right: 0.3rem;
       }
@@ -367,7 +364,7 @@ $border: rgba(255, 255, 255, 0.1);
       }
 
       strong {
-        color: #3ddc84;
+        color: $primary;
         font-weight: 600;
       }
     }
@@ -378,8 +375,8 @@ $border: rgba(255, 255, 255, 0.1);
   align-self: flex-end;
 
   .message-bubble {
-    background: #3ddc84;
-    color: #0b0d0c;
+    background: $primary;
+    color: $bg;
     border-bottom-right-radius: 4px;
 
     .message-header {
@@ -409,7 +406,7 @@ $border: rgba(255, 255, 255, 0.1);
   align-self: flex-start;
 
   .message-bubble {
-    background: #1a1d1b;
+    background: $surface-2;
     color: #e5e7eb;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-bottom-left-radius: 4px;
@@ -480,18 +477,18 @@ $border: rgba(255, 255, 255, 0.1);
 
 .input-container {
   padding: 1.2rem;
-  background: $bg-card;
-  border-top: 1px solid $border;
+  background: $bg;
+  border-top: 1px solid $line;
   display: flex;
   gap: 0.8rem;
 
   input {
     flex: 1;
-    background: #1a1d1b;
-    border: 1px solid $border;
+    background: $surface-2;
+    border: 1px solid $line;
     border-radius: 10px;
     padding: 0.8rem 1.2rem;
-    color: #eef2ee;
+    color: $ink;
 
     &:focus {
       outline: none;
@@ -527,8 +524,8 @@ $border: rgba(255, 255, 255, 0.1);
 
 /* === PREMIUM FEATURES === */
 .upgrade-banner {
-  background: linear-gradient(135deg, #1a1d1b, #1a1d1b);
-  border: 1px solid #ffd700;
+  background: linear-gradient(135deg, $surface-2, $surface-2);
+  border: 1px solid $gold;
   margin: 0.5rem 1rem;
   border-radius: 12px;
   overflow: hidden;
@@ -553,7 +550,7 @@ $border: rgba(255, 255, 255, 0.1);
     flex: 1;
 
     strong {
-      color: #ffd700;
+      color: $gold;
       display: block;
       margin-bottom: 0.2rem;
     }
@@ -561,13 +558,13 @@ $border: rgba(255, 255, 255, 0.1);
     p {
       margin: 0;
       font-size: 0.85rem;
-      color: #868986;
+      color: $muted;
     }
   }
 
   .upgrade-btn {
-    background: linear-gradient(135deg, #ffd700, #ffaa00);
-    color: #0b0d0c;
+    background: linear-gradient(135deg, $gold, $warning);
+    color: $bg;
     padding: 0.7rem 1.5rem;
     border-radius: 8px;
     text-decoration: none;
@@ -592,7 +589,7 @@ $border: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(61, 220, 132, 0.2);
   border-radius: 8px;
   font-size: 0.85rem;
-  color: #b4b8b4;
+  color: $ink-soft;
 
   .counter-icon {
     font-size: 1.1rem;
@@ -620,7 +617,7 @@ $border: rgba(255, 255, 255, 0.1);
 
   input {
     cursor: not-allowed;
-    background: #141615;
+    background: $surface;
   }
 
   button {
@@ -642,7 +639,7 @@ $border: rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
-    color: #b4b8b4;
+    color: $ink-soft;
     padding: 6px 10px;
     cursor: pointer;
     font-size: 1rem;
@@ -669,10 +666,10 @@ $border: rgba(255, 255, 255, 0.1);
     flex: 1;
     min-width: 0;
 
-    strong { color: #eef2ee; font-size: 0.9rem; }
-    p { color: #b4b8b4; font-size: 0.82rem; line-height: 1.45; margin: 4px 0 0; }
-    small { color: #868986; font-size: 0.75rem; }
-    .llm-error { color: #ff6b6b; }
+    strong { color: $ink; font-size: 0.9rem; }
+    p { color: $ink-soft; font-size: 0.82rem; line-height: 1.45; margin: 4px 0 0; }
+    small { color: $muted; font-size: 0.75rem; }
+    .llm-error { color: $danger; }
   }
 
   .llm-progress {
@@ -688,7 +685,7 @@ $border: rgba(255, 255, 255, 0.1);
   .llm-toggle {
     flex-shrink: 0;
     background: $primary;
-    color: #0b0d0c;
+    color: $bg;
     border: none;
     border-radius: 8px;
     padding: 0.55rem 1rem;
@@ -710,8 +707,8 @@ $border: rgba(255, 255, 255, 0.1);
   text-align: center;
   padding: 1.5rem 1rem;
 
-  h4 { color: #eef2ee; font-size: 1.15rem; margin: 0 0 0.5rem; }
-  p { color: #868986; font-size: 0.9rem; margin: 0 0 1.1rem; }
+  h4 { color: $ink; font-size: 1.15rem; margin: 0 0 0.5rem; }
+  p { color: $muted; font-size: 0.9rem; margin: 0 0 1.1rem; }
 
   .quick-prompts {
     display: flex;
@@ -723,7 +720,7 @@ $border: rgba(255, 255, 255, 0.1);
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 100px;
-      color: #b4b8b4;
+      color: $ink-soft;
       padding: 0.5rem 0.95rem;
       font-size: 0.85rem;
       cursor: pointer;
