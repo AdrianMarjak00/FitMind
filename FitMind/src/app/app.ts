@@ -4,6 +4,7 @@ import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { Header } from './Shared/header/header';
 import { Footer } from "./Shared/footer/footer";
 import { filter } from 'rxjs';
+import { initNativeShell } from './services/native';
 
 @Component({
   selector: 'app-root',
@@ -17,6 +18,8 @@ export class App implements OnInit {
   private router = inject(Router);
 
   ngOnInit() {
+    initNativeShell();
+
     // Toto poistí scroll nahor pri každej úspešnej zmene URL
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd)

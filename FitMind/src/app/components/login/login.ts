@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { AuthService } from '../../services/auth.service';
+import { isNativeApp } from '../../services/native';
 
 @Component({
   selector: 'app-login',
@@ -33,6 +34,8 @@ export class LoginComponent {
   successMsg = '';
   isLoading = false;
   isResetMode = false;
+  /** Prihlásenie cez Google potrebuje v natívnej appke vlastnú konfiguráciu – zatiaľ len na webe. */
+  readonly socialLogin = !isNativeApp;
 
   constructor(
     private auth: AuthService,

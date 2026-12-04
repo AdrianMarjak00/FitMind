@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FitMind</string>
+    <string name="title_activity_main">FitMind</string>
+    <string name="package_name">sk.fitmind.app</string>
+    <string name="custom_url_scheme">sk.fitmind.app</string>
+</resources>
