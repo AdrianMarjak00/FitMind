@@ -3,10 +3,6 @@
   @if (!paymentsEnabled && plan) {
   <div class="container">
     <header class="page-header">
-      <div class="main-badge">
-        <mat-icon>fitness_center</mat-icon>
-        <span>PLÁN PODĽA TVOJHO PROFILU</span>
-      </div>
 
       <h1 class="title-lg">Tvoj tréningový <span>plán</span></h1>
       <p class="subtitle">
@@ -55,17 +51,13 @@
         @for (tip of plan.tips; track tip) { <li>{{ tip }}</li> }
       </ul>
       <a mat-raised-button class="buy-btn primary" [routerLink]="isLoggedIn ? '/ai-chat' : '/register'">
-        {{ isLoggedIn ? 'ZAPÍSAŤ TRÉNING V AI CHATE' : 'VYTVORIŤ ÚČET ZADARMO' }}
+        {{ isLoggedIn ? 'Zapísať tréning v AI chate' : 'Vytvoriť účet zadarmo' }}
       </a>
     </div>
   </div>
   } @else {
   <div class="container">
     <header class="page-header">
-      <div class="main-badge">
-        <mat-icon>payments</mat-icon>
-        <span>INVESTÍCIA DO TVOJHO ZDRAVIA</span>
-      </div>
 
       <h1 class="title-lg">Vyber si svoj <span>program</span></h1>
       <p class="subtitle">
@@ -83,7 +75,7 @@
             <mat-icon>chat</mat-icon>
           </div>
           <mat-card-title>Základný prístup</mat-card-title>
-          <mat-card-subtitle>BEZ POPLATKOV</mat-card-subtitle>
+          <mat-card-subtitle>Bez poplatkov</mat-card-subtitle>
         </mat-card-header>
 
         <mat-card-content>
@@ -131,13 +123,13 @@
 
       <!-- BASIC PLAN (Subscription) -->
       <mat-card class="training-card highlight-card">
-        <div class="card-tag gold">MOST POPULAR</div>
+        <div class="card-tag gold">Najobľúbenejší</div>
         <mat-card-header>
           <div mat-card-avatar class="icon-wrapper">
             <mat-icon>bolt</mat-icon>
           </div>
           <mat-card-title>Premium plán</mat-card-title>
-          <mat-card-subtitle>NEOBMEDZENÝ PRÍSTUP</mat-card-subtitle>
+          <mat-card-subtitle>Neobmedzený prístup</mat-card-subtitle>
         </mat-card-header>
 
         <mat-card-content>

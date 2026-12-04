@@ -1,5 +1,5 @@
 import { Component, signal, OnInit } from '@angular/core';
-import { MatToolbarModule } from '@angular/material/toolbar';
+
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -12,7 +12,7 @@ import { User } from '@angular/fire/auth';
   selector: 'app-header',
   standalone: true,
   imports: [
-    MatToolbarModule,
+    
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,

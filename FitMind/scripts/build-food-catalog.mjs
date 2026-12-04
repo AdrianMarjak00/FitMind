@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Stiahne potraviny predávané na Slovensku a v Česku z Open Food Facts,
+ * Stiahne potraviny predávané na Slovensku, v Česku a v susedných krajinách
+ * (Poľsko, Maďarsko, Rakúsko) z Open Food Facts,
  * vyčistí ich a uloží do public/data/foods.json pre AI trénera.
  *
  *   node scripts/build-food-catalog.mjs
@@ -15,12 +16,19 @@ import { fileURLToPath } from 'node:url';
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'data', 'foods.json');
 // Vyhľadávacia služba Open Food Facts (search-a-licious) – zvláda stránkovanie do 10 000 výsledkov.
 const API = 'https://search.openfoodfacts.org/search';
-const COUNTRIES = ['en:slovakia', 'en:czech-republic'];
+// Slovensko a Česko celé, susedné krajiny len najčastejšie skenované produkty
+// (obchody ako Lidl, Kaufland, Billa či Biedronka predávajú veľa rovnakých vecí).
+const COUNTRIES = [
+  ['en:slovakia', 100],
+  ['en:czech-republic', 100],
+  ['en:poland', 50],
+  ['en:hungary', 30],
+  ['en:austria', 30]
+];
 const PAGE_SIZE = 100;
-const MAX_PAGES = 100;
 const NAME_LANGS = ['sk', 'cs', 'en', 'de', 'pl', 'hu', 'it', 'fr', 'es'];
 const FIELDS = [
-  'code', 'lang', 'brands', 'quantity', 'unique_scans_n', 'categories_tags', 'nutriments',
+  'code', 'lang', 'brands', 'quantity', 'unique_scans_n', 'categories', 'nutriments',
   'product_name', ...NAME_LANGS.map(l => `product_name_${l}`)
 ].join(',');
 const DELAY_MS = 1000;
@@ -29,7 +37,7 @@ const USER_AGENT = 'food-catalog-builder/1.0';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function fetchPage(country, page) {
-  const q = encodeURIComponent(`countries_tags:"${country}"`);
+  const q = encodeURIComponent(`countries:"${country}"`);
   const url = `${API}?q=${q}&page_size=${PAGE_SIZE}&page=${page}&sort_by=-unique_scans_n&fields=${FIELDS}`;
   for (let attempt = 1; attempt <= 5; attempt++) {
     try {
@@ -76,6 +84,15 @@ function pieceFromQuantity(quantity, drink) {
   return amount >= 10 && amount <= 150 ? amount : 0;
 }
 
+/** Prázdny riadok bez živín alebo vec, ktorá sa neje (Open Food Facts má aj drogériu). */
+const NON_FOOD_NAME = /deodor|roll-on|šampón|sampon|shampoo|zubn|toothpaste|krém na|sprchov|shower|mydlo|soap|prací|detergent|krmivo|granule pre/i;
+export function isJunk(kcal, protein, carbs, fats, categories = [], name = '') {
+  if (categories.some(c => /non-food|cosmetic|hygiene|beauty|pet-food/.test(c)) || NON_FOOD_NAME.test(name)) return true;
+  // voda, cola zero či čaj majú naozaj 0 kcal – prázdny riadok je len pri jedle
+  const drink = categories.some(c => /beverages|drinks|waters|sodas|teas/.test(c));
+  return !drink && kcal < 5 && !(protein || carbs || fats);
+}
+
 function clean(p) {
   const n = p.nutriments || {};
   const kj = num(n['energy-kj_100g']) ?? num(n['energy_100g']);
@@ -84,12 +101,14 @@ function clean(p) {
   const carbs = num(n.carbohydrates_100g);
   const fats = num(n.fat_100g);
   if (kcal === null || kcal < 0 || kcal > 920) return null;
+  // bez nutričných údajov (všetko 0) alebo nepotravina (drogéria, kozmetika)
+  if (isJunk(kcal, num(n.proteins_100g), num(n.carbohydrates_100g), num(n.fat_100g), p.categories || p.categories_tags || [], `${p.product_name || ''} ${p.brands || ''}`)) return null;
   if ([protein, carbs, fats].filter(v => v !== null).length < 2) return null;
 
   const P = protein ?? 0, C = carbs ?? 0, F = fats ?? 0;
   if (P < 0 || C < 0 || F < 0 || P + C + F > 105) return null;
 
-  const categories = p.categories_tags || [];
+  const categories = p.categories || p.categories_tags || [];
   const alcohol = num(n.alcohol_100g) ?? 0;
   // pozor: "en:plant-based-foods-and-beverages" je spoločná kategória aj pre müsli či orechy
   const drink = categories.some(c =>
@@ -101,7 +120,7 @@ function clean(p) {
   const name = pickName(p);
   if (!name) return null;
   const brandRaw = Array.isArray(p.brands) ? p.brands[0] : String(p.brands || '').split(',')[0];
-  const brand = (brandRaw || '').trim();
+  const brand = (brandRaw || '').replace(/^[a-z]{2}:/, '').trim();
 
   return {
     name,
@@ -121,8 +140,8 @@ const key = item => `${item.name}|${item.brand}`.toLowerCase().normalize('NFD').
 async function main() {
   const byKey = new Map();
   let seen = 0;
-  for (const country of COUNTRIES) {
-    for (let page = 1; page <= MAX_PAGES; page++) {
+  for (const [country, maxPages] of COUNTRIES) {
+    for (let page = 1; page <= maxPages; page++) {
       const data = await fetchPage(country, page);
       if (!data) continue;
       const hits = data.hits || [];
@@ -158,4 +177,6 @@ async function main() {
   console.log(`Hotovo: ${rows.length} potravín z ${seen} stiahnutých → ${OUT}`);
 }
 
-main().catch(err => { console.error(err); process.exit(1); });
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch(err => { console.error(err); process.exit(1); });
+}

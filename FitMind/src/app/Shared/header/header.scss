@@ -1,214 +1,221 @@
 @use 'theme' as *;
 
+// Hlavička rovnaká ako na úvodnej stránke (landing/assets/system.css → .nav):
+// plné pozadie, tenká čiara dole, logo a slová vľavo, akcie vpravo, aktívna stránka podčiarknutá.
 .main-header {
   box-sizing: border-box;
-  height: calc(var(--fm-header-h) + var(--fm-safe-top)) !important;
-  padding-top: var(--fm-safe-top) !important;
-  background: rgba(5, 5, 5, 0.8) !important;
-  backdrop-filter: blur(20px) saturate(180%);
+  height: calc(var(--fm-header-h) + var(--fm-safe-top));
+  padding-top: var(--fm-safe-top);
+  background: $bg;
+  border-bottom: 1px solid $line;
   position: sticky;
   top: 0;
   z-index: 1000;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-// Prihlásený používateľ má na mobile spodnú navigáciu – hlavička ostane čistá
-@media (max-width: 1024px) {
-  .hide-with-bottom-nav { display: none !important; }
-}
-
-@media (max-width: 768px) {
-  .header-container { padding: 0 16px; }
-  .logo { font-size: 18px; }
-  .logo-wrapper .logo-mark { width: 20px; height: 20px; }
-  .btn-custom-green { height: 40px !important; padding: 0 16px !important; }
 }
 
 .header-container {
   display: flex;
   align-items: center;
-  width: 100%;
-  max-width: 1300px;
+  gap: 64px;
+  height: 100%;
+  width: min(100% - 2 * #{$gut}, #{$container});
   margin: 0 auto;
-  padding: 0 24px;
+
+  @media (max-width: 1279px) { gap: 32px; }
+  @media (max-width: 1023px) { width: min(100% - 2 * #{$gut-tablet}, #{$container}); }
+  @media (max-width: 639px) { width: calc(100% - 2 * #{$gut-phone}); }
+}
+
+// Prihlásený používateľ má na mobile spodnú navigáciu – hlavička ostane čistá
+@media (max-width: 1023px) {
+  .hide-with-bottom-nav { display: none !important; }
 }
 
 /* ---------- LOGO ---------- */
 .logo-wrapper {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  cursor: pointer;
+  gap: 8px;
+  flex: none;
+  color: $ink;
   text-decoration: none;
-  
+
+  &:hover { color: $ink; }
   .logo-mark { width: 22px; height: 22px; fill: $primary; flex: none; }
 }
 
 .logo {
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: -0.035em;
+  font: 500 22px/1 $font;
+  letter-spacing: -0.02em;
   color: $ink;
+
+  @media (max-width: 639px) { font-size: 20px; }
 }
 
-/* ---------- DESKTOP NAV ---------- */
+/* ---------- SLOVÁ V HLAVIČKE ---------- */
 .desktop-nav {
   display: flex;
-  gap: 8px;
-  margin: 0 20px;
+  align-self: stretch;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
 
-  @media (max-width: 1024px) { display: none; }
-
-  a {
-    font-weight: 600;
-    font-size: 0.95rem;
-    color: rgba(255,255,255,0.7);
-    padding: 8px 16px !important;
-    border-radius: 12px;
-    transition: $transition;
-
-    &:hover { color: $ink; background: rgba(255,255,255,0.05); }
-
-    &.active-link {
-      color: $primary;
-      background: rgba($primary, 0.1);
-    }
-  }
+  @media (max-width: 1023px) { display: none; }
 }
 
-/* ---------- ACTIONS & BUTTONS ---------- */
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: $radius-sm;
+  font-size: 15px;
+  font-weight: 500;
+  color: $ink;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover { color: $ink; }
+
+  // čiarka pod slovom: pri hoveri sa nakreslí zľava, aktívna stránka ju má stále
+  &::before,
+  &.active-link::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: -2px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    pointer-events: none;
+  }
+
+  &::before {
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 180ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  &:hover::before,
+  &:focus-visible::before { transform: scaleX(1); transform-origin: left; }
+}
+
+/* ---------- AKCIE ---------- */
 .actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
 }
 
-// NOVÁ IKONA NASTAVENÍ
-.settings-btn {
-  color: rgba(255, 255, 255, 0.7);
-  transition: $transition;
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: $radius-sm;
+  border: 1px solid $line-strong;
+  background: transparent;
+  color: $ink;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 180ms ease, border-color 180ms ease;
 
-  &:hover {
-    color: $primary;
-    background: rgba($primary, 0.1);
-    transform: rotate(15deg);
-  }
-  
-  mat-icon {
-    font-size: 26px;
-    width: 26px;
-    height: 26px;
-  }
+  mat-icon { color: inherit; font-size: 20px; width: 20px; height: 20px; }
+
+  &:hover { color: $ink; background: rgba($ink, 0.06); }
+  &.active-link { border-color: $primary; color: $primary; }
 }
 
-.btn-custom-green {
-  background-color: $primary !important;
-  color: $bg !important;
-  font-weight: 600 !important;
-  border-radius: 12px !important;
-  height: 45px !important;
-  padding: 0 25px !important;
-  transition: $transition !important;
-  
-  &:hover {
-    transform: translateY(-2px);
-  }
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: $radius-sm;
+  background: $primary;
+  color: $primary-ink;
+  font: 500 15px/1 $font;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 180ms ease;
+
+  &:hover { color: $primary-ink; background: $primary-strong; }
+
+  @media (max-width: 639px) { height: 40px; padding: 0 16px; }
+}
+
+.hide-narrow {
+  @media (max-width: 479px) { display: none; }
 }
 
 .login-ghost-btn {
-  color: $ink !important;
-  font-weight: 600;
-  opacity: 0.8;
-  &:hover { opacity: 1; }
-  @media (max-width: 600px) { display: none; }
-}
-
-.logout-btn {
-  color: $danger;
-  transition: $transition;
-  &:hover { 
-    background: rgba(255, 77, 77, 0.1);
-    transform: scale(1.1);
-  }
+  @media (max-width: 639px) { display: none; }
 }
 
 .mobile-menu-btn {
   display: none;
-  background: rgba(255,255,255,0.05);
-  border-radius: 10px;
-  @media (max-width: 1024px) { display: inline-flex; }
+  @media (max-width: 1023px) { display: inline-grid; }
 }
 
 .spacer { flex: 1; }
 
-/* ---------- MOBILE MENU ---------- */
+/* ---------- MOBILNÉ MENU ---------- */
 .mobile-menu-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(12px);
+  background: rgba(0, 0, 0, 0.5);
   z-index: 2000;
   display: flex;
   justify-content: flex-end;
-  animation: fadeIn 0.3s ease;
+  animation: fadeIn 0.2s ease;
 }
 
 .mobile-nav {
+  box-sizing: border-box;
   width: 85%;
   max-width: 320px;
   background: $bg;
   height: 100%;
-  padding: 30px;
-  box-shadow: -10px 0 40px rgba(0,0,0,0.8);
-  border-left: 1px solid rgba(255,255,255,0.05);
-  animation: slideIn 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+  padding: calc(16px + var(--fm-safe-top)) 24px 24px;
+  border-left: 1px solid $line;
+  animation: slideIn 0.3s $ease-out;
 
   .mobile-nav-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 40px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
+    margin-bottom: 16px;
   }
 
   .mobile-links {
     display: flex;
     flex-direction: column;
-    gap: 8px;
 
     a {
       display: flex;
       align-items: center;
-      gap: 15px;
-      font-size: 1.1rem;
+      gap: 14px;
+      height: 56px;
+      font-size: 20px;
       font-weight: 500;
-      padding: 14px 20px;
-      color: rgba(255,255,255,0.7);
+      color: $ink;
       text-decoration: none;
-      border-radius: 12px;
-      transition: $transition;
+      border-bottom: 1px solid $line;
 
-      mat-icon { font-size: 22px; color: $primary; }
+      mat-icon { font-size: 22px; width: 22px; height: 22px; color: $muted; }
 
-      &.active-link {
-        background: rgba($primary, 0.1);
-        color: $primary;
-        font-weight: 700;
-      }
-      
-      &:active { background: rgba(255,255,255,0.05); }
+      &.active-link { color: $primary; mat-icon { color: $primary; } }
     }
   }
 }
 
-.menu-divider {
-  height: 1px;
-  background: rgba(255,255,255,0.05);
-  margin: 15px 0;
-}
+.menu-divider { height: 16px; }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }

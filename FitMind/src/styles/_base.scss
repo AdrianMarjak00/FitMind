@@ -22,6 +22,7 @@ body {
 
 h1, h2, h3 {
   font-family: $font;
+  font-weight: $display-weight;
   letter-spacing: $display-tracking;
 }
 
@@ -31,6 +32,17 @@ a {
   transition: color 0.2s $ease;
 
   &:hover { color: $primary-strong; }
+}
+
+// Tlačidlá a polia formulárov v prehliadači nededia písmo (Arial, systémové písmo) –
+// všetko v appke píše jedným písmom
+button,
+input,
+textarea,
+select,
+optgroup {
+  font-family: inherit;
+  letter-spacing: inherit;
 }
 
 // Na mobile 16px vo formulároch – iOS potom pri písaní nezväčšuje stránku

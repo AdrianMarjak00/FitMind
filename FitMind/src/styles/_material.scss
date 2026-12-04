@@ -59,11 +59,36 @@ html {
   }
 }
 
+// Jedno pole formulára pre celú appku (prihlásenie, registrácia, profil, nastavenia, záznamy)
+html {
+  @include mat.form-field-overrides((
+    outlined-container-shape: $radius-sm,
+    outlined-outline-color: $line-strong,
+    outlined-hover-outline-color: rgba($primary, 0.5),
+    outlined-focus-outline-color: $primary,
+    outlined-focus-outline-width: 2px,
+    outlined-label-text-color: $muted,
+    outlined-hover-label-text-color: $ink-soft,
+    outlined-focus-label-text-color: $primary,
+    outlined-input-text-color: $ink,
+    outlined-input-text-placeholder-color: $faint,
+    outlined-caret-color: $primary,
+    outlined-label-text-font: $font,
+  ));
+}
+
 .mat-mdc-form-field { width: 100%; }
 
 .mat-mdc-text-field-wrapper {
-  background-color: $surface-2 !important;
-  border-radius: $radius-md $radius-md 0 0 !important;
+  background-color: $surface-2;
+  border-radius: $radius-sm;
+}
+
+.mat-mdc-form-field.mat-focused .mat-icon { color: $primary; }
+
+.mat-mdc-checkbox-checked .mdc-checkbox__background {
+  background-color: $primary !important;
+  border-color: $primary !important;
 }
 
 .mat-icon { color: $primary; }
