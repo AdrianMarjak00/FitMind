@@ -19,7 +19,7 @@
       @if (userProfile) {
       <div class="hero-content">
         <div class="greeting">
-          <h1>Vitaj späť, {{ userProfile.firstName }}! 👋</h1>
+          <h1>Vitaj späť, {{ userProfile.firstName }}!</h1>
           <p>{{ getCurrentDateMessage() }}</p>
         </div>
 
@@ -28,7 +28,7 @@
           <!-- Kalórie -->
           <div class="goal-card calories-card">
             <div class="card-header">
-              <span class="icon">🍽️</span>
+              <mat-icon class="icon" aria-hidden="true">restaurant</mat-icon>
               <h3>Kalórie</h3>
             </div>
             <div class="progress-info">
@@ -52,7 +52,7 @@
           <!-- Cvičenie -->
           <div class="goal-card exercise-card">
             <div class="card-header">
-              <span class="icon">💪</span>
+              <mat-icon class="icon" aria-hidden="true">fitness_center</mat-icon>
               <h3>Cvičenie</h3>
             </div>
             <div class="progress-info">
@@ -63,7 +63,7 @@
               </div>
               <div class="remaining">
                 @if (todayStats.exercise.minutes >= todayStats.exercise.target) {
-                <strong class="success">✅ Cieľ splnený!</strong>
+                <strong class="success"><mat-icon aria-hidden="true">check_circle</mat-icon> Cieľ splnený!</strong>
                 } @else {
                 Zostáva: <strong>{{ todayStats.exercise.target - todayStats.exercise.minutes }} min</strong>
                 }
@@ -80,7 +80,7 @@
           <!-- Váha -->
           <div class="goal-card weight-card">
             <div class="card-header">
-              <span class="icon">⚖️</span>
+              <mat-icon class="icon" aria-hidden="true">monitor_weight</mat-icon>
               <h3>Váha</h3>
             </div>
             <div class="progress-info">
@@ -113,15 +113,16 @@
     <aside class="sidebar">
       <!-- Pridať záznam -->
       <div class="widget quick-add">
-        <h2>⚡ Rýchle pridanie</h2>
+        <h2>Rýchle pridanie</h2>
         <a class="coach-shortcut" routerLink="/ai-chat">
-          <span>💬 Rýchlejšie: napíš trénerovi, čo si jedol – zapíše to sám</span>
-          <span class="arrow">→</span>
+          <mat-icon aria-hidden="true">chat_bubble_outline</mat-icon>
+          <span>Rýchlejšie: napíš trénerovi, čo si jedol – zapíše to sám</span>
+          <mat-icon class="arrow" aria-hidden="true">arrow_forward</mat-icon>
         </a>
 
         <div class="tabs">
-          <button *ngFor="let tab of tabs" [class.active]="activeTab === tab.id" (click)="activeTab = tab.id">
-            {{ tab.icon }} {{ tab.label }}
+          <button type="button" *ngFor="let tab of tabs" [class.active]="activeTab === tab.id" (click)="activeTab = tab.id">
+            <mat-icon aria-hidden="true">{{ tab.icon }}</mat-icon>{{ tab.label }}
           </button>
         </div>
 
@@ -133,18 +134,18 @@
             <mat-form-field appearance="outline">
               <mat-label>Typ jedla</mat-label>
               <mat-select [(ngModel)]="calorieForm.meal" name="meal" required>
-                <mat-option value="breakfast">🍳 Raňajky</mat-option>
-                <mat-option value="lunch">🍱 Obed</mat-option>
-                <mat-option value="dinner">🍽️ Večera</mat-option>
-                <mat-option value="snack">🍎 Desiata</mat-option>
+                <mat-option value="breakfast">Raňajky</mat-option>
+                <mat-option value="lunch">Obed</mat-option>
+                <mat-option value="dinner">Večera</mat-option>
+                <mat-option value="snack">Desiata</mat-option>
               </mat-select>
             </mat-form-field>
 
             <mat-form-field appearance="outline">
               <mat-label>Kategória</mat-label>
               <mat-select [(ngModel)]="calorieForm.category" name="category" required>
-                <mat-option value="food">🥫 Jedlo</mat-option>
-                <mat-option value="drink">🥤 Nápoj</mat-option>
+                <mat-option value="food">Jedlo</mat-option>
+                <mat-option value="drink">Nápoj</mat-option>
               </mat-select>
             </mat-form-field>
 
@@ -187,7 +188,7 @@
             @if (calorieForm.autoCalculate && (calorieForm.protein > 0 || calorieForm.carbs > 0 || calorieForm.fats >
             0)) {
             <div class="auto-calc-info">
-              ✨ Auto-kalkulácia: <strong>{{ calorieForm.calories }} kcal</strong>
+              Auto-kalkulácia: <strong>{{ calorieForm.calories }} kcal</strong>
               <small>(P: {{ calorieForm.protein * 4 }} + C: {{ calorieForm.carbs * 4 }} + T: {{ calorieForm.fats * 9
                 }})</small>
             </div>
@@ -205,10 +206,10 @@
             <mat-form-field appearance="outline">
               <mat-label>Typ cvičenia</mat-label>
               <mat-select [(ngModel)]="exerciseForm.type" name="type" required>
-                <mat-option value="cardio">🏃 Kardio</mat-option>
-                <mat-option value="strength">💪 Posilňovanie</mat-option>
-                <mat-option value="flexibility">🧘 Strečing</mat-option>
-                <mat-option value="sports">⚽ Šport</mat-option>
+                <mat-option value="cardio">Kardio</mat-option>
+                <mat-option value="strength">Posilňovanie</mat-option>
+                <mat-option value="flexibility">Strečing</mat-option>
+                <mat-option value="sports">Šport</mat-option>
               </mat-select>
             </mat-form-field>
 
@@ -324,19 +325,22 @@
     <main class="main-content">
       <div class="stats-header">
         <div class="stats-title-row">
-          <h2>📊 Tvoje štatistiky</h2>
-          <button class="export-btn" (click)="exportToCSV()" [class.premium-only]="!isPremium"
+          <h2>Tvoje štatistiky</h2>
+          <button type="button" class="export-btn" (click)="exportToCSV()" [class.premium-only]="!isPremium"
             [title]="isPremium ? 'Exportovať dáta do CSV' : 'Dostupné len pre Premium'">
-            📥 Export
+            <mat-icon aria-hidden="true">download</mat-icon>
+            Export
             @if (!isPremium) { <span class="premium-badge">PRO</span> }
           </button>
         </div>
 
-        <!-- 🗓️ VÝBER OBDOBIA -->
+        <!-- Výber obdobia: posuvná pilulka (transitions.dev „Tabs sliding“) -->
         <div class="period-selector">
-          <div class="period-buttons">
+          <div class="period-tabs" role="tablist" aria-label="Obdobie štatistík" #periodBar>
+            <span class="period-pill" aria-hidden="true"></span>
             @for (option of periodOptions; track option.id) {
-            <button [class.active]="selectedPeriod === option.id" (click)="onPeriodChange(option.id)">
+            <button type="button" role="tab" class="period-tab" [attr.aria-selected]="selectedPeriod === option.id"
+              (click)="onPeriodChange(option.id)">
               {{ option.label }}
             </button>
             }
@@ -367,110 +371,35 @@
         </div>
       </div>
 
-      @if (loading) {
-      <div class="loading-state">
-        <div class="spinner"></div>
-        <p>Načítavam dáta...</p>
+      <div class="charts-grid" [attr.aria-busy]="loading">
+        @for (card of chartCards; track card.key) {
+        <section class="chart-card" [class.full-width]="card.wide">
+          <header class="chart-header">
+            <span class="chart-icon"><mat-icon aria-hidden="true">{{ card.icon }}</mat-icon></span>
+            <div class="chart-title">
+              <h3>{{ card.title }}</h3>
+              <span class="chart-period">{{ card.period }}</span>
+            </div>
+            <button type="button" class="details-btn" (click)="openDetailsPanel(card.detail)"
+              [attr.aria-label]="'Záznamy: ' + card.title">
+              Záznamy <span class="count">{{ card.count }}</span>
+            </button>
+          </header>
+
+          @if (loading) {
+          <div class="chart-body chart-skeleton" aria-hidden="true"></div>
+          } @else if (isEmptyChart(card.option)) {
+          <div class="chart-body chart-empty">
+            <mat-icon aria-hidden="true">{{ card.icon }}</mat-icon>
+            <p class="empty-title">Zatiaľ žiadne záznamy</p>
+            <p class="empty-hint">{{ card.empty }}</p>
+          </div>
+          } @else {
+          <div echarts [options]="card.option" class="chart-body chart"></div>
+          }
+        </section>
+        }
       </div>
-      } @else {
-      <div class="charts-grid">
-
-        <!-- Graf 1: Kalórie -->
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3>🍽️ Kalórie podľa jedla</h3>
-            <div class="header-actions">
-              <span class="badge">{{ getPeriodLabel() }}</span>
-              <button class="details-btn" (click)="openDetailsPanel('food')">
-                📋 Detaily ({{ recentFoodEntries.length }})
-              </button>
-            </div>
-          </div>
-          <div echarts [options]="caloriesChart" class="chart"></div>
-        </div>
-
-        <!-- Graf: Jedlo vs Napoje -->
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3>🍼 Jedlo vs Nápoje (kcal)</h3>
-            <div class="header-actions">
-              <span class="badge">{{ getPeriodLabel() }}</span>
-            </div>
-          </div>
-          <div echarts [options]="calorieCategoryChart" class="chart"></div>
-        </div>
-
-        <!-- Graf 2: Cvičenie -->
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3>💪 Cvičenie podľa typu</h3>
-            <div class="header-actions">
-              <span class="badge">{{ getPeriodLabel() }}</span>
-              <button class="details-btn" (click)="openDetailsPanel('exercise')">
-                📋 Detaily ({{ recentWorkoutEntries.length }})
-              </button>
-            </div>
-          </div>
-          <div echarts [options]="exerciseChart" class="chart"></div>
-        </div>
-
-        <!-- Graf 6: Spánok -->
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3>😴 Spánok (h)</h3>
-            <div class="header-actions">
-              <span class="badge">{{ getPeriodLabel() }}</span>
-              <button class="details-btn" (click)="openDetailsPanel('sleep')">
-                📋 Detaily ({{ recentSleepEntries.length }})
-              </button>
-            </div>
-          </div>
-          <div echarts [options]="sleepChart" class="chart"></div>
-        </div>
-
-        <!-- Graf 3: Váha -->
-        <div class="chart-card full-width">
-          <div class="chart-header">
-            <h3>⚖️ Vývoj váhy</h3>
-            <div class="header-actions">
-              <span class="badge">90 dní</span>
-              <button class="details-btn" (click)="openDetailsPanel('weight')">
-                📋 Detaily ({{ recentWeightEntries.length }})
-              </button>
-            </div>
-          </div>
-          <div echarts [options]="weightChart" class="chart"></div>
-        </div>
-
-        <!-- Graf 4: Nálada -->
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3>😊 Nálada</h3>
-            <div class="header-actions">
-              <span class="badge">30 dní</span>
-              <button class="details-btn" (click)="openDetailsPanel('mood')">
-                📋 Detaily ({{ recentMoodEntries.length }})
-              </button>
-            </div>
-          </div>
-          <div echarts [options]="moodChart" class="chart"></div>
-        </div>
-
-        <!-- Graf 5: Stres -->
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3>😰 Úroveň stresu</h3>
-            <div class="header-actions">
-              <span class="badge">30 dní</span>
-              <button class="details-btn" (click)="openDetailsPanel('stress')">
-                📋 Detaily ({{ recentStressEntries.length }})
-              </button>
-            </div>
-          </div>
-          <div echarts [options]="stressChart" class="chart"></div>
-        </div>
-      </div>
-      }
     </main>
   </div>
 
@@ -480,7 +409,7 @@
   <aside class="detail-panel" [@slideIn]>
     <div class="panel-header">
       <h2>{{ getDetailTitle() }}</h2>
-      <button class="close-btn" (click)="closeDetailsPanel()">✕</button>
+      <button type="button" class="close-btn" (click)="closeDetailsPanel()" aria-label="Zavrieť"><mat-icon>close</mat-icon></button>
     </div>
 
     <div class="panel-content">
@@ -492,7 +421,7 @@
           <strong>{{ entry.name }}</strong>
           <div class="header-actions">
             <span class="badge-small">{{ translateKey(entry.mealType) }}</span>
-            <button class="delete-btn" (click)="deleteEntry(entry.id, 'food')">🗑️</button>
+            <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'food')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
           </div>
         </div>
 
@@ -506,21 +435,18 @@
         @if (entry.protein || entry.carbs || entry.fats) {
         <div class="nutrition-breakdown">
           <div class="macro-item">
-            <span class="macro-icon">🥩</span>
             <div>
               <span class="macro-label">Bielkoviny</span>
               <span class="macro-value">{{ entry.protein || 0 }}g</span>
             </div>
           </div>
           <div class="macro-item">
-            <span class="macro-icon">🍞</span>
             <div>
               <span class="macro-label">Sacharidy</span>
               <span class="macro-value">{{ entry.carbs || 0 }}g</span>
             </div>
           </div>
           <div class="macro-item">
-            <span class="macro-icon">🧈</span>
             <div>
               <span class="macro-label">Tuky</span>
               <span class="macro-value">{{ entry.fats || 0 }}g</span>
@@ -542,7 +468,7 @@
           <strong>{{ entry.type }}</strong>
           <div class="header-actions">
             <span class="badge-small">{{ entry.intensity }}</span>
-            <button class="delete-btn" (click)="deleteEntry(entry.id, 'exercise')">🗑️</button>
+            <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'exercise')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
           </div>
         </div>
 
@@ -570,7 +496,7 @@
       <div class="detail-item" *ngFor="let entry of getSelectedEntries()">
         <div class="detail-header">
           <strong>{{ entry.weight }} kg</strong>
-          <button class="delete-btn" (click)="deleteEntry(entry.id, 'weight')">🗑️</button>
+          <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'weight')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
         </div>
         <div class="detail-info">
           <span class="timestamp">{{ formatDate(entry.timestamp) }}</span>
@@ -583,7 +509,7 @@
       <div class="detail-item" *ngFor="let entry of getSelectedEntries()">
         <div class="detail-header">
           <strong>Skóre: {{ entry.score }}/10</strong>
-          <button class="delete-btn" (click)="deleteEntry(entry.id, 'mood')">🗑️</button>
+          <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'mood')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
         </div>
         @if (entry.note) {
         <p class="note">{{ entry.note }}</p>
@@ -599,7 +525,7 @@
       <div class="detail-item" *ngFor="let entry of getSelectedEntries()">
         <div class="detail-header">
           <strong>Úroveň: {{ entry.level }}/10</strong>
-          <button class="delete-btn" (click)="deleteEntry(entry.id, 'stress')">🗑️</button>
+          <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'stress')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
         </div>
         @if (entry.source) {
         <p class="note">Spúšťače: {{ entry.source }}</p>
@@ -617,7 +543,7 @@
           <strong>{{ entry.hours }} hodín</strong>
           <div class="header-actions">
             <span class="badge-small">{{ entry.quality }}</span>
-            <button class="delete-btn" (click)="deleteEntry(entry.id, 'sleep')">🗑️</button>
+            <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'sleep')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
           </div>
         </div>
         <div class="detail-info">
@@ -627,8 +553,9 @@
       }
       } @else {
       <div class="no-entries">
-        <p>📭 Zatiaľ žiadne záznamy</p>
-        <span>Začnite pridávať záznamy pre zobrazenie štatistík</span>
+        <mat-icon aria-hidden="true">inbox</mat-icon>
+        <p>Zatiaľ žiadne záznamy</p>
+        <span>Pridaj záznam vľavo v Rýchlom pridaní alebo napíš trénerovi.</span>
       </div>
       }
     </div>
