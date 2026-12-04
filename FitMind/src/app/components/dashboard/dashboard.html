@@ -163,21 +163,24 @@
             <!-- Nutričné hodnoty -->
             <div class="nutrition-grid">
               <mat-form-field appearance="outline">
-                <mat-label>Bielkoviny (g)</mat-label>
+                <mat-label>Bielkoviny</mat-label>
                 <input matInput type="number" step="0.1" [(ngModel)]="calorieForm.protein" name="protein"
                   placeholder="30" (ngModelChange)="calculateCaloriesFromMacros()" />
+                <span matTextSuffix>g</span>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
-                <mat-label>Sacharidy (g)</mat-label>
+                <mat-label>Sacharidy</mat-label>
                 <input matInput type="number" step="0.1" [(ngModel)]="calorieForm.carbs" name="carbs" placeholder="60"
                   (ngModelChange)="calculateCaloriesFromMacros()" />
+                <span matTextSuffix>g</span>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
-                <mat-label>Tuky (g)</mat-label>
+                <mat-label>Tuky</mat-label>
                 <input matInput type="number" step="0.1" [(ngModel)]="calorieForm.fats" name="fats" placeholder="15"
                   (ngModelChange)="calculateCaloriesFromMacros()" />
+                <span matTextSuffix>g</span>
               </mat-form-field>
             </div>
 

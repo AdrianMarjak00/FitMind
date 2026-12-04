@@ -118,8 +118,8 @@ export class AiService {
     return this.catalogLoading || Promise.resolve();
   }
 
-  private async loadContext(userId: string): Promise<CoachContext> {
-    await this.ensureCatalog();
+  private async loadContext(userId: string, withCatalog = true): Promise<CoachContext> {
+    if (withCatalog) await this.ensureCatalog();
     const [profile, entries] = await Promise.all([
       this.data.getProfile(userId).catch(() => null),
       this.data.getCoachEntries(userId).catch(() => ({ ...EMPTY_ENTRIES }))
@@ -328,6 +328,6 @@ export class AiService {
 
   /** Kontext používateľa pre ďalšie obrazovky (napr. tréningový plán). */
   getCoachContext(userId: string): Observable<CoachContext> {
-    return from(this.loadContext(userId));
+    return from(this.loadContext(userId, false));
   }
 }

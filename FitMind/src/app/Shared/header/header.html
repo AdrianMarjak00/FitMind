@@ -21,10 +21,10 @@
       </a>
       @if (currentUser()) {
         <a mat-button routerLink="/dashboard" routerLinkActive="active-link">
-          Tabuľky
+          Prehľad
         </a>
         <a mat-button routerLink="/ai-chat" routerLinkActive="active-link">
-          AI Chat
+          Tréner
         </a>
       }
     </nav>
@@ -75,10 +75,10 @@
         @if (currentUser()) {
           <div class="menu-divider"></div>
           <a routerLink="/dashboard" routerLinkActive="active-link" (click)="toggleMobileMenu()">
-            <mat-icon>dashboard</mat-icon> Tabuľky
+            <mat-icon>dashboard</mat-icon> Prehľad
           </a>
           <a routerLink="/ai-chat" routerLinkActive="active-link" (click)="toggleMobileMenu()">
-            <mat-icon>chat</mat-icon> AI Chat
+            <mat-icon>chat</mat-icon> Tréner
           </a>
           <a routerLink="/settings" routerLinkActive="active-link" (click)="toggleMobileMenu()">
             <mat-icon>settings</mat-icon> Moje Nastavenia
