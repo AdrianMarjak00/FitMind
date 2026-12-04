@@ -20,6 +20,7 @@ import { PaymentService, SubscriptionStatus } from '../../services/payment.servi
 import { UserProfile } from '../../models/user-profile.interface';
 import { FoodEntry, WorkoutEntry, WeightEntry, MoodEntry, SleepEntry, StressEntry } from '../../models/user-fitness-data.interface';
 import { EMPTY_ENTRIES, targetCalories } from '../../ai/context';
+import { AiService } from '../../services/ai.service';
 import { User } from '@angular/fire/auth';
 
 @Component({
@@ -145,7 +146,8 @@ export class DashboardComponent implements OnInit {
     private authService: AuthService,
     private userFitnessService: UserFitnessService,
     private chartsService: ChartsService,
-    private paymentService: PaymentService
+    private paymentService: PaymentService,
+    private aiService: AiService
   ) { }
 
   ngOnInit(): void {
@@ -290,9 +292,13 @@ export class DashboardComponent implements OnInit {
         this.userProfile = profile;
         if (profile) {
           this.weightForm.weight = profile.currentWeight || 0;
-          // the same daily target the coach and the meal plan use (profile value, else computed from the profile)
-          this.todayStats.calories.target = targetCalories({ profile, entries: { ...EMPTY_ENTRIES }, now: new Date() }) || 2000;
-          this.todayStats.calories.remaining = this.todayStats.calories.target;
+          // first from the profile alone, then from the coach's full context (latest logged weight included),
+          // so the dashboard shows the same daily target as the coach and the meal plan
+          this.setCalorieTarget(targetCalories({ profile, entries: { ...EMPTY_ENTRIES }, now: new Date() }));
+          this.aiService.getCoachContext(this.userId).subscribe({
+            next: ctx => this.setCalorieTarget(targetCalories(ctx)),
+            error: () => { /* the profile-only target stays */ }
+          });
         }
       },
       error: () => {
@@ -300,6 +306,11 @@ export class DashboardComponent implements OnInit {
         // This is OK for new users
       }
     });
+  }
+
+  private setCalorieTarget(target: number): void {
+    this.todayStats.calories.target = target || 2000;
+    this.todayStats.calories.remaining = this.todayStats.calories.target - this.todayStats.calories.consumed;
   }
 
   // 🆕 Načítaj denné štatistiky
