@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { themeColors } from '../theme';
 
 /**
  * Beží appka ako natívna aplikácia (Android / iOS cez Capacitor)?
@@ -24,7 +25,7 @@ export async function initNativeShell(): Promise<void> {
 
   try {
     await StatusBar.setStyle({ style: Style.Dark });
-    if (nativePlatform === 'android') await StatusBar.setBackgroundColor({ color: '#050505' });
+    if (nativePlatform === 'android') await StatusBar.setBackgroundColor({ color: themeColors().bg });
   } catch { /* stavový riadok nie je kritický */ }
 
   App.addListener('backButton', ({ canGoBack }) => {

@@ -1,4 +1,4 @@
-$bg-dark: #0b0d0c; // Tvoja základná tmavá farba
+@use 'theme' as *;
 
 // Základný reset a štýly pre telo aplikácie
 html, body {
@@ -6,8 +6,8 @@ html, body {
     padding: 0;
     height: 100%; // Dôležité pre správne fungovanie footra
     font-family: 'Manrope', Roboto, "Helvetica Neue", sans-serif;
-    background-color: $bg-dark; // Zmenené na tmavú
-    color: white;
+    background-color: $bg; // Zmenené na tmavú
+    color: $ink;
 }
 
 // Štýly pre koreňový komponent aplikácie (app-root)

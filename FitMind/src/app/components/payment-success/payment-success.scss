@@ -1,6 +1,4 @@
-$primary-neon: #3ddc84;
-$bg-black: #0b0d0c;
-$transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+@use 'theme' as *;
 
 .payment-success-page {
   min-height: 100vh;
@@ -8,7 +6,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  background: linear-gradient(135deg, #0b0d0c 0%, #1a1d1b 100%);
+  background: linear-gradient(135deg, $bg 0%, $surface-2 100%);
 }
 
 .success-card {
@@ -17,7 +15,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
   text-align: center;
   padding: 3rem 2rem;
   background: rgba(30, 30, 40, 0.9);
-  border: 1px solid rgba($primary-neon, 0.3);
+  border: 1px solid rgba($primary, 0.3);
   border-radius: 12px;
   backdrop-filter: blur(10px);
 }
@@ -29,7 +27,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
     font-size: 80px;
     width: 80px;
     height: 80px;
-    color: $primary-neon;
+    color: $primary;
     animation: pulse 2s ease-in-out infinite;
   }
 }
@@ -40,21 +38,21 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
 h1 {
-  color: #eef2ee;
+  color: $ink;
   font-size: 1.8rem;
   margin-bottom: 1rem;
   font-weight: 600;
 }
 
 .success-message {
-  color: #b4b8b4;
+  color: $ink-soft;
   font-size: 1rem;
   line-height: 1.6;
   margin-bottom: 2rem;
 }
 
 .success-details {
-  background: rgba($primary-neon, 0.1);
+  background: rgba($primary, 0.1);
   border-radius: 12px;
   padding: 1.5rem;
   margin-bottom: 2rem;
@@ -64,7 +62,7 @@ h1 {
     align-items: center;
     gap: 12px;
     padding: 0.75rem 0;
-    color: #b4b8b4;
+    color: $ink-soft;
     font-size: 0.95rem;
 
     &:not(:last-child) {
@@ -72,7 +70,7 @@ h1 {
     }
 
     mat-icon {
-      color: $primary-neon;
+      color: $primary;
       font-size: 20px;
       width: 20px;
       height: 20px;
@@ -109,26 +107,26 @@ h1 {
 
   // HLAVNÉ TLAČIDLO (Neónovo zelené)
   button[mat-raised-button] {
-    background-color: $primary-neon !important;
-    color: #0b0d0c !important;
+    background-color: $primary !important;
+    color: $bg !important;
     border: none !important;
 
     &:hover {
       transform: translateY(-2px);
-      background-color: lighten($primary-neon, 5%) !important;
+      background-color: lighten($primary, 5%) !important;
     }
   }
 
   // SEKUNDÁRNE TLAČIDLO (Obrysové)
   button[mat-stroked-button] {
-    color: #eef2ee !important;
+    color: $ink !important;
     border: 1px solid rgba(255, 255, 255, 0.15) !important;
     background: rgba(255, 255, 255, 0.03) !important;
 
     &:hover {
       background: rgba(255, 255, 255, 0.08) !important;
-      border-color: $primary-neon !important;
-      color: $primary-neon !important;
+      border-color: $primary !important;
+      color: $primary !important;
     }
   }
 }

@@ -1,12 +1,10 @@
+@use 'theme' as *;
+
 /* --- KONŠTANTY --- */
-$primary: #3ddc84;
-$bg-dark: #0b0d0c;
-$text-muted: rgba(255, 255, 255, 0.6);
-$transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
 .main-footer {
-  background-color: $bg-dark;
-  color: white;
+  background-color: $bg;
+  color: $ink;
   padding: 80px 0 40px;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   position: relative;
@@ -63,7 +61,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
     }
 
     .footer-text {
-      color: $text-muted;
+      color: $muted;
       line-height: 1.8;
       font-size: 0.95rem;
       max-width: 400px;
@@ -84,7 +82,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
       li {
         margin-bottom: 15px;
         a {
-          color: $text-muted;
+          color: $muted;
           text-decoration: none;
           font-weight: 500;
           transition: $transition;
@@ -108,7 +106,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
       align-items: center;
       justify-content: center;
       background-color: $primary;
-      color: black !important;
+      color: $bg !important;
       text-decoration: none;
       padding: 10px 20px;
       font-size: 0.8rem;
@@ -154,7 +152,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
         }
 
         &:hover {
-          color: white;
+          color: $ink;
           span { color: $primary; }
         }
       }
@@ -174,7 +172,7 @@ $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
     border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
     transition: $transition;
-    .custom-icon { width: 20px; height: 20px; fill: white; transition: $transition; }
+    .custom-icon { width: 20px; height: 20px; fill: $ink; transition: $transition; }
     &:hover {
       background: rgba($primary, 0.1);
       border-color: $primary;

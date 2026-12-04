@@ -1,6 +1,8 @@
+@use 'theme' as *;
+
 .chart-container {
   min-height: calc(100vh - 64px);
-  background: #0b0d0c;
+  background: $bg;
   padding: 3rem 1.5rem;
   display: flex;
   flex-direction: column;
@@ -8,7 +10,7 @@
   justify-content: center;
 
   h1 {
-    color: #3ddc84;
+    color: $primary;
     margin-bottom: 2rem;
     text-align: center;
   }
@@ -23,7 +25,7 @@
   width: 100%;
   max-width: 900px;
   height: 500px;
-  background: #0b0d0c;
+  background: $bg;
   border-radius: 12px;
   padding: 1rem;
   box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);

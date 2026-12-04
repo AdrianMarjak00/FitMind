@@ -1,0 +1,81 @@
+// Základ: telo stránky, písmo, odkazy, nadpisy, scrollbar, pomocné triedy.
+@use 'theme' as *;
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  font-family: $font;
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  color-scheme: dark;
+  background-color: $bg;
+  color: $ink;
+  font: var(--mat-sys-body-medium);
+  font-family: $font;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+h1, h2, h3 {
+  font-family: $font;
+  letter-spacing: $display-tracking;
+}
+
+a {
+  color: $primary;
+  text-decoration: none;
+  transition: color 0.2s $ease;
+
+  &:hover { color: $primary-strong; }
+}
+
+// Na mobile 16px vo formulároch – iOS potom pri písaní nezväčšuje stránku
+@media (max-width: 768px) {
+  input, textarea, select { font-size: 16px !important; }
+}
+
+// Miesto pre spodnú navigáciu (prihlásený používateľ na mobile a tablete)
+@media (max-width: $bp-tablet) {
+  body.has-bottom-nav {
+    padding-bottom: calc(var(--fm-bottom-nav-h) + var(--fm-safe-bottom));
+  }
+}
+
+// Rešpektovanie používateľov, ktorí nechcú animácie
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// Scrollbar
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: $bg; }
+::-webkit-scrollbar-thumb { background: $surface-2; border-radius: $radius-sm; }
+::-webkit-scrollbar-thumb:hover { background: $primary; }
+
+// Pomocné triedy
+.text-accent { color: $primary; }
+.bg-dark { background-color: $bg; }
+
+.center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.page-container {
+  width: 100%;
+  max-width: $container;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+
+  @media (max-width: 600px) { padding: 1rem; }
+}

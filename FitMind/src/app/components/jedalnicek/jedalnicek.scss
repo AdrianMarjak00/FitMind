@@ -1,47 +1,4 @@
-$primary: #3ddc84;
-$bg-dark: #0b0d0c;
-
-.diet-page {
-  background-color: $bg-dark;
-  min-height: 100vh;
-  padding: 60px 0;
-  position: relative;
-  overflow: hidden;
-}
-
-.hero-glow {
-  position: absolute;
-  top: 0; left: 50%; transform: translateX(-50%);
-  width: 100%; height: 300px;
-  background: none;
-  pointer-events: none;
-}
-
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
-
-.page-header {
-  text-align: center;
-  margin-bottom: 50px;
-
-  .title-lg {
-    font-size: clamp(2.5rem, 5vw, 4rem);
-    font-weight: 600;
-    color: white;
-    margin: 15px 0;
-    span { color: $primary; }
-  }
-  
-  .subtitle {
-    color: #868986;
-    max-width: 600px;
-    margin: 0 auto;
-    line-height: 1.6;
-  }
-}
+@use 'theme' as *;
 
 .diet-grid {
   display: grid;
@@ -64,7 +21,7 @@ $bg-dark: #0b0d0c;
   }
 
   mat-card-title {
-    color: white !important;
+    color: $ink !important;
     font-size: 1.6rem !important;
     font-weight: 600 !important;
   }
@@ -116,18 +73,18 @@ $bg-dark: #0b0d0c;
     padding: 12px 0;
 
     mat-icon {
-      color: #5f635f;
+      color: $faint;
       font-size: 18px;
       width: 18px;
       height: 18px;
     }
 
     .meal-text {
-      color: #b4b8b4;
+      color: $ink-soft;
       font-size: 0.9rem;
       flex: 1;
       strong {
-        color: white;
+        color: $ink;
         font-size: 0.75rem;
         text-transform: none;
         margin-right: 5px;
@@ -140,22 +97,8 @@ $bg-dark: #0b0d0c;
   }
 }
 
-.main-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  background: linear-gradient(90deg, rgba($primary, 0.2), rgba($primary, 0.05));
-  padding: 10px 20px;
-  border-radius: 100px;
-  border: 1px solid rgba($primary, 0.3);
-  margin-bottom: 25px;
-  
-  mat-icon { color: $primary; font-size: 20px; }
-  span { color: $primary; font-size: 0.85rem; font-weight: 600; letter-spacing: normal; }
-}
-
 .card-intro-text {
-  color: #868986;
+  color: $muted;
   font-size: 0.85rem;
   line-height: 1.5;
   margin-bottom: 20px;
@@ -206,12 +149,12 @@ $bg-dark: #0b0d0c;
   h2 {
     font-size: 2.2rem;
     font-weight: 600;
-    color: white;
+    color: $ink;
     margin: 15px 0;
     span { color: $primary; }
   }
   p {
-    color: #b4b8b4;
+    color: $ink-soft;
     line-height: 1.6;
     max-width: 600px;
     @media (max-width: 992px) { margin: 0 auto; }
@@ -232,7 +175,7 @@ $bg-dark: #0b0d0c;
 
 .btn-ai-chat {
   background-color: $primary !important;
-  color: black !important;
+  color: $bg !important;
   font-weight: 850 !important;
   height: 60px !important;
   padding: 0 40px !important;
@@ -282,14 +225,14 @@ $bg-dark: #0b0d0c;
     gap: 20px;
     flex-wrap: wrap;
 
-    h2 { color: #eef2ee; margin: 0 0 6px; font-size: 1.6rem; font-weight: 600; }
-    p { color: #b4b8b4; margin: 0; font-size: 0.95rem; line-height: 1.5; }
-    strong { color: #3ddc84; }
+    h2 { color: $ink; margin: 0 0 6px; font-size: 1.6rem; font-weight: 600; }
+    p { color: $ink-soft; margin: 0; font-size: 0.95rem; line-height: 1.5; }
+    strong { color: $primary; }
   }
 
   .regen-btn {
-    background: #3ddc84 !important;
-    color: #0b0d0c !important;
+    background: $primary !important;
+    color: $bg !important;
     font-weight: 700;
     border-radius: 12px;
   }
@@ -305,21 +248,21 @@ $bg-dark: #0b0d0c;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: #868986;
+    color: $muted;
     font-size: 0.85rem;
 
     button {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 100px;
-      color: #b4b8b4;
+      color: $ink-soft;
       padding: 6px 14px;
       font-weight: 600;
       cursor: pointer;
       transition: 0.2s;
 
-      &:hover { border-color: #3ddc84; }
-      &.active { background: #3ddc84; border-color: #3ddc84; color: #0b0d0c; }
+      &:hover { border-color: $primary; }
+      &.active { background: $primary; border-color: $primary; color: $bg; }
     }
   }
 
@@ -343,17 +286,17 @@ $bg-dark: #0b0d0c;
       letter-spacing: normal;
       text-transform: none;
     }
-    .my-meal-label { color: #3ddc84; }
-    .my-meal-kcal { color: #ffd700; }
-    h3 { color: #eef2ee; font-size: 1.02rem; margin: 10px 0 8px; line-height: 1.35; }
-    .my-meal-ingredients { color: #b4b8b4; font-size: 0.86rem; line-height: 1.5; margin: 0 0 10px; }
-    .my-meal-macros { color: #868986; font-size: 0.78rem; margin: 0; }
+    .my-meal-label { color: $primary; }
+    .my-meal-kcal { color: $gold; }
+    h3 { color: $ink; font-size: 1.02rem; margin: 10px 0 8px; line-height: 1.35; }
+    .my-meal-ingredients { color: $ink-soft; font-size: 0.86rem; line-height: 1.5; margin: 0 0 10px; }
+    .my-meal-macros { color: $muted; font-size: 0.78rem; margin: 0; }
   }
 
   .my-plan-note {
-    color: #868986;
+    color: $muted;
     font-size: 0.85rem;
     margin: 20px 0 0;
-    a { color: #3ddc84; }
+    a { color: $primary; }
   }
 }

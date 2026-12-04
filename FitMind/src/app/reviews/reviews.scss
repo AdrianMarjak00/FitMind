@@ -1,11 +1,8 @@
-$primary: #3ddc84;
-$bg-dark: #0b0d0c;
-$bg-form: #141615;
-$border-alpha: rgba(255, 255, 255, 0.08);
+@use 'theme' as *;
 
 .reviews-section {
   padding: clamp(60px, 8vw, 100px) 20px;
-  background: #0b0d0c;
+  background: $bg;
   min-height: 100vh;
 
   .container {
@@ -24,7 +21,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   h1 {
     font-size: clamp(2rem, 5vw, 3rem);
     font-weight: 600;
-    color: white;
+    color: $ink;
     margin: 15px 0;
 
     span {
@@ -33,7 +30,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   }
 
   .subtitle {
-    color: #868986;
+    color: $muted;
     max-width: 550px;
     margin: 0 auto;
     line-height: 1.6;
@@ -59,8 +56,8 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 }
 
 .review-card {
-  background: linear-gradient(180deg, #141615 0%, #0b0d0c 100%) !important;
-  border: 1px solid $border-alpha !important;
+  background: linear-gradient(180deg, $surface 0%, $bg 100%) !important;
+  border: 1px solid $line !important;
   border-radius: 20px !important;
   padding: 25px;
   transition: all 0.3s ease;
@@ -82,7 +79,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   width: 44px;
   height: 44px;
   background: $primary;
-  color: #0b0d0c;
+  color: $bg;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -96,11 +93,11 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   h3 {
     margin: 0;
     font-size: 1rem;
-    color: white;
+    color: $ink;
   }
 
   .review-date {
-    color: #5f635f;
+    color: $faint;
     font-size: 0.75rem;
   }
 }
@@ -120,7 +117,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 }
 
 .review-text {
-  color: #b4b8b4;
+  color: $ink-soft;
   font-size: 0.95rem;
   line-height: 1.6;
   font-style: italic;
@@ -148,13 +145,13 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 
   &:hover {
     background: $primary;
-    color: #0b0d0c;
+    color: $bg;
   }
 
   &.active {
-    background: #ff4d4d;
-    color: #eef2ee;
-    border-color: #ff4d4d;
+    background: $danger;
+    color: $ink;
+    border-color: $danger;
   }
 }
 
@@ -175,8 +172,8 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 }
 
 .modern-form {
-  background: $bg-form;
-  border: 1px solid $border-alpha;
+  background: $surface;
+  border: 1px solid $line;
   border-radius: 20px;
   padding: clamp(20px, 5vw, 40px);
   max-width: 650px;
@@ -201,7 +198,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   margin-bottom: 15px;
 
   label {
-    color: #5f635f;
+    color: $faint;
     font-size: 0.75rem;
     margin-bottom: 8px;
     font-weight: 700;
@@ -211,10 +208,10 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   input,
   textarea {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid $border-alpha;
+    border: 1px solid $line;
     border-radius: 12px;
     padding: 14px;
-    color: white;
+    color: $ink;
     font-family: inherit;
     transition: 0.3s;
 
@@ -228,7 +225,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 
 .rating-input {
   label {
-    color: #5f635f;
+    color: $faint;
     font-size: 0.75rem;
     margin-bottom: 8px;
     font-weight: 700;
@@ -260,7 +257,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 .submit-btn {
   width: 100%;
   background: $primary;
-  color: #0b0d0c;
+  color: $bg;
   border: none;
   padding: 18px;
   border-radius: 12px;
@@ -276,7 +273,7 @@ $border-alpha: rgba(255, 255, 255, 0.08);
 }
 
 .error {
-  color: #ff4d4d;
+  color: $danger;
   font-size: 0.75rem;
   margin-top: 5px;
 }
@@ -295,12 +292,12 @@ $border-alpha: rgba(255, 255, 255, 0.08);
   }
 
   h2 {
-    color: white;
+    color: $ink;
     margin-bottom: 10px;
   }
 
   p {
-    color: #868986;
+    color: $muted;
     margin-bottom: 25px;
     line-height: 1.6;
   }

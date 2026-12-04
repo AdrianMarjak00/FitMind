@@ -21,6 +21,7 @@ import { UserProfile } from '../../models/user-profile.interface';
 import { FoodEntry, WorkoutEntry, WeightEntry, MoodEntry, SleepEntry, StressEntry } from '../../models/user-fitness-data.interface';
 import { EMPTY_ENTRIES, targetCalories } from '../../ai/context';
 import { AiService } from '../../services/ai.service';
+import { themeColors } from '../../theme';
 import { User } from '@angular/fire/auth';
 
 @Component({
@@ -935,16 +936,17 @@ export class DashboardComponent implements OnInit {
   // ===== TVORBA GRAFOV =====
 
   createPieChart(data: any, title: string): any {
+    const t = themeColors();
     if (!data || Object.keys(data).length === 0) {
       return {
-        // title: { text: title, left: 'center', textStyle: { color: '#555', fontSize: 14 } },
+        // title: { text: title, left: 'center', textStyle: { color: t.muted, fontSize: 14 } },
         graphic: [{
           type: 'text',
           left: 'center',
           top: '55%',
           style: {
             text: '📊 Zatiaľ žiadne dáta',
-            fill: '#666',
+            fill: t.muted,
             fontSize: 13,
             fontWeight: 'normal'
           }
@@ -957,7 +959,7 @@ export class DashboardComponent implements OnInit {
           emphasis: { disabled: true },
           itemStyle: {
             borderRadius: 8,
-            borderColor: '#1e1e1e',
+            borderColor: t.line,
             borderWidth: 2
           },
           silent: true
@@ -974,33 +976,33 @@ export class DashboardComponent implements OnInit {
 
     if (chartData.length === 0) {
       return {
-        // title: { text: title, left: 'center', textStyle: { color: '#666' } },
+        // title: { text: title, left: 'center', textStyle: { color: t.muted } },
         series: [{
           type: 'pie',
           radius: ['40%', '70%'],
-          data: [{ value: 1, name: 'Zatiaľ žiadne dáta', itemStyle: { color: '#1a1a1a' } }],
-          label: { show: true, position: 'center', formatter: '{b}', color: '#555' },
+          data: [{ value: 1, name: 'Zatiaľ žiadne dáta', itemStyle: { color: t.surface2 } }],
+          label: { show: true, position: 'center', formatter: '{b}', color: t.muted },
           silent: true
         }]
       };
     }
 
     return {
-      // title: { text: title, left: 'center', textStyle: { color: '#3ddc84' } },
+      // title: { text: title, left: 'center', textStyle: { color: t.primary } },
       tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-      legend: { bottom: 0, textStyle: { color: '#cfcfcf' }, itemGap: 10 },
-      color: ['#3ddc84', '#26a69a', '#66bb6a', '#9ccc65', '#d4e157', '#ffee58'],
+      legend: { bottom: 0, textStyle: { color: t.textSoft }, itemGap: 10 },
+      color: [t.primary, '#26a69a', '#66bb6a', '#9ccc65', '#d4e157', '#ffee58'],
       series: [{
         type: 'pie',
         radius: ['40%', '70%'],
         data: chartData,
         itemStyle: {
           borderRadius: 8,
-          borderColor: '#121212',
+          borderColor: t.surface,
           borderWidth: 2
         },
         label: {
-          color: '#cfcfcf',
+          color: t.textSoft,
           formatter: '{b}: {c}'
         },
         emphasis: {
@@ -1033,9 +1035,10 @@ export class DashboardComponent implements OnInit {
   }
 
   createLineChart(data: any[], title: string, valueKey: string): any {
+    const t = themeColors();
     if (!data || data.length === 0) {
       return {
-        graphic: [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Zatiaľ žiadne záznamy', fill: '#777', fontSize: 13 } }],
+        graphic: [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Zatiaľ žiadne záznamy', fill: t.muted, fontSize: 13 } }],
         xAxis: { show: false, type: 'category', data: [] },
         yAxis: { show: false, type: 'value' },
         series: []
@@ -1056,20 +1059,20 @@ export class DashboardComponent implements OnInit {
       xAxis: {
         type: 'category',
         data: dates,
-        axisLine: { lineStyle: { color: '#333' } },
-        axisLabel: { color: '#cfcfcf' }
+        axisLine: { lineStyle: { color: t.line } },
+        axisLabel: { color: t.textSoft }
       },
       yAxis: {
         type: 'value',
-        axisLine: { lineStyle: { color: '#333' } },
-        axisLabel: { color: '#cfcfcf' },
-        splitLine: { lineStyle: { color: '#1e1e1e' } }
+        axisLine: { lineStyle: { color: t.line } },
+        axisLabel: { color: t.textSoft },
+        splitLine: { lineStyle: { color: t.line } }
       },
       series: [{
         data: values,
         type: 'line',
         smooth: true,
-        itemStyle: { color: '#3ddc84' },
+        itemStyle: { color: t.primary },
         areaStyle: {
           color: {
             type: 'linear',
@@ -1088,9 +1091,10 @@ export class DashboardComponent implements OnInit {
   }
 
   createBarChart(data: any, title: string): any {
+    const t = themeColors();
     if (!data || Object.keys(data).length === 0) {
       return {
-        graphic: [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Zatiaľ žiadne záznamy', fill: '#777', fontSize: 13 } }],
+        graphic: [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Zatiaľ žiadne záznamy', fill: t.muted, fontSize: 13 } }],
         xAxis: { show: false, type: 'category', data: [] },
         yAxis: { show: false, type: 'value' },
         series: []
@@ -1108,25 +1112,25 @@ export class DashboardComponent implements OnInit {
       xAxis: {
         type: 'category',
         data: chartData.map(d => d.name),
-        axisLine: { lineStyle: { color: '#333' } },
-        axisLabel: { color: '#cfcfcf' }
+        axisLine: { lineStyle: { color: t.line } },
+        axisLabel: { color: t.textSoft }
       },
       yAxis: {
         type: 'value',
-        axisLine: { lineStyle: { color: '#333' } },
-        axisLabel: { color: '#cfcfcf' },
-        splitLine: { lineStyle: { color: '#1e1e1e' } }
+        axisLine: { lineStyle: { color: t.line } },
+        axisLabel: { color: t.textSoft },
+        splitLine: { lineStyle: { color: t.line } }
       },
       series: [{
         data: chartData.map(d => d.value),
         type: 'bar',
         itemStyle: {
-          color: '#3ddc84',
+          color: t.primary,
           borderRadius: [4, 4, 0, 0]
         },
         emphasis: {
           itemStyle: {
-            color: '#51ff89'
+            color: t.primaryStrong
           }
         }
       }]
