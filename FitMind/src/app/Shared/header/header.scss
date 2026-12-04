@@ -3,14 +3,29 @@ $bg-dark: #050505;
 $transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
 .main-header {
-  height: 80px !important;
+  box-sizing: border-box;
+  height: calc(var(--fm-header-h) + var(--fm-safe-top)) !important;
+  padding-top: var(--fm-safe-top) !important;
   background: rgba(5, 5, 5, 0.8) !important;
   backdrop-filter: blur(20px) saturate(180%);
   position: sticky;
   top: 0;
   z-index: 1000;
-  padding: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+// Prihlásený používateľ má na mobile spodnú navigáciu – hlavička ostane čistá
+@media (max-width: 1024px) {
+  .hide-with-bottom-nav { display: none !important; }
+}
+
+@media (max-width: 768px) {
+  .header-container { padding: 0 16px; }
+  .logo { font-size: 1.4rem; }
+  .logo-wrapper .logo-icon { width: 34px; height: 34px; }
+  .btn-custom-green { height: 40px !important; padding: 0 16px !important; }
 }
 
 .header-container {

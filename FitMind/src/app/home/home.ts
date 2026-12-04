@@ -57,16 +57,22 @@ export class HomeComponent implements OnInit, AfterViewInit {
 
   ngAfterViewInit() {
     if (isPlatformBrowser(this.platformId)) {
+      const elements: HTMLElement[] = Array.from(this.el.nativeElement.querySelectorAll('.scroll-reveal'));
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (!('IntersectionObserver' in window) || reduceMotion) {
+        elements.forEach(el => el.classList.add('active'));
+        return;
+      }
+      // threshold 0 – vysoké sekcie na mobile sa inak nikdy neodkryli a stránka ostala prázdna
       const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
             entry.target.classList.add('active');
+            observer.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.1 });
-
-      const elements = this.el.nativeElement.querySelectorAll('.scroll-reveal');
-      elements.forEach((el: HTMLElement) => observer.observe(el));
+      }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+      elements.forEach(el => observer.observe(el));
     }
   }
 

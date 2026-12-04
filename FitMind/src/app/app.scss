@@ -28,6 +28,14 @@ html, body {
     box-sizing: border-box;
 }
 
+// Pätičku webu prihlásený používateľ na mobile nepotrebuje – má spodnú navigáciu
+@media (max-width: 1024px) {
+    app-footer.desktop-only { display: none; }
+}
+
+// V natívnej appke sa pätička webu nezobrazuje vôbec
+:host-context(html.native-app) app-footer { display: none; }
+
 /* Responzívne doladenie pre mobilné zariadenia */
 @media (max-width: 768px) {
     .content-container {

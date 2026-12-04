@@ -1,3 +1,4 @@
+import { RouterModule } from '@angular/router';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -24,7 +25,7 @@ import { User } from '@angular/fire/auth';
   selector: 'app-dashboard',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, NgxEchartsModule,
+    CommonModule, FormsModule, NgxEchartsModule, RouterModule,
     MatButtonModule, MatFormFieldModule, MatInputModule,
     MatSelectModule, MatTableModule, MatIconModule,
     MatDatepickerModule, MatNativeDateModule
