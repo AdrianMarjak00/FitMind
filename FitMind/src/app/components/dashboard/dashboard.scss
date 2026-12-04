@@ -117,7 +117,18 @@
       align-items: center;
       gap: 12px;
       margin-bottom: 20px;
-      .icon { font-size: 1.8rem; }
+      .icon {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        padding: 8px;
+        box-sizing: border-box;
+        font-size: 24px;
+        border-radius: $radius-sm;
+        background: rgba($primary, 0.1);
+        color: $primary;
+      }
       h3 { font-size: 1.1rem; color: $muted; text-transform: none; letter-spacing: normal; }
     }
 
@@ -133,7 +144,7 @@
       margin-bottom: 15px;
       color: $muted;
       strong { color: $ink; }
-      .success { color: $primary; }
+      .success { color: $primary; display: inline-flex; align-items: center; gap: 4px; mat-icon { font-size: 18px; width: 18px; height: 18px; } }
     }
 
     .progress-bar {
@@ -218,7 +229,12 @@
     border-radius: 12px;
     cursor: pointer;
     font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     transition: all 0.2s ease;
+
+    mat-icon { font-size: 16px; width: 16px; height: 16px; color: inherit; }
 
     &:hover { background: rgba(255, 255, 255, 0.08); }
     &.active {
@@ -326,176 +342,259 @@
 
 // --- GRAFY (Main Content) ---
 .main-content {
+  min-width: 0; // grid bunka sa nesmie roztiahnuť kvôli grafu
+
   .stats-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 20px;
-    margin-bottom: 25px;
+    gap: 16px;
+    margin-bottom: 20px;
 
     .stats-title-row {
       display: flex;
       align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
+      gap: 12px;
     }
 
-    h2 { font-size: 1.8rem; margin: 0; }
+    h2 { font-size: 1.6rem; font-weight: $display-weight; letter-spacing: $display-tracking; }
 
     .export-btn {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      background: rgba($primary, 0.1);
-      border: 1px solid rgba($primary, 0.3);
-      color: $primary;
-      padding: 0.5rem 1rem;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      background: transparent;
+      border: 1px solid $line-strong;
+      color: $ink-soft;
+      border-radius: $radius-sm;
+      font: 600 0.85rem $font;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: color $dur-quick $ease-out, border-color $dur-quick $ease-out, background $dur-quick $ease-out;
 
-      &:hover:not(.premium-only) {
-        background: rgba($primary, 0.2);
-        border-color: $primary;
-      }
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: inherit; }
 
-      &.premium-only {
-        opacity: 0.7;
-        cursor: pointer;
-        background: rgba(255, 215, 0, 0.1);
-        border-color: rgba(255, 215, 0, 0.3);
-        color: $gold;
-
-        &:hover {
-          background: rgba(255, 215, 0, 0.15);
-        }
-      }
+      &:hover { color: $ink; border-color: rgba($primary, 0.5); background: rgba($primary, 0.06); }
+      &:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
 
       .premium-badge {
-        background: linear-gradient(135deg, $gold, $warning);
-        color: $bg;
-        font-size: 0.65rem;
-        padding: 0.1rem 0.4rem;
+        background: rgba($gold, 0.14);
+        color: $gold;
+        font-size: 0.68rem;
+        padding: 2px 6px;
         border-radius: 4px;
         font-weight: 700;
+        letter-spacing: 0.04em;
       }
     }
   }
-  
-  // 🗓️ PERIOD SELECTOR
+
+  // Výber obdobia – segmentový prepínač s posuvnou pilulkou
   .period-selector {
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    
-    .period-buttons {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      
-      button {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid $line;
-        color: $muted;
-        padding: 10px 18px;
-        border-radius: 12px;
-        cursor: pointer;
-        font-size: 0.85rem;
-        transition: all 0.2s ease;
-        
-        &:hover {
-          background: rgba(255, 255, 255, 0.08);
-          color: $ink;
-        }
-        
-        &.active {
-          background: $primary;
-          color: $bg;
-          border-color: $primary;
-          font-weight: 700;
-        }
-      }
+    align-items: flex-end;
+    gap: 12px;
+    max-width: 100%;
+
+    .period-tabs {
+      position: relative;
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: $surface;
+      border: 1px solid $line;
+      border-radius: $radius-pill;
+
+      &::-webkit-scrollbar { display: none; }
     }
-    
+
+    .period-pill {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 0;
+      width: 0;
+      background: $primary;
+      border-radius: $radius-pill;
+      transition: transform $dur-fast $ease-out, width $dur-fast $ease-out;
+      pointer-events: none;
+    }
+
+    .period-tab {
+      position: relative;
+      z-index: 1;
+      flex: none;
+      height: 32px;
+      padding: 0 14px;
+      border: 0;
+      background: transparent;
+      color: $ink-soft;
+      border-radius: $radius-pill;
+      font: 600 0.85rem $font;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color $dur-fast $ease-out;
+
+      &:hover { color: $ink; }
+      &[aria-selected='true'] { color: $primary-ink; }
+      &:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
+    }
+
     .custom-date-picker {
       display: flex;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
-      padding: 15px;
-      background: rgba(255, 255, 255, 0.02);
+      padding: 12px;
+      background: $surface;
       border: 1px solid $line;
-      border-radius: 12px;
-      
+      border-radius: $radius-md;
+
       mat-form-field {
         width: 150px;
-        
-        ::ng-deep {
-          .mat-mdc-text-field-wrapper { background: rgba(0,0,0,0.3); }
-          .mat-mdc-form-field-subscript-wrapper { display: none; }
-        }
+
+        ::ng-deep .mat-mdc-form-field-subscript-wrapper { display: none; }
       }
-      
-      button[mat-flat-button] {
-        height: 48px;
-        border-radius: 10px;
-      }
+
+      button[mat-flat-button] { height: 48px; border-radius: $radius-sm; }
     }
   }
 
   .charts-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
 
-    @media (max-width: 768px) { grid-template-columns: 1fr; }
+    @media (max-width: 768px) { grid-template-columns: minmax(0, 1fr); }
+  }
 
-    .chart-card {
-      background: $surface;
+  .chart-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: $surface;
+    border: 1px solid $line;
+    border-radius: $radius-lg;
+    padding: 20px;
+
+    &.full-width { grid-column: 1 / -1; }
+  }
+
+  .chart-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    min-width: 0;
+
+    .chart-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: $radius-sm;
+      background: rgba($primary, 0.1);
+
+      mat-icon { font-size: 20px; width: 20px; height: 20px; color: $primary; }
+    }
+
+    .chart-title {
+      flex: 1;
+      min-width: 0;
+
+      h3 {
+        font-size: 0.98rem;
+        font-weight: 600;
+        color: $ink;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
+    .chart-period { display: block; font-size: 0.78rem; color: $muted; margin-top: 2px; }
+
+    .details-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+      height: 32px;
+      padding: 0 6px 0 12px;
+      background: transparent;
       border: 1px solid $line;
-      border-radius: 20px;
-      padding: 24px;
-      
-      &.full-width { grid-column: 1 / -1; }
+      border-radius: $radius-pill;
+      color: $ink-soft;
+      font: 600 0.8rem $font;
+      cursor: pointer;
+      transition: color $dur-quick $ease-out, border-color $dur-quick $ease-out;
 
-      .chart-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 20px;
-        h3 { font-size: 1rem; color: $muted; }
-        
-        .header-actions {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .badge {
-          background: rgba(255, 255, 255, 0.05);
-          padding: 4px 10px;
-          border-radius: 8px;
-          font-size: 0.75rem;
-          color: $muted;
-        }
-
-        .details-btn {
-          background: transparent;
-          border: none;
-          color: $primary;
-          cursor: pointer;
-          font-weight: 600;
-          font-size: 0.85rem;
-          &:hover { text-decoration: underline; }
-        }
+      .count {
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        display: inline-grid;
+        place-items: center;
+        border-radius: $radius-pill;
+        background: $surface-2;
+        color: $ink;
+        font-variant-numeric: tabular-nums;
       }
 
-      .chart { height: 320px; width: 100%; }
+      &:hover { color: $ink; border-color: rgba($primary, 0.5); }
+      &:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
     }
   }
+
+  .chart-body {
+    box-sizing: border-box;
+    height: 280px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .full-width .chart-body { height: 300px; }
+
+  .chart-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 24px;
+    text-align: center;
+    border: 1px dashed $line-strong;
+    border-radius: $radius-md;
+
+    mat-icon { font-size: 28px; width: 28px; height: 28px; color: $faint; margin-bottom: 4px; }
+    .empty-title { margin: 0; font-weight: 600; color: $ink-soft; font-size: 0.95rem; }
+    .empty-hint { margin: 0; color: $muted; font-size: 0.85rem; line-height: 1.5; max-width: 34ch; }
+  }
+
+  .chart-skeleton {
+    border-radius: $radius-md;
+    background: linear-gradient(90deg, $surface-2 0%, lighten($surface-2, 3%) 50%, $surface-2 100%);
+    background-size: 200% 100%;
+    animation: chart-shimmer 1.4s linear infinite;
+  }
+}
+
+@keyframes chart-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-content .chart-skeleton { animation: none; }
+  .main-content .period-selector .period-pill { transition: none; }
 }
 
 // --- DETAIL PANEL (Slide-in) ---
@@ -527,7 +626,7 @@
     align-items: center;
     margin-bottom: 30px;
     h2 { font-size: 1.5rem; }
-    .close-btn { background: none; border: none; color: $ink; font-size: 1.5rem; cursor: pointer; }
+    .close-btn { display: grid; place-items: center; width: 40px; height: 40px; background: none; border: 1px solid $line; border-radius: $radius-sm; color: $ink; cursor: pointer; mat-icon { color: inherit; } &:hover { border-color: $line-strong; } }
   }
 
   .detail-item {
@@ -565,8 +664,24 @@
     }
 
     .timestamp { font-size: 0.75rem; color: $muted; }
-    .delete-btn { background: none; border: none; cursor: pointer; opacity: 0.5; &:hover { opacity: 1; } }
+    .delete-btn { display: grid; place-items: center; width: 32px; height: 32px; background: none; border: none; border-radius: $radius-sm; cursor: pointer; color: $muted; mat-icon { color: inherit; font-size: 20px; width: 20px; height: 20px; } &:hover { color: $danger; background: rgba($danger, 0.1); } }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
   }
+}
+
+// Prázdny panel záznamov
+.detail-panel .no-entries {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 48px 16px;
+  text-align: center;
+  color: $muted;
+
+  mat-icon { font-size: 32px; width: 32px; height: 32px; color: $faint; }
+  p { margin: 0; color: $ink-soft; font-weight: 600; }
+  span { font-size: 0.9rem; max-width: 30ch; }
 }
 
 // --- BADGES ---
@@ -596,7 +711,9 @@
   font-weight: 600;
   line-height: 1.35;
 
-  .arrow { color: $primary; font-size: 1.1rem; }
+  mat-icon { flex: none; font-size: 20px; width: 20px; height: 20px; color: $primary; }
+  span { flex: 1; }
+  .arrow { font-size: 18px; width: 18px; height: 18px; }
   &:hover { background: rgba($primary, 0.14); color: $ink; text-shadow: none; }
 }
 
@@ -624,7 +741,7 @@
       border-radius: 12px;
       &:hover { transform: none; }
 
-      .card-header { margin-bottom: 10px; .icon { font-size: 1.4rem; } h3 { font-size: 0.85rem; } }
+      .card-header { margin-bottom: 10px; .icon { width: 34px; height: 34px; padding: 6px; font-size: 22px; } h3 { font-size: 0.85rem; } }
       .numbers { margin-bottom: 6px; .current { font-size: 2rem; } .target { font-size: 1rem; } }
       .remaining { margin-bottom: 10px; }
       .progress-bar { height: 8px; }
@@ -638,5 +755,11 @@
     .widget { padding: 18px 16px; border-radius: 12px; h2 { font-size: 1.1rem; margin-bottom: 14px; } }
   }
 
-  .main-content .stats-header h2 { font-size: 1.35rem; }
+  .main-content {
+    .stats-header { flex-direction: column; align-items: stretch; h2 { font-size: 1.35rem; } }
+    .period-selector { align-items: stretch; .period-tabs { display: flex; } .period-tab { flex: 1; padding: 0 10px; } }
+    .chart-card { padding: 16px; border-radius: $radius-md; }
+    .chart-body { height: 250px; }
+    .full-width .chart-body { height: 260px; }
+  }
 }

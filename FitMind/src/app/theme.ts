@@ -20,7 +20,17 @@ export function themeColors() {
     text: cssVar('--fm-text', '#eef2ee'),
     textSoft: cssVar('--fm-text-soft', '#b4b8b4'),
     muted: cssVar('--fm-muted', '#868986'),
+    faint: cssVar('--fm-faint', '#5f635f'),
     primary: cssVar('--fm-primary', '#3ddc84'),
-    primaryStrong: cssVar('--fm-primary-strong', '#2fbf6d')
+    primaryStrong: cssVar('--fm-primary-strong', '#2fbf6d'),
+    font: cssVar('--fm-font', 'Manrope, system-ui, sans-serif'),
+    // kategórie v grafoch – vždy v tomto poradí
+    series: [
+      cssVar('--fm-chart-1', '#27b065'),
+      cssVar('--fm-chart-2', '#338ced'),
+      cssVar('--fm-chart-3', '#d28e05'),
+      cssVar('--fm-chart-4', '#e24d8b'),
+      cssVar('--fm-chart-5', '#9887ef')
+    ]
   };
 }

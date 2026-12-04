@@ -1,5 +1,5 @@
 import { RouterModule } from '@angular/router';
-import { Component, OnInit } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -21,7 +21,7 @@ import { UserProfile } from '../../models/user-profile.interface';
 import { FoodEntry, WorkoutEntry, WeightEntry, MoodEntry, SleepEntry, StressEntry } from '../../models/user-fitness-data.interface';
 import { EMPTY_ENTRIES, targetCalories } from '../../ai/context';
 import { AiService } from '../../services/ai.service';
-import { themeColors } from '../../theme';
+import { isEmptyChart, chartLabel, lineChart, pieChart } from './dashboard-charts';
 import { User } from '@angular/fire/auth';
 
 @Component({
@@ -47,7 +47,7 @@ import { User } from '@angular/fire/auth';
     ])
   ]
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, AfterViewChecked {
   currentUser: User | null = null;
   userId = '';
   userProfile: UserProfile | null = null;
@@ -107,12 +107,12 @@ export class DashboardComponent implements OnInit {
   // Aktívna záložka
   activeTab = 'calories';
   tabs = [
-    { id: 'calories', label: 'Kalórie', icon: '🍽️' },
-    { id: 'exercise', label: 'Cvičenie', icon: '💪' },
-    { id: 'weight', label: 'Váha', icon: '⚖️' },
-    { id: 'mood', label: 'Nálada', icon: '😊' },
-    { id: 'sleep', label: 'Spánok', icon: '😴' },
-    { id: 'stress', label: 'Stres', icon: '😰' }
+    { id: 'calories', label: 'Kalórie', icon: 'restaurant' },
+    { id: 'exercise', label: 'Cvičenie', icon: 'fitness_center' },
+    { id: 'weight', label: 'Váha', icon: 'monitor_weight' },
+    { id: 'mood', label: 'Nálada', icon: 'mood' },
+    { id: 'sleep', label: 'Spánok', icon: 'bedtime' },
+    { id: 'stress', label: 'Stres', icon: 'psychology' }
   ];
 
   // Formuláre
@@ -405,6 +405,7 @@ export class DashboardComponent implements OnInit {
   // Zmena obdobia
   onPeriodChange(period: string): void {
     this.selectedPeriod = period as any;
+    setTimeout(() => this.movePeriodPill(true));
 
     if (period === 'custom') {
       this.showCustomDatePicker = true;
@@ -434,6 +435,47 @@ export class DashboardComponent implements OnInit {
     return 'Vlastné';
   }
 
+
+  // ===== KARTY GRAFOV =====
+  // Všetky grafy majú rovnakú kartu: ikona, názov, obdobie, počet záznamov, graf alebo prázdny stav.
+  get chartCards() {
+    const period = this.getPeriodLabel();
+    return [
+      { key: 'meals', icon: 'restaurant', title: 'Kalórie podľa jedla', period, option: this.caloriesChart, detail: 'food' as const, count: this.recentFoodEntries.length, empty: 'Zapíš prvé jedlo a uvidíš, ako sa kalórie delia medzi raňajky, obed a večeru.' },
+      { key: 'category', icon: 'local_drink', title: 'Jedlo a nápoje', period, option: this.calorieCategoryChart, detail: 'food' as const, count: this.recentFoodEntries.length, empty: 'Pomer kalórií z jedla a z nápojov sa ukáže po prvom zázname.' },
+      { key: 'exercise', icon: 'fitness_center', title: 'Cvičenie podľa typu', period, option: this.exerciseChart, detail: 'exercise' as const, count: this.recentWorkoutEntries.length, empty: 'Zapíš tréning a uvidíš, koľko minút dávaš kardiu, sile či strečingu.' },
+      { key: 'sleep', icon: 'bedtime', title: 'Spánok', period, option: this.sleepChart, detail: 'sleep' as const, count: this.recentSleepEntries.length, empty: 'Zapisuj hodiny spánku a uvidíš, ako sa menia.' },
+      { key: 'weight', icon: 'monitor_weight', title: 'Vývoj váhy', period: 'Posledných 90 dní', option: this.weightChart, detail: 'weight' as const, count: this.recentWeightEntries.length, wide: true, empty: 'Zaznamenaj váhu aspoň raz týždenne a tu uvidíš svoj trend.' },
+      { key: 'mood', icon: 'mood', title: 'Nálada', period: 'Posledných 30 dní', option: this.moodChart, detail: 'mood' as const, count: this.recentMoodEntries.length, empty: 'Ohodnoť náladu od 1 do 10 a uvidíš jej priebeh.' },
+      { key: 'stress', icon: 'psychology', title: 'Úroveň stresu', period: 'Posledných 30 dní', option: this.stressChart, detail: 'stress' as const, count: this.recentStressEntries.length, empty: 'Zapisuj stres od 1 do 10 a uvidíš, kedy je ho najviac.' }
+    ];
+  }
+
+  // ===== PREPÍNAČ OBDOBIA (posuvná pilulka, transitions.dev „Tabs sliding“) =====
+  @ViewChild('periodBar') periodBar?: ElementRef<HTMLElement>;
+  private pillReady = false;
+
+  ngAfterViewChecked(): void {
+    // Prvé umiestnenie bez animácie, potom už len pri zmene
+    if (!this.pillReady && this.periodBar) {
+      this.pillReady = this.movePeriodPill(false);
+    }
+  }
+
+  @HostListener('window:resize')
+  onResize(): void { this.movePeriodPill(false); }
+
+  movePeriodPill(animate = true): boolean {
+    const bar = this.periodBar?.nativeElement;
+    const pill = bar?.querySelector<HTMLElement>('.period-pill');
+    const tab = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!bar || !pill || !tab || !tab.offsetWidth) return false;
+    if (!animate) pill.style.transition = 'none';
+    pill.style.transform = `translateX(${tab.offsetLeft}px)`;
+    pill.style.width = `${tab.offsetWidth}px`;
+    if (!animate) { void pill.offsetWidth; pill.style.transition = ''; }
+    return true;
+  }
 
   // ===== PRIDÁVANIE ZÁZNAMOV =====
 
@@ -573,7 +615,7 @@ export class DashboardComponent implements OnInit {
     // 4. Grafy - Cvičenie
     this.chartsService.getChartData(this.userId, 'exercise', this.getFilterDays()).subscribe({
       next: data => {
-        this.exerciseChart = this.createPieChart(data.data.by_type || {}, 'Cvičenie podľa typu');
+        this.exerciseChart = this.createPieChart(data.data.by_type || {}, 'Cvičenie podľa typu', 'min');
         checkDone();
       },
       error: () => checkDone()
@@ -617,19 +659,19 @@ export class DashboardComponent implements OnInit {
     const days = this.getFilterDays();
 
     this.chartsService.getChartData(this.userId, 'mood', Math.max(days, 30)).subscribe({
-      next: data => this.moodChart = this.createLineChart(data.data.trend || [], 'Nálada', 'score'),
+      next: data => this.moodChart = this.createLineChart(data.data.trend || [], 'Nálada', 'score', '/ 10', [0, 10]),
       error: () => this.moodChart = this.createLineChart([], 'Nálada', 'score')
     });
     this.chartsService.getChartData(this.userId, 'stress', Math.max(days, 30)).subscribe({
-      next: data => this.stressChart = this.createLineChart(data.data.trend || [], 'Stres', 'level'),
+      next: data => this.stressChart = this.createLineChart(data.data.trend || [], 'Stres', 'level', '/ 10', [0, 10]),
       error: () => this.stressChart = this.createLineChart([], 'Stres', 'level')
     });
     this.chartsService.getChartData(this.userId, 'sleep', days).subscribe({
-      next: data => this.sleepChart = this.createLineChart(data.data.trend || [], 'Spánok (h)', 'hours'),
+      next: data => this.sleepChart = this.createLineChart(data.data.trend || [], 'Spánok', 'hours', 'h'),
       error: () => this.sleepChart = this.createLineChart([], 'Spánok (h)', 'hours')
     });
     this.chartsService.getChartData(this.userId, 'weight', Math.max(days, 90)).subscribe({
-      next: data => this.weightChart = this.createLineChart(data.data.trend || [], 'Váha', 'weight'),
+      next: data => this.weightChart = this.createLineChart(data.data.trend || [], 'Váha', 'weight', 'kg'),
       error: () => this.weightChart = this.createLineChart([], 'Váha', 'weight')
     });
   }
@@ -739,12 +781,12 @@ export class DashboardComponent implements OnInit {
   // Získaj názov pre aktuálne vybraný typ
   getDetailTitle(): string {
     switch (this.selectedDetailType) {
-      case 'food': return '🍽️ Detaily jedál';
-      case 'exercise': return '💪 Detaily cvičení';
-      case 'weight': return '⚖️ Detaily váhy';
-      case 'mood': return '😊 Detaily nálady';
-      case 'sleep': return '😴 Detaily spánku';
-      case 'stress': return '😰 Detaily stresu';
+      case 'food': return 'Záznamy jedál';
+      case 'exercise': return 'Záznamy cvičení';
+      case 'weight': return 'Záznamy váhy';
+      case 'mood': return 'Záznamy nálady';
+      case 'sleep': return 'Záznamy spánku';
+      case 'stress': return 'Záznamy stresu';
       default: return 'Detaily';
     }
   }
@@ -933,208 +975,15 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  // ===== TVORBA GRAFOV =====
+  // ===== TVORBA GRAFOV (dashboard-charts.ts) =====
+  isEmptyChart = isEmptyChart;
+  translateKey = chartLabel;
 
-  createPieChart(data: any, title: string): any {
-    const t = themeColors();
-    if (!data || Object.keys(data).length === 0) {
-      return {
-        // title: { text: title, left: 'center', textStyle: { color: t.muted, fontSize: 14 } },
-        graphic: [{
-          type: 'text',
-          left: 'center',
-          top: '55%',
-          style: {
-            text: '📊 Zatiaľ žiadne dáta',
-            fill: t.muted,
-            fontSize: 13,
-            fontWeight: 'normal'
-          }
-        }],
-        series: [{
-          type: 'pie',
-          radius: ['40%', '70%'],
-          data: [{ value: 1, name: '', itemStyle: { color: 'rgba(61, 220, 132, 0.08)' } }],
-          label: { show: false },
-          emphasis: { disabled: true },
-          itemStyle: {
-            borderRadius: 8,
-            borderColor: t.line,
-            borderWidth: 2
-          },
-          silent: true
-        }]
-      };
-    }
-
-    const chartData = Object.entries(data)
-      .filter(([_, val]) => (val as number) > 0)
-      .map(([name, value]) => ({
-        name: this.translateKey(name),
-        value: value || 0
-      }));
-
-    if (chartData.length === 0) {
-      return {
-        // title: { text: title, left: 'center', textStyle: { color: t.muted } },
-        series: [{
-          type: 'pie',
-          radius: ['40%', '70%'],
-          data: [{ value: 1, name: 'Zatiaľ žiadne dáta', itemStyle: { color: t.surface2 } }],
-          label: { show: true, position: 'center', formatter: '{b}', color: t.muted },
-          silent: true
-        }]
-      };
-    }
-
-    return {
-      // title: { text: title, left: 'center', textStyle: { color: t.primary } },
-      tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-      legend: { bottom: 0, textStyle: { color: t.textSoft }, itemGap: 10 },
-      color: [t.primary, '#26a69a', '#66bb6a', '#9ccc65', '#d4e157', '#ffee58'],
-      series: [{
-        type: 'pie',
-        radius: ['40%', '70%'],
-        data: chartData,
-        itemStyle: {
-          borderRadius: 8,
-          borderColor: t.surface,
-          borderWidth: 2
-        },
-        label: {
-          color: t.textSoft,
-          formatter: '{b}: {c}'
-        },
-        emphasis: {
-          itemStyle: {
-            shadowBlur: 10,
-            shadowOffsetX: 0,
-            shadowColor: 'rgba(61, 220, 132, 0.5)'
-          }
-        }
-      }]
-    };
+  createPieChart(data: any, title: string, unit = 'kcal'): any {
+    return pieChart(data, title, unit);
   }
 
-  // Pomocná funkcia na preklad kľúčov v grafoch
-  translateKey(key: string): string {
-    const translations: any = {
-      'breakfast': '🍳 Raňajky',
-      'lunch': '🍱 Obed',
-      'dinner': '🍽️ Večera',
-      'snack': '🍎 Desiata',
-      'other': '❓ Iné',
-      'food': '🥫 Jedlo',
-      'drink': '🥤 Nápoj',
-      'cardio': '🏃 Kardio',
-      'strength': '🏋️ Sila',
-      'flexibility': '🧘 Flexibilita',
-      'sports': '⚽ Šport'
-    };
-    return translations[key] || key;
-  }
-
-  createLineChart(data: any[], title: string, valueKey: string): any {
-    const t = themeColors();
-    if (!data || data.length === 0) {
-      return {
-        graphic: [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Zatiaľ žiadne záznamy', fill: t.muted, fontSize: 13 } }],
-        xAxis: { show: false, type: 'category', data: [] },
-        yAxis: { show: false, type: 'value' },
-        series: []
-      };
-    }
-
-    const dates = data.map(d => {
-      if (d.date?.seconds) {
-        return new Date(d.date.seconds * 1000).toLocaleDateString('sk-SK');
-      }
-      return d.date || '';
-    });
-    const values = data.map(d => d[valueKey] || 0);
-
-    return {
-      grid: { left: 40, right: 16, top: 24, bottom: 32 },
-      tooltip: { trigger: 'axis' },
-      xAxis: {
-        type: 'category',
-        data: dates,
-        axisLine: { lineStyle: { color: t.line } },
-        axisLabel: { color: t.textSoft }
-      },
-      yAxis: {
-        type: 'value',
-        axisLine: { lineStyle: { color: t.line } },
-        axisLabel: { color: t.textSoft },
-        splitLine: { lineStyle: { color: t.line } }
-      },
-      series: [{
-        data: values,
-        type: 'line',
-        smooth: true,
-        itemStyle: { color: t.primary },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: 'rgba(61, 220, 132, 0.3)' },
-              { offset: 1, color: 'rgba(61, 220, 132, 0.05)' }
-            ]
-          }
-        }
-      }]
-    };
-  }
-
-  createBarChart(data: any, title: string): any {
-    const t = themeColors();
-    if (!data || Object.keys(data).length === 0) {
-      return {
-        graphic: [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Zatiaľ žiadne záznamy', fill: t.muted, fontSize: 13 } }],
-        xAxis: { show: false, type: 'category', data: [] },
-        yAxis: { show: false, type: 'value' },
-        series: []
-      };
-    }
-
-    const chartData = Object.entries(data).map(([name, value]) => ({
-      name,
-      value: value || 0
-    }));
-
-    return {
-      grid: { left: 40, right: 16, top: 24, bottom: 32 },
-      tooltip: { trigger: 'axis' },
-      xAxis: {
-        type: 'category',
-        data: chartData.map(d => d.name),
-        axisLine: { lineStyle: { color: t.line } },
-        axisLabel: { color: t.textSoft }
-      },
-      yAxis: {
-        type: 'value',
-        axisLine: { lineStyle: { color: t.line } },
-        axisLabel: { color: t.textSoft },
-        splitLine: { lineStyle: { color: t.line } }
-      },
-      series: [{
-        data: chartData.map(d => d.value),
-        type: 'bar',
-        itemStyle: {
-          color: t.primary,
-          borderRadius: [4, 4, 0, 0]
-        },
-        emphasis: {
-          itemStyle: {
-            color: t.primaryStrong
-          }
-        }
-      }]
-    };
+  createLineChart(data: any[], title: string, valueKey: string, unit = '', range?: [number, number]): any {
+    return lineChart(data, valueKey, title, unit, range);
   }
 }
-

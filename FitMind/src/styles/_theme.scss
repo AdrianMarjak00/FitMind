@@ -29,6 +29,15 @@ $danger: #ff5252;
 $warning: #ffaa00;
 $gold: #ffd700;            // premium
 
+// --- Grafy ----------------------------------------------------------------------
+// Farby kategórií v grafoch, vždy v tomto poradí (overené na tmavom pozadí:
+// rozlíšiteľné aj pri farbosleposti a s kontrastom aspoň 3:1).
+$chart-1: #27b065;         // zelená
+$chart-2: #338ced;         // modrá
+$chart-3: #d28e05;         // jantárová
+$chart-4: #e24d8b;         // ružová
+$chart-5: #9887ef;         // fialová
+
 // --- Písmo --------------------------------------------------------------------
 $font: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 $display-weight: 500;
@@ -42,6 +51,9 @@ $radius-pill: 999px;
 $shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
 $ease: cubic-bezier(0.165, 0.84, 0.44, 1);
 $transition: all 0.3s $ease;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1); // prepínače, panely (transitions.dev)
+$dur-fast: 250ms;
+$dur-quick: 150ms;
 
 // --- Rozloženie ---------------------------------------------------------------
 $container: 1200px;
