@@ -27,7 +27,7 @@ Aplikácia nepotrebuje vlastný server ani platené API.
 | Frontend | Angular 20, Angular Material, ECharts |
 | Prihlásenie | Firebase Authentication |
 | Databáza | Firestore – appka číta a zapisuje priamo, prístup strážia `FitMind/firestore.rules` |
-| Hosting | Firebase Hosting (statický build) |
+| Hosting | Firebase Hosting (statický build); úvodná stránka `FitMind/landing/` na `/`, appka v `app.html` |
 | Mobilné appky | Capacitor 7 – projekty `FitMind/android` a `FitMind/ios` balia ten istý web |
 | AI tréner | vlastný engine v TypeScripte (`FitMind/src/app/ai/`), beží v prehliadači |
 | Voliteľný LLM | jazykový model cez WebLLM/WebGPU, tiež v zariadení |
@@ -116,11 +116,11 @@ firebase deploy --only firestore:rules
 
 Natívne appky sú v `FitMind/android` a `FitMind/ios` (Capacitor, ID `sk.fitmind.app`). Používajú ten istý kód, Firestore aj účty ako web.
 
-Po každej zmene webu:
+Po každej zmene webu (natívny build vynechá úvodnú stránku, appka sa otvorí rovno na prehľade):
 
 ```bash
 cd FitMind
-npm run build
+npm run build:native
 npx cap sync
 ```
 

@@ -9,7 +9,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:foods": "node scripts/build-food-catalog.mjs"
+    "build:foods": "node scripts/build-food-catalog.mjs",
+    "build:native": "ng build --configuration production,native"
   },
   "dependencies": {
     "@angular/animations": "^20.3.15",

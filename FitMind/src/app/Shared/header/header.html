@@ -10,7 +10,7 @@
     <span class="spacer"></span>
 
     <nav class="desktop-nav">
-      <a mat-button routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}">
+      <a mat-button href="/">
         Domov
       </a>
       <a mat-button routerLink="/jedalnicek" routerLinkActive="active-link">
@@ -62,7 +62,7 @@
       </div>
       
       <div class="mobile-links">
-        <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}" (click)="toggleMobileMenu()">
+        <a href="/">
           <mat-icon>home</mat-icon> Domov
         </a>
         <a routerLink="/jedalnicek" routerLinkActive="active-link" (click)="toggleMobileMenu()">
