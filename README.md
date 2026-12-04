@@ -16,7 +16,7 @@
 - **Tréningové plány** – týždenný rozpis podľa cieľa a úrovne aktivity.
 - **Tabuľky a grafy** – kalórie, makrá, pohyb, váha, spánok, nálada a stres.
 - **Týždenný report** – čo sa podarilo, na čom popracovať, pokrok k cieľom.
-- **Inštalovateľná appka (PWA)** – funguje na Windows, Androide aj iOS.
+- **Mobilné aplikácie** – natívna appka pre Android a iOS (Capacitor) s rovnakými účtami a dátami ako web, plus inštalovateľná webová appka (PWA) pre Windows.
 
 ## Ako je postavená
 
@@ -28,6 +28,7 @@ Aplikácia nepotrebuje vlastný server ani platené API.
 | Prihlásenie | Firebase Authentication |
 | Databáza | Firestore – appka číta a zapisuje priamo, prístup strážia `FitMind/firestore.rules` |
 | Hosting | Firebase Hosting (statický build) |
+| Mobilné appky | Capacitor 7 – projekty `FitMind/android` a `FitMind/ios` balia ten istý web |
 | AI tréner | vlastný engine v TypeScripte (`FitMind/src/app/ai/`), beží v prehliadači |
 | Voliteľný LLM | jazykový model cez WebLLM/WebGPU, tiež v zariadení |
 
@@ -110,6 +111,30 @@ Pravidlá databázy sa nasadzujú zvlášť po každej zmene `firestore.rules`:
 cd FitMind
 firebase deploy --only firestore:rules
 ```
+
+## Mobilné aplikácie (Android a iOS)
+
+Natívne appky sú v `FitMind/android` a `FitMind/ios` (Capacitor, ID `sk.fitmind.app`). Používajú ten istý kód, Firestore aj účty ako web.
+
+Po každej zmene webu:
+
+```bash
+cd FitMind
+npm run build
+npx cap sync
+```
+
+Pri každom pull requeste GitHub Action `.github/workflows/mobile.yml` zostaví **Android APK** (stiahneš ho v záložke Actions ako artefakt `fitmind-android` a nainštaluješ priamo do telefónu) a overí, že sa dá skompilovať **iOS** verzia.
+
+Na zverejnenie v obchodoch treba:
+
+| | Google Play | App Store |
+| --- | --- | --- |
+| Účet | Google Play Console (jednorazovo 25 USD) | Apple Developer Program (99 USD ročne) |
+| Nástroj | Android Studio: `npx cap open android` → Build → Generate Signed Bundle | Mac s Xcode: `npx cap open ios` → Product → Archive |
+| Podpis | vlastný upload key (uchovaj ho mimo repozitára) | certifikát a profil z Apple účtu |
+
+**Prihlásenie cez Google v appke:** v natívnych appkách je zatiaľ len e-mail a heslo. Na Google treba vo Firebase konzole pridať Android a iOS aplikáciu, stiahnuť `google-services.json` a `GoogleService-Info.plist` a doplniť plugin `@capacitor-firebase/authentication`. Ak appka ponúkne Google, App Store vyžaduje aj „Sign in with Apple“.
 
 ## Platby
 
