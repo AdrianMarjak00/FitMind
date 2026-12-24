@@ -15,6 +15,9 @@ const MESSAGES: Record<string, string> = {
   'auth/network-request-failed': 'Bez internetu sa účet nedá zmazať. Skontroluj pripojenie.'
 };
 
+const PASSWORD = ['auth/wrong-password', 'auth/invalid-credential', 'auth/too-many-requests'];
+const HALFWAY = 'Údaje sme už začali mazať, ale účet ešte existuje. Dokonči to tlačidlom Zmazať natrvalo alebo napíš na fitmind.supp@gmail.com.';
+
 /** Zmazanie účtu aj so všetkými údajmi. Vyžaduje ho App Store, Google Play aj GDPR. */
 @Component({
   selector: 'app-delete-account',
@@ -36,7 +39,7 @@ const MESSAGES: Record<string, string> = {
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close [disabled]="busy()">Nechať účet</button>
+        <button mat-button type="button" mat-dialog-close [disabled]="busy()">{{ started() ? 'Zavrieť' : 'Nechať účet' }}</button>
         <button mat-flat-button class="danger-btn" type="submit" [disabled]="busy() || (needsPassword && !password)">
           {{ busy() ? 'Mažem…' : 'Zmazať natrvalo' }}
         </button>
@@ -57,6 +60,8 @@ export class DeleteAccount {
   password = '';
   busy = signal(false);
   error = signal('');
+  /** Mazanie údajov sa už začalo. Údaje sa mažú pred účtom, lebo po zmazaní účtu by na ne nikto nemal právo. */
+  started = signal(false);
 
   async remove(): Promise<void> {
     if (this.busy()) return;
@@ -64,11 +69,15 @@ export class DeleteAccount {
     this.error.set('');
     this.ref.disableClose = true;
     try {
-      await this.auth.deleteAccount(this.password, uid => this.data.deleteAllData(uid));
+      await this.auth.deleteAccount(this.password, uid => {
+        this.started.set(true);
+        return this.data.deleteAllData(uid);
+      });
       this.ref.close(true);
     } catch (err: any) {
       console.error('Zmazanie účtu zlyhalo:', err);
-      this.error.set(MESSAGES[err?.code] || 'Účet sa nepodarilo zmazať celý. Skús to znova alebo napíš na fitmind.supp@gmail.com.');
+      const halfway = this.started() && !PASSWORD.includes(err?.code);
+      this.error.set(halfway ? HALFWAY : MESSAGES[err?.code] || 'Účet sa nepodarilo zmazať celý. Skús to znova alebo napíš na fitmind.supp@gmail.com.');
       this.ref.disableClose = false;
       this.busy.set(false);
     }

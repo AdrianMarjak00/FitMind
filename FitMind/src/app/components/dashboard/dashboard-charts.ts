@@ -136,15 +136,16 @@ export function pieChart(data: Record<string, number> | null | undefined, title:
 
 /**
  * Kalórie po dňoch ako na úvodnej stránke: tiché stĺpce, dnešok zelený, prerušovaná čiara cieľa.
- * days – od najstaršieho dňa, posledný je dnešok.
+ * days – od najstaršieho dňa; vlastné obdobie môže skončiť aj pred dneškom.
  */
 export function dayBarChart(days: Array<{ date: Date; value: number }>, target: number, unit = 'kcal'): any {
   if (!days.some(d => d.value > 0)) return { empty: true };
   const t = themeColors();
   const b = base(t);
-  const last = days.length - 1;
+  const today = new Date().toDateString();
+  const isToday = (d: Date) => d.toDateString() === today;
   const WEEKDAYS = ['Ne', 'Po', 'Ut', 'St', 'Št', 'Pi', 'So'];
-  const label = (d: Date, i: number) => i === last ? 'Dnes'
+  const label = (d: Date) => isToday(d) ? 'Dnes'
     : days.length <= 7 ? WEEKDAYS[d.getDay()]
     : d.toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' });
 
@@ -162,7 +163,7 @@ export function dayBarChart(days: Array<{ date: Date; value: number }>, target: 
     },
     xAxis: {
       type: 'category',
-      data: days.map((d, i) => label(d.date, i)),
+      data: days.map(d => label(d.date)),
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: { color: t.muted, fontFamily: t.font, fontSize: 12, hideOverlap: true, margin: 12 }
@@ -177,9 +178,9 @@ export function dayBarChart(days: Array<{ date: Date; value: number }>, target: 
       type: 'bar',
       barMaxWidth: 56,
       barCategoryGap: days.length <= 7 ? '24%' : '30%',
-      data: days.map((d, i) => ({
+      data: days.map(d => ({
         value: Math.round(d.value),
-        itemStyle: { color: i === last ? t.primary : t.faint, borderRadius: [4, 4, 0, 0] }
+        itemStyle: { color: isToday(d.date) ? t.primary : t.faint, borderRadius: [4, 4, 0, 0] }
       })),
       markLine: target ? {
         silent: true,

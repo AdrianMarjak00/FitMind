@@ -11,6 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { QuickAdd } from '../quick-add/quick-add';
+import { Period, customPeriod } from './period';
 import { BodyCard } from '../../Shared/body-card/body-card';
 import { InstallCard } from '../../Shared/install-card/install-card';
 import { NgxEchartsModule } from 'ngx-echarts';
@@ -246,10 +247,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
           // first from the profile alone, then from the coach's full context (latest logged weight included),
           // so the dashboard shows the same daily target as the coach and the meal plan
           this.applyContext({ profile, entries: { ...EMPTY_ENTRIES }, now: new Date() });
-          this.aiService.getCoachContext(this.userId).subscribe({
-            next: ctx => this.applyContext(ctx),
-            error: () => { /* the profile-only target stays */ }
-          });
+          this.loadContext();
         }
       },
       error: () => {
@@ -257,6 +255,19 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
         // This is OK for new users
       }
     });
+  }
+
+  private loadContext(): void {
+    this.aiService.getCoachContext(this.userId).subscribe({
+      next: ctx => this.applyContext(ctx),
+      error: () => { /* the profile-only target stays */ }
+    });
+  }
+
+  /** Po zápise alebo zmazaní záznamu: grafy, a s novou váhou aj postava a denný cieľ. */
+  onDiaryChange(): void {
+    this.refreshAllData();
+    if (this.userProfile) this.loadContext();
   }
 
   private applyContext(ctx: CoachContext): void {
@@ -275,14 +286,15 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
 
   /** Stĺpec za každý deň zvoleného obdobia; priemer ráta len ukončené dni so záznamom. */
   private buildDaysChart(): void {
-    const count = Math.min(90, Math.max(7, this.getFilterDays()));
+    const { length, until } = this.period;
+    const count = Math.min(90, length);
     const days = Array.from({ length: count }, (_, i) => {
-      const date = new Date();
+      const date = until ? new Date(until) : new Date();
       date.setDate(date.getDate() - (count - 1 - i));
       return { date, value: this.caloriesByDay[dayKey(date)] || 0 };
     });
     this.daysChart = dayBarChart(days, this.todayStats.calories.target);
-    const logged = days.slice(0, -1).filter(d => d.value > 0);
+    const logged = (until ? days : days.slice(0, -1)).filter(d => d.value > 0);
     const average = logged.reduce((sum, d) => sum + d.value, 0) / (logged.length || 1);
     this.dayAverage = logged.length
       ? { value: Math.round(average), diff: Math.round(average - this.todayStats.calories.target) }
@@ -304,19 +316,13 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     return `${days[today.getDay()]}, ${today.getDate()}. ${months[today.getMonth()]} ${today.getFullYear()}`;
   }
 
-  /** Počet kalendárnych dní obdobia vrátane dneška (1 = len dnes). */
-  getFilterDays(): number {
-    if (this.selectedPeriod !== 'custom') {
-      return this.periodOptions.find(o => o.id === this.selectedPeriod)?.days || 7;
+  /** Zvolené obdobie. Graf dní má aspoň týždeň, vlastný rozsah presne toľko, koľko si vybral. */
+  get period(): Period {
+    if (this.selectedPeriod === 'custom' && this.customDateFrom && this.customDateTo) {
+      return customPeriod(new Date(this.customDateFrom), new Date(this.customDateTo));
     }
-    if (this.customDateFrom) {
-      const from = new Date(this.customDateFrom);
-      from.setHours(0, 0, 0, 0);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      return Math.max(1, Math.round((today.getTime() - from.getTime()) / 86400000) + 1);
-    }
-    return 7;
+    const days = this.periodOptions.find(o => o.id === this.selectedPeriod)?.days || 7;
+    return { days, length: Math.max(7, days), until: null };
   }
 
   // Zmena obdobia
@@ -335,6 +341,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   // Aplikovať vlastný rozsah dátumov
   applyCustomDateRange(): void {
     if (this.customDateFrom && this.customDateTo) {
+      if (this.customDateFrom > this.customDateTo) [this.customDateFrom, this.customDateTo] = [this.customDateTo, this.customDateFrom];
       this.showCustomDatePicker = false;
       this.refreshAllData();
     }
@@ -343,7 +350,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   // Získaj popis aktuálneho obdobia
   getPeriodLabel(): string {
     const opt = this.periodOptions.find(o => o.id === this.selectedPeriod);
-    if (opt) return opt.label;
+    if (opt && opt.id !== 'custom') return opt.label;
     if (this.customDateFrom && this.customDateTo) {
       const from = new Date(this.customDateFrom).toLocaleDateString('sk-SK');
       const to = new Date(this.customDateTo).toLocaleDateString('sk-SK');
@@ -398,6 +405,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   refreshAllData(): void {
     if (!this.userId) return;
     this.loading = true;
+    const { days, until } = this.period;
     let completed = 0;
     const total = 6; // dnešok, dni, graf jedla, graf cvičenia, záznamy jedla, záznamy cvičenia
 
@@ -422,7 +430,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     });
 
     // 2. Kalórie po dňoch (aspoň týždeň, aj keď je zvolený len dnešok)
-    this.chartsService.getChartData(this.userId, 'calories', Math.max(7, this.getFilterDays())).subscribe({
+    this.chartsService.getChartData(this.userId, 'calories', Math.max(7, days), until).subscribe({
       next: data => {
         this.caloriesByDay = data.data.by_day || {};
         this.buildDaysChart();
@@ -432,7 +440,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     });
 
     // 3. Grafy - Jedlo
-    this.chartsService.getChartData(this.userId, 'calories', this.getFilterDays()).subscribe({
+    this.chartsService.getChartData(this.userId, 'calories', days, until).subscribe({
       next: data => {
         this.caloriesChart = this.createPieChart(data.data.by_meal || {}, 'Kalórie podľa jedla');
         this.calorieCategoryChart = this.createPieChart(data.data.by_category || {}, 'Stravovací pomer');
@@ -442,7 +450,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     });
 
     // 4. Grafy - Cvičenie
-    this.chartsService.getChartData(this.userId, 'exercise', this.getFilterDays()).subscribe({
+    this.chartsService.getChartData(this.userId, 'exercise', days, until).subscribe({
       next: data => {
         this.exerciseChart = this.createPieChart(data.data.by_type || {}, 'Cvičenie podľa typu', 'min');
         checkDone();
@@ -451,13 +459,13 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     });
 
     // 5. Posledné záznamy - Jedlo
-    this.chartsService.getEntries(this.userId, 'food', this.getFilterDays()).subscribe({
+    this.chartsService.getEntries(this.userId, 'food', days, until).subscribe({
       next: (entries: any) => { this.recentFoodEntries = entries; checkDone(); },
       error: () => checkDone()
     });
 
     // 6. Posledné záznamy - Cvičenie
-    this.chartsService.getEntries(this.userId, 'exercise', this.getFilterDays()).subscribe({
+    this.chartsService.getEntries(this.userId, 'exercise', days, until).subscribe({
       next: (entries: any) => { this.recentWorkoutEntries = entries; checkDone(); },
       error: () => checkDone()
     });
@@ -475,16 +483,16 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
 
   // Načítaj zvyšné záznamy na pozadí
   loadRemainingEntries(): void {
-    const days = this.getFilterDays();
-    this.chartsService.getEntries(this.userId, 'weight', days).subscribe((res: any) => this.recentWeightEntries = res);
-    this.chartsService.getEntries(this.userId, 'mood', days).subscribe((res: any) => this.recentMoodEntries = res);
-    this.chartsService.getEntries(this.userId, 'sleep', days).subscribe((res: any) => this.recentSleepEntries = res);
-    this.chartsService.getEntries(this.userId, 'stress', days).subscribe((res: any) => this.recentStressEntries = res);
+    const { days, until } = this.period;
+    this.chartsService.getEntries(this.userId, 'weight', days, until).subscribe((res: any) => this.recentWeightEntries = res);
+    this.chartsService.getEntries(this.userId, 'mood', days, until).subscribe((res: any) => this.recentMoodEntries = res);
+    this.chartsService.getEntries(this.userId, 'sleep', days, until).subscribe((res: any) => this.recentSleepEntries = res);
+    this.chartsService.getEntries(this.userId, 'stress', days, until).subscribe((res: any) => this.recentStressEntries = res);
   }
 
   // Načítaj zvyšné grafy (Váha, Nálada, Stres, Spánok) na pozadí
   loadExtraCharts(): void {
-    const days = this.getFilterDays();
+    const { days, until } = this.period;
 
     this.chartsService.getChartData(this.userId, 'mood', Math.max(days, 30)).subscribe({
       next: data => this.moodChart = this.createLineChart(data.data.trend || [], 'Nálada', 'score', '/ 10', [0, 10]),
@@ -494,7 +502,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
       next: data => this.stressChart = this.createLineChart(data.data.trend || [], 'Stres', 'level', '/ 10', [0, 10]),
       error: () => this.stressChart = this.createLineChart([], 'Stres', 'level')
     });
-    this.chartsService.getChartData(this.userId, 'sleep', days).subscribe({
+    this.chartsService.getChartData(this.userId, 'sleep', days, until).subscribe({
       next: data => this.sleepChart = this.createLineChart(data.data.trend || [], 'Spánok', 'hours', 'h'),
       error: () => this.sleepChart = this.createLineChart([], 'Spánok (h)', 'hours')
     });
@@ -613,7 +621,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     ).subscribe({
       next: () => {
         this.notify.ok('Záznam je vymazaný.');
-        this.refreshAllData();
+        this.onDiaryChange();
       },
       error: () => this.notify.error('Záznam sa nepodarilo vymazať. Skús to znova.')
     });

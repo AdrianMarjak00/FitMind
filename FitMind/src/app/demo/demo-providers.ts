@@ -23,12 +23,12 @@ class DemoDataService {
 
   async getProfile() { return { ...this.profile }; }
 
-  async getEntries(_uid: string, type: EntryType, days = 30, max = 100): Promise<any[]> {
+  async getEntries(_uid: string, type: EntryType, days = 30, max = 100, until: Date | null = null): Promise<any[]> {
     const from = new Date();
     from.setHours(0, 0, 0, 0);
     from.setDate(from.getDate() - (Math.max(1, days) - 1));
     return this.all[type]
-      .filter(e => new Date(e.timestamp) >= from)
+      .filter(e => new Date(e.timestamp) >= from && (!until || new Date(e.timestamp) <= until))
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
       .slice(0, max)
       .map(e => ({ ...e }));

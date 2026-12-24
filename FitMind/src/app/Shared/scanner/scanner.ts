@@ -87,6 +87,9 @@ export class Scanner implements AfterViewInit, OnDestroy {
   private timer = 0;
   private closed = false;
   private ignored = '';
+  private looking = false;
+  /** snímky po sebe, ktoré čítačka nezvládla */
+  private misses = 0;
 
   async ngAfterViewInit(): Promise<void> {
     if (!navigator.mediaDevices?.getUserMedia) return this.noCamera('nocamera');
@@ -113,9 +116,10 @@ export class Scanner implements AfterViewInit, OnDestroy {
   }
 
   async toggleTorch(): Promise<void> {
+    if (!this.stream) return;
     const on = !this.torch();
     try {
-      await this.stream?.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on } as any] });
+      await this.stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on } as any] });
       this.torch.set(on);
     } catch { this.hasTorch.set(false); }
   }
@@ -162,26 +166,34 @@ export class Scanner implements AfterViewInit, OnDestroy {
     try {
       if (video.readyState >= 2) {
         const found = await (await this.getDetector()).detect(video);
+        this.misses = 0;
+        // medzitým mohla začať hľadať fotka alebo opísané číslo
+        if (this.closed || this.state() !== 'scanning') return;
         const code = found.map(f => productCode(f.rawValue)).find(c => c && c !== this.ignored);
-        if (code && !this.closed) { navigator.vibrate?.(60); return void this.find(code); }
+        if (code) { navigator.vibrate?.(60); return void this.find(code); }
         if (found.length && !found.some(f => productCode(f.rawValue))) {
           this.message.set('Tento QR kód je len odkaz, výrobok v ňom nie je. Namier na čiarový kód.');
         }
       }
     } catch (err) {
       console.warn('[skener]', err);
-      return this.noCamera('nocamera', 'Čítačku kódov sa nepodarilo načítať. Opíš číslo pod čiarami.');
+      // jedna zlá snímka nevadí, vypne sa až keď čítačka nefunguje vôbec
+      if (this.closed || this.state() !== 'scanning') return;
+      if (++this.misses >= 8) return this.noCamera('nocamera', 'Čítačku kódov sa nepodarilo načítať. Opíš číslo pod čiarami.');
     }
     this.timer = window.setTimeout(() => this.tick(), 140);
   }
 
   private async find(code: string): Promise<void> {
+    if (this.looking) return;
+    this.looking = true;
     this.state.set('searching');
     this.message.set(`Hľadám výrobok ${code}…`);
     try {
       const food = await this.lookup.byCode(this.userId, code);
       if (!this.closed) this.ref.close({ code, food });
     } catch {
+      this.looking = false;
       if (this.closed) return;
       this.ignored = code;
       this.typed = code;
@@ -199,5 +211,7 @@ export class Scanner implements AfterViewInit, OnDestroy {
   private stopCamera(): void {
     this.stream?.getTracks().forEach(t => t.stop());
     this.stream = null;
+    this.hasTorch.set(false);
+    this.torch.set(false);
   }
 }

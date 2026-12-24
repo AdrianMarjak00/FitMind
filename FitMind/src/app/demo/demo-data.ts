@@ -80,8 +80,8 @@ export function buildDemoEntries(now = new Date()): DemoEntries {
         const [type, duration, intensity, caloriesBurned] = pick(WORKOUTS, back / 2);
         add('exercise', at(17, 30), { type, duration, intensity, caloriesBurned });
       }
-      const hours = Math.round((6.6 + rnd() * 1.7) * 2) / 2;
-      add('sleep', at(7, 5), { hours: back ? hours : 7.5, quality: hours >= 7 ? 'good' : 'fair' }, true);
+      const slept = Math.round((6.6 + rnd() * 1.7) * 2) / 2, hours = back ? slept : 7.5;
+      add('sleep', at(7, 5), { hours, quality: hours >= 7 ? 'good' : 'fair' }, true);
       add('mood', at(back ? 20 : 7, back ? 30 : 6), { score: back ? 6 + Math.round(rnd() * 3) : 8, note: '' }, true);
       if (back % 2 === 0) add('stress', at(back ? 20 : 7, back ? 31 : 7), { level: back ? 2 + Math.round(rnd() * 4) : 3, source: 'práca' }, true);
     }

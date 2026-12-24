@@ -131,7 +131,7 @@ async function send(text: string): Promise<void> {
 
 if (live) {
   const form = $<HTMLFormElement>('form', live), field = $<HTMLInputElement>('input', live);
-  form.addEventListener('submit', e => { e.preventDefault(); const t = field.value; field.value = ''; send(t); });
+  form.addEventListener('submit', e => { e.preventDefault(); if (busy) return; const t = field.value; field.value = ''; send(t); });
   field.addEventListener('focus', () => loadFoods(), { once: true });
   const more = ['zjedol som horalku', 'vypil som pol litra kofoly', 'spal som 7 hodín', 'daj mi tréning na nohy', 'koľko kalórií mi ešte ostáva?'];
   live.querySelectorAll<HTMLButtonElement>('[data-say]').forEach(b => b.addEventListener('click', () => {

@@ -55,8 +55,8 @@ export class FitDataService {
 
   // ---------------- Záznamy ----------------
 
-  /** Záznamy za posledných N kalendárnych dní (1 = dnes), od najnovšieho. */
-  getEntries(userId: string, type: EntryType, days = 30, max = 100): Promise<any[]> {
+  /** Záznamy za posledných N kalendárnych dní (1 = dnes), od najnovšieho; `until` = najneskôr dokedy. */
+  getEntries(userId: string, type: EntryType, days = 30, max = 100, until: Date | null = null): Promise<any[]> {
     return this.run(async () => {
       const from = new Date();
       from.setHours(0, 0, 0, 0);
@@ -64,6 +64,7 @@ export class FitDataService {
       const q = query(
         this.entries(userId, type),
         where('timestamp', '>=', Timestamp.fromDate(from)),
+        ...(until ? [where('timestamp', '<=', Timestamp.fromDate(until))] : []),
         orderBy('timestamp', 'desc'),
         limit(max)
       );

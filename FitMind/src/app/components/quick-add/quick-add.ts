@@ -192,7 +192,7 @@ export class QuickAdd {
   addWeight(): Promise<unknown> {
     const kg = this.newWeight() ?? this.weight();
     if (!(kg >= 25)) return Promise.resolve(this.notify.error('Zadaj váhu v kilogramoch.'));
-    return this.save('weight', { weight: kg }, `Váha ${String(kg).replace('.', ',')} kg je zapísaná.`).then(() => this.newWeight.set(null));
+    return this.save('weight', { weight: kg }, `Váha ${String(kg).replace('.', ',')} kg je zapísaná.`).then(ok => { if (ok) this.newWeight.set(null); });
   }
 
   addSleep(): Promise<unknown> {
@@ -200,11 +200,11 @@ export class QuickAdd {
   }
 
   addMood(): Promise<unknown> {
-    return this.save('mood', { score: this.mood(), note: this.note.trim() }, 'Nálada je zapísaná.').then(() => this.note = '');
+    return this.save('mood', { score: this.mood(), note: this.note.trim() }, 'Nálada je zapísaná.').then(ok => { if (ok) this.note = ''; });
   }
 
   addStress(): Promise<unknown> {
-    return this.save('stress', { level: this.stress(), source: this.note.trim() }, 'Stres je zapísaný.').then(() => this.note = '');
+    return this.save('stress', { level: this.stress(), source: this.note.trim() }, 'Stres je zapísaný.').then(ok => { if (ok) this.note = ''; });
   }
 
   private async save(type: EntryType, data: any, message: string): Promise<boolean> {

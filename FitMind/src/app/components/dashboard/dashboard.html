@@ -88,7 +88,7 @@
   <div class="dashboard-container">
     <!-- ĽAVÁ STRANA - Rýchle akcie + Stats -->
     <aside class="sidebar">
-      <app-quick-add class="widget" [userId]="userId" [weight]="body.weight" [diary]="recentFoodEntries" (saved)="refreshAllData()"></app-quick-add>
+      <app-quick-add class="widget" [userId]="userId" [weight]="body.weight" [diary]="recentFoodEntries" (saved)="onDiaryChange()"></app-quick-add>
     </aside>
 
     <!-- PRAVÁ STRANA - Grafy a vizualizácie -->
