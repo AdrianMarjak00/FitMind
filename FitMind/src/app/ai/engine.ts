@@ -739,7 +739,7 @@ function askCalories(name: string, count: number): string {
 /** Z pôvodnej správy vytiahne názov jedla bez slovies a čísel. */
 function dishName(original: string): string {
   const name = original
-    .replace(/\d+([.,]\d+)?\s*(kcal|kal\w*)/gi, ' ')
+    .replace(/(?:\b[1-9][.,\s]\d{3}|\d+(?:[.,]\d+)?)\s*(kcal|kal\w*)/gi, ' ')
     .replace(/^\s*(dnes|včera|vcera|predvčerom)?\s*(na\s+(raňajky|ranajky|obed|večeru|veceru|desiatu|olovrant)\s+)?(som\s+)?(si\s+)?(zjedol|zjedla|jedol|jedla|mal|mala|dal|dala|vypil|vypila|zapíš|zapis|pridaj)?(\s+som)?(\s+si)?(\s+mi)?/i, ' ')
     .replace(/\b(na\s+(raňajky|ranajky|obed|večeru|veceru|desiatu|olovrant))\b/gi, ' ')
     .replace(/[.,!?:;()]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);

@@ -28,6 +28,15 @@ describe('text helpers', () => {
     expect(norm('81,5 kg')).toBe('81.5 kg');
   });
 
+  it('reads thousands before kcal and mixed fractions', () => {
+    for (const t of ['1 200 kcal', '1,200 kcal', '1.200 kcal', '1200kcal', '1\u00a0200 kcal']) expect(norm(t), t).toBe('1200 kcal');
+    expect(norm('ryža 150 g 200 kcal')).toBe('ryza 150 g 200 kcal');
+    expect(norm('1,5 kg')).toBe('1.5 kg');
+    expect(norm('1 1/2 pohára')).toBe('1.5 pohara');
+    expect(norm('½ pohára')).toBe('1/2 pohara');
+    expect(norm('2½ pohára')).toBe('2.5 pohara');
+  });
+
   it('stems Slovak case endings to a common form', () => {
     expect(stem('ryzu')).toBe(stem('ryza'));
     expect(stem('halusiek')).toBe(stem('halusky'));
@@ -311,5 +320,23 @@ describe('real-world sentences from a sweep', () => {
 
   it('writes decimals with a comma', () => {
     expect(respond('aké mám BMI', context()).text).toMatch(/\d,\d/);
+  });
+});
+
+describe('čísla v bežnom zápise', () => {
+  it('kalórie s oddelenými tisícmi sa neskrátia', () => {
+    for (const t of ['zjedol som pizzu 1 200 kcal', 'zjedol som pizzu 1,200 kcal', 'zjedol som pizzu 1200 kcal']) {
+      const [e] = saves(t);
+      expect(e.data['calories'], t).toBe(1200);
+    }
+    const [own] = saves('zjedol som trdelníkový pohár 1 250 kcal');
+    expect(own.data['calories']).toBe(1250);
+    expect(own.data['name']).toBe('Trdelníkový pohár');
+  });
+  it('zlomky v množstve', () => {
+    const kcal = (t: string) => saves(t)[0].data['calories'];
+    const one = kcal('vypil som 1 pohár mlieka');
+    expect(kcal('vypil som 1 1/2 pohára mlieka') / one).toBeCloseTo(1.5, 1);
+    expect(kcal('vypil som ½ pohára mlieka') / one).toBeCloseTo(0.5, 1);
   });
 });

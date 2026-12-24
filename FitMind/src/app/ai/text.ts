@@ -4,14 +4,19 @@
  * (beží v prehliadači, v Capacitor appke aj v testoch).
  */
 
+const FRACTIONS: Record<string, string> = { '½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3' };
+
 /** Malé písmená, bez diakritiky, čísla oddelené od písmen ("200g" → "200 g"). */
 export function norm(input: string): string {
   return (input || '')
     .toLowerCase()
+    .replace(/[½¼¾⅓⅔]/g, c => ` ${FRACTIONS[c]} `)
     // písmená, ktoré NFD nerozloží (poľské ł, nemecké ß)
     .replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/ø/g, 'o')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    // tisíce pri kalóriách: "1 200 kcal", "1,200 kcal" aj "1.200 kcal" je 1200
+    .replace(/(^|[^\d.,])([1-9])[.,\s](\d{3})(?=\s*(?:kcal|kal|cal|kj))/g, '$1$2$3')
     .replace(/(\d),(\d)/g, '$1.$2')
     .replace(/(\d)\s*x\b/g, '$1 x ')
     .replace(/(\d)([a-z])/g, '$1 $2')
@@ -19,6 +24,8 @@ export function norm(input: string): string {
     .replace(/[^a-z0-9.%/\s]/g, ' ')
     .replace(/\.(?!\d)/g, ' ')
     .replace(/\s+/g, ' ')
+    // zmiešané číslo: "1 1/2 pohára" je 1.5
+    .replace(/(^| )(\d+) (\d)\/([2-9])(?![\d/])/g, (all, gap, whole, a, b) => +a < +b ? gap + round(+whole + a / b, 2) : all)
     .trim();
 }
 
