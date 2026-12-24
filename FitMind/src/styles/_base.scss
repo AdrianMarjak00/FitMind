@@ -1,9 +1,12 @@
 // Základ: telo stránky, písmo, odkazy, nadpisy, scrollbar, pomocné triedy.
 @use 'theme' as *;
 
+// body rastie s obsahom: miesto pre spodnú lištu (padding nižšie) tak ostane až za koncom stránky
+html { height: 100%; }
+body { min-height: 100%; }
+
 html,
 body {
-  height: 100%;
   margin: 0;
   font-family: $font;
   scroll-behavior: smooth;

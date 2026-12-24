@@ -10,6 +10,7 @@
           "/favicon.ico",
           "/app.html",
           "/manifest.webmanifest",
+          "/fonts/**",
           "/*.css",
           "/*.js",
           "!/lib-*.js",
@@ -35,6 +36,7 @@
       "resources": {
         "files": [
           "/assets/**",
+          "!/assets/site/**",
           "/icons/**",
           "/media/**",
           "/data/**",

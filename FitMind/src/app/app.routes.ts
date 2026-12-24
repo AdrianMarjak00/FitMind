@@ -12,6 +12,7 @@ export const routes: Routes = [
     { path: 'complete-profile', loadComponent: () => import('./components/complete-profile/complete-profile').then(m => m.CompleteProfileComponent) },
     { path: 'dashboard', loadComponent: () => import('./components/dashboard/dashboard').then(m => m.DashboardComponent), canActivate: [AuthGuard] },
     { path: 'piechart', loadComponent: () => import('./components/piechart/piechart').then(m => m.Piechart), canActivate: [AdminGuard] },
+    { path: 'sukromie', loadComponent: () => import('./components/privacy/privacy').then(m => m.PrivacyComponent) },
     { path: 'review', loadComponent: () => import('./reviews/reviews').then(m => m.Reviews) },
     { path: 'jedalnicek', loadComponent: () => import('./components/jedalnicek/jedalnicek').then(m => m.JedalnicekComponent), canActivate: [AuthGuard] },
     { path: 'training', loadComponent: () => import('./components/training/training').then(m => m.Training), canActivate: [AuthGuard] },

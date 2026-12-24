@@ -2,7 +2,6 @@ import { DecimalPipe } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, input, linkedSignal, viewChild } from '@angular/core';
 import { bmiLabel } from '../../ai/context';
 import { BodyFigure, Sex } from '../../figure/body';
-import { themeColors } from '../../theme';
 
 /** Karta Postava: ako sa tvar tela mení medzi dnešnou a cieľovou váhou. */
 @Component({
@@ -51,9 +50,7 @@ export class BodyCard implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    const { primary, surface } = themeColors();
-    const rgb = [1, 3, 5].map(i => parseInt(primary.slice(i, i + 2), 16)) as [number, number, number];
-    this.figure = new BodyFigure(this.canvas().nativeElement, this.bmi(), this.sex(), { line: rgb, fill: surface });
+    this.figure = new BodyFigure(this.canvas().nativeElement, this.bmi(), this.sex());
   }
 
   ngOnDestroy(): void {

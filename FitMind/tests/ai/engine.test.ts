@@ -294,4 +294,22 @@ describe('real-world sentences from a sweep', () => {
     expect(intent('čo mám jesť po tréningu')).toBe('topic:workout-fuel');
     expect(saves('prešiel som 8000 krokov')[0].type).toBe('exercise');
   });
+
+  it('answers everyday questions about what is left, in any word order', () => {
+    for (const q of ['koľko kalórií mi ešte ostáva?', 'koľko môžem ešte dnes zjesť?', 'koľko mi zostáva kalórií', 'koľko bielkovín mi chýba', 'koľko bielkovín som mal dnes'])
+      expect(intent(q), q).toBe('today');
+    for (const q of ['koľko kg mi ostáva', 'koľko mi chýba do cieľa']) expect(intent(q), q).toBe('weight');
+    expect(intent('koľko vody mám piť')).toBe('topic:water');
+    for (const q of ['daj mi tréning', 'chcem cvičiť doma']) expect(intent(q), q).toBe('plan');
+  });
+
+  it('logs both parts of a two-part meal and respects a calorie cap', () => {
+    expect(saves('jedol som polievku a svíčkovou')).toHaveLength(2);
+    expect(saves('mal som sviečkovú s knedľou')).toHaveLength(2);
+    expect(respond('poraď mi večeru do 500 kcal', context()).text).toContain('na 500 kcal');
+  });
+
+  it('writes decimals with a comma', () => {
+    expect(respond('aké mám BMI', context()).text).toMatch(/\d,\d/);
+  });
 });

@@ -85,6 +85,8 @@ html {
 }
 
 .mat-mdc-form-field.mat-focused .mat-icon { color: $primary; }
+// na zelenom tlačidle by zelená ikona nebola vidieť
+:is(.mat-mdc-raised-button, .mat-mdc-unelevated-button, .mat-mdc-outlined-button, .buy-btn.primary, .danger-btn) .mat-icon { color: inherit; }
 
 .mat-mdc-checkbox-checked .mdc-checkbox__background {
   background-color: $primary !important;
@@ -126,6 +128,10 @@ body.has-bottom-nav .mat-mdc-snack-bar-container {
   .mat-mdc-button-base { min-height: 44px; }
   .danger-btn { background-color: $danger !important; color: $bg !important; font-weight: 600; }
 }
+
+// tlačidlá bez farby: Material si inak vygeneruje vlastnú neónovú zelenú
+.mat-mdc-button-base { --mat-button-text-label-text-color: #{$ink}; --mat-button-outlined-label-text-color: #{$ink}; --mat-button-outlined-outline-color: #{$line-strong}; }
+.mat-mdc-outlined-button.mat-primary:not(:disabled) { color: $ink; border-color: $line-strong; }
 
 // Skener: na telefóne cez celú obrazovku, na počítači okno
 .scanner-dialog .mat-mdc-dialog-surface { padding: 0; overflow: hidden; }

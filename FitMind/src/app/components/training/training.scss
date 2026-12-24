@@ -39,13 +39,11 @@
   }
 
   .card-tag {
-    position: absolute;
-    top: 20px; right: 20px;
-    font-size: 0.65rem;
-    font-weight: 600;
-    padding: 4px 12px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 50px;
+    align-self: flex-start;
+    margin: 0 0 16px 16px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: $ink-soft;
     &.gold { background: rgba($gold, 0.2); color: $gold; }
   }
 
@@ -118,6 +116,8 @@
     border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: 100px;
     color: $ink-soft;
+    min-width: 52px;
+    min-height: 44px;
     padding: 6px 16px;
     font-weight: 600;
     cursor: pointer;
@@ -131,6 +131,14 @@
 .plan-grid {
   position: relative;
   z-index: 1;
+
+  // štyri tréningy: 4 vedľa seba alebo 2 × 2, nikdy 3 + 1 s dierou
+  &.is-four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    @media (max-width: 1279px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 720px) { grid-template-columns: minmax(0, 1fr); }
+    .training-card { padding: 20px 8px; }
+  }
 }
 
 .plan-card {
@@ -145,11 +153,11 @@
     mat-icon { margin-top: 2px; }
     em {
       font-style: normal;
-      color: $primary;
-      font-size: 0.85rem;
-      font-weight: 600;
+      color: $ink;
+      font-size: 0.875rem;
+      font-weight: 500;
       text-align: right;
-      max-width: 16ch;
+      max-width: 13ch;
     }
   }
 }
@@ -157,12 +165,9 @@
 .plan-tips {
   position: relative;
   z-index: 1;
-  max-width: 800px;
-  margin: 50px auto 0;
-  padding: 28px;
-  background: $surface;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 20px;
+  margin: 48px 0 0;
+  padding-top: 32px;
+  border-top: 1px solid $line;
   color: $ink-soft;
 
   h3 {
@@ -171,8 +176,8 @@
     gap: 8px;
     color: $ink;
     margin: 0 0 14px;
-    mat-icon { color: $gold; }
   }
 
+  .buy-btn { width: auto; min-height: 48px; padding: 0 24px !important; }
   ul { margin: 0 0 22px; padding-left: 20px; line-height: 1.7; }
 }

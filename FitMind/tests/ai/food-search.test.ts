@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fromOpenFoodFacts, productCode, validGtin } from '../../src/app/ai/barcode';
 import { loadCatalog } from '../../src/app/ai/food-catalog';
 import { entryName, portionOf, searchFoods } from '../../src/app/ai/food-search';
-import { bodyRings } from '../../src/app/figure/body';
+import { STEPS, nearest, place, widthAt } from '../../src/app/figure/body';
 
 beforeAll(() => { loadCatalog(JSON.parse(readFileSync('public/data/foods.json', 'utf8'))); });
 
@@ -67,16 +67,26 @@ describe('hľadanie počas písania', () => {
 });
 
 describe('postava', () => {
-  const waist = (bmi: number, sex: 'male' | 'female') => bodyRings(bmi, sex).filter(r => r.part === 0 && r.y > .55 && r.y < .66).reduce((m, r) => Math.max(m, r.rx * r.rz), 0);
-  it('pás rastie s BMI a tvar je vždy platný', () => {
-    for (const sex of ['male', 'female'] as const) {
-      let prev = 0;
-      for (let b = 14; b <= 44; b += 2) {
-        const w = waist(b, sex);
-        expect(w).toBeGreaterThan(prev === 0 ? 0 : prev - 1e-9);
-        expect(bodyRings(b, sex).every(r => r.rx > 0 && r.rz > 0 && Number.isFinite(r.x))).toBe(true);
+  it('pás aj boky rastú s BMI bez skokov', () => {
+    for (const sex of ['male', 'female'] as const) for (const at of [.36, .44]) {
+      let prev = widthAt(13, sex, at);
+      for (let b = 13.5; b <= 50; b += .5) {
+        const w = widthAt(b, sex, at);
+        expect(w, `${sex} ${b}`).toBeGreaterThanOrEqual(prev);
+        expect(w - prev, `${sex} ${b}`).toBeLessThan(8);
         prev = w;
       }
     }
+  });
+  it('každé BMI padne medzi dva susedné stupne', () => {
+    for (let b = 10; b < 60; b += .7) {
+      const { i, t } = place(b);
+      expect(i).toBeGreaterThanOrEqual(0);
+      expect(i).toBeLessThan(STEPS.length - 1);
+      expect(t).toBeGreaterThanOrEqual(0);
+      expect(t).toBeLessThanOrEqual(1);
+    }
+    expect(STEPS.map(nearest)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(place(24)).toMatchObject({ i: 1, t: 1 });
   });
 });

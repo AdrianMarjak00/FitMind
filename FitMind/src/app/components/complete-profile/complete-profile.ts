@@ -85,8 +85,8 @@ export class CompleteProfileComponent implements OnInit {
         this.errorMsg = 'Vyplň meno a priezvisko.';
         return;
       }
-      if ((this.profile.age ?? 0) < 1) {
-        this.errorMsg = 'Vek musí byť väčší ako 0.';
+      if ((this.profile.age ?? 0) < 16) {
+        this.errorMsg = 'Účet si môžeš založiť od 16 rokov.';
         return;
       }
     }

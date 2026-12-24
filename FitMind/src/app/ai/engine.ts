@@ -1043,7 +1043,8 @@ function mealSuggestion(ctx: CoachContext, text: string): string {
   const t = dayTotals(ctx);
   const left = target ? target - t.calories : 0;
   const share: Record<MealType, number> = { breakfast: 0.26, lunch: 0.36, dinner: 0.28, snack: 0.11 };
-  const budget = target ? Math.round(Math.max(150, Math.min(left, target * share[type] * 1.15))) : 500;
+  const cap = /\b(?:do|max|maximalne|okolo|pod) (\d{3,4})(?: ?(?:kcal|kalori\w*|kal))?\b/.exec(text);
+  const budget = cap ? +cap[1] : target ? Math.round(Math.max(150, Math.min(left, target * share[type] * 1.15))) : 500;
   const meals = suggestMeals(ctx, type, budget, 3, parseMenuOptions(text, ctx, excludedFoods(text)));
   const lines = [`🍽️ **Tipy na ${MEAL_SK_ACC[type]}**`];
   if (target) {
@@ -1118,13 +1119,19 @@ function logPending(ctx: CoachContext, perPiece: number): EngineResult {
 }
 
 export function respond(message: string, ctx: CoachContext): EngineResult {
+  const result = answer(message, ctx);
+  // po slovensky sa píše 24,3 – bodky v dátumoch (8.12.) ostávajú
+  return { ...result, text: result.text.replace(/(\d)\.(\d{1,2})(?![\d.])/g, '$1,$2') };
+}
+
+function answer(message: string, ctx: CoachContext): EngineResult {
   const full = norm(message);
   if (!full) return { text: FALLBACK, actions: [], intent: 'empty', fallback: true };
 
   // odpoveď na otázku "koľko to má kalórií?" – stačí samotné číslo
   if (ctx.pending) {
-    const answer = /^(?:asi |cca |okolo |priblizne |malo |mala |mal |ma |je to |bolo to |to je )*(\d{2,4})(?: ?(?:kcal|kalori\w*|kal))?$/.exec(full);
-    if (answer) return logPending(ctx, +answer[1]);
+    const kcal = /^(?:asi |cca |okolo |priblizne |malo |mala |mal |ma |je to |bolo to |to je )*(\d{2,4})(?: ?(?:kcal|kalori\w*|kal))?$/.exec(full);
+    if (kcal) return logPending(ctx, +kcal[1]);
   }
 
   const question = /\?/.test(message) ||
@@ -1171,7 +1178,7 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
   if (has(/\b(zmaz|vymaz|zrus|odstran|vrat)\w*\b.*\b(posledn\w*|zaznam\w*|spat|to)\b|^(zmaz|vymaz|zrus) to\b|^(spat|undo)$/)) {
     return ctx.canUndo
       ? { text: '↩️ Posledný záznam som vymazal.', actions: [{ kind: 'undo' }], intent: 'undo' }
-      : { text: 'V tomto rozhovore nemám záznam, ktorý by som vedel vrátiť. Staršie záznamy vymažeš v Tabuľkách.', actions: [], intent: 'undo' };
+      : { text: 'V tomto rozhovore nemám záznam, ktorý by som vedel vrátiť. Staršie záznamy vymažeš v Prehľade.', actions: [], intent: 'undo' };
   }
 
   const injury = findTopic(full);
@@ -1189,18 +1196,25 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
     return { text: CAPABILITIES, actions: [], intent: 'capabilities' };
   }
 
-  if (has(/(kolko|co) .*(dnes|zatial).*(zjedol|zjedla|prijal|prijala|najedol|mal|mala)|kolko (mi )?(dnes )?(este )?(zostava|ostava|zvysuje|mozem (este )?(zjest|jest))|dnesn\w* (prijem|kalori\w*|bilanc\w*|prehlad|sumar)|ako som na tom dnes|kolko mam dnes|(mam|je) dnes prijem|prijem (mam )?dnes|bilanc|moj dnesok|dnesny den/)) {
+  if (has(/(kolko|co) .*(dnes|zatial).*(zjedol|zjedla|prijal|prijala|najedol|mal|mala)|kolko (mi )?(dnes )?(este )?(zostava|ostava|zvysuje|mozem (este )?(zjest|jest))|dnesn\w* (prijem|kalori\w*|bilanc\w*|prehlad|sumar)|ako som na tom dnes|kolko mam dnes|(mam|je) dnes prijem|prijem (mam )?dnes|bilanc|moj dnesok|dnesny den/)
+    || (has(/\bkolko\b.*(ostava|zostava|zvysuje|zvysilo|ostalo|zostalo|mozem .*(zjest|jest|prijat))/) && !has(/\bkg\b|\bkil[oa]?\b|\bvah|schud|zhod/))
+    || has(/\bkolko\b.*(bielkovin|protein|sacharid|tukov).*(chyba|ostava|zostava|som (dnes )?(mal|zjed|prijal)|dnes)|\bkolko (mi )?chyba.*(bielkovin|protein|sacharid|tukov)/)) {
     return { text: todayStatus(ctx), actions: [], intent: 'today' };
   }
   if (has(/tyzden|tyzdn|report|zhrnutie|sumar|ako sa mi dari|ako som na tom|pokrok|progres|vyhodnot|statistik|prehlad/) && !has(/jedalnic|nakup|strav|menu|diet/)) {
     return { text: weeklyReportText(ctx), actions: [], intent: 'weekly' };
   }
-  if (has(/(moja|aka|aku|akej) .*vah|kolko vazim|vyvoj vahy|trend vahy|moju vahu/)) {
+  if (has(/(moja|aka|aku|akej) .*vah|kolko vazim|kolko .*(ostava|zostava|chyba|mam).*(ciel|schudn|zhod|\bkg\b|\bkil)|kolko (kg|kil\w*) .*(ostava|zostava|chyba)|vyvoj vahy|trend vahy|moju vahu/)) {
     return { text: weightStatus(ctx), actions: [], intent: 'weight' };
   }
   if (has(/\bbmi\b/)) return { text: bmiAnswer(ctx), actions: [], intent: 'bmi' };
   if (has(/kolko (kalorii|kcal|energie) (denne )?(potrebujem|mam (jest|prijat|zjest|mat)|by som mal\w*)|moj (kaloricky |denny )*(ciel|prijem)|bazal|\bbmr\b|\btdee\b|udrziavac|kaloricky prijem/)) {
     return { text: energyNeeds(ctx), actions: [], intent: 'energy' };
+  }
+
+  if (has(/\bkolko\b.*\b(vody|tekutin)\b/)) {
+    const water = findTopic('pitny rezim');
+    if (water) return { text: water.answer(ctx), actions: [], intent: `topic:${water.id}` };
   }
 
   const need = has(/potrebujem|mam (jest|prijat|zjest|mat)|denne|by som mal/);
@@ -1266,7 +1280,7 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
       };
     }
   }
-  if (has(/(trening\w*|cvicebn\w*|posilnovac\w*|fitness) plan|plan (cvicen|trening|na cvicen)|zostav.*(plan|trening)|ako (mam )?(zacat )?(cvicit|trenovat)|co (mam )?(dnes )?(cvicit|trenovat)|aky trening|rozpis (cvicen|trening)|navrhni.*trening|chcem zacat cvicit|porad\w* .*(trening|cvicen)|pomoz\w* .*(trening|cvicen)/)) {
+  if (has(/(trening\w*|cvicebn\w*|posilnovac\w*|fitness) plan|plan (cvicen|trening|na cvicen)|zostav.*(plan|trening)|ako (mam )?(zacat )?(cvicit|trenovat)|co (mam )?(dnes )?(cvicit|trenovat)|aky trening|rozpis (cvicen|trening)|navrhni.*trening|chcem zacat cvicit|porad\w* .*(trening|cvicen)|pomoz\w* .*(trening|cvicen)|\b(daj|sprav|urob|vymysli|priprav|napis|chcem|potrebujem)\b.*(trening|cvicenie|cviky)|(chcem|idem|zacnem|zacinam|da sa|ako) .*(cvicit|trenovat)|(cvicit|cvicenie|trening) (doma|bez cinok|bez naradia)|domaci trening/)) {
     const days = /(\d)\s*(?:x|krat|dni|dny|den|treningy|treningov)/.exec(full);
     return { text: workoutPlanText(buildWorkoutPlan(ctx, days ? +days[1] : undefined)), actions: [], intent: 'plan' };
   }
