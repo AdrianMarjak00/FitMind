@@ -27,7 +27,9 @@ const LABELS: Record<string, string> = {
   cardio: 'Kardio',
   strength: 'Sila',
   flexibility: 'Strečing',
-  sports: 'Šport'
+  sports: 'Šport',
+  low: 'nízka', medium: 'stredná', high: 'vysoká',
+  excellent: 'výborná', good: 'dobrá', fair: 'priemerná', average: 'priemerná', poor: 'slabá', bad: 'slabá'
 };
 
 /** Slovenský názov kategórie (raňajky, kardio…). */
@@ -128,6 +130,64 @@ export function pieChart(data: Record<string, number> | null | undefined, title:
       labelLine: { show: false },
       emphasis: { scale: true, scaleSize: 4, label: { show: false } },
       data: items
+    }]
+  };
+}
+
+/**
+ * Kalórie po dňoch ako na úvodnej stránke: tiché stĺpce, dnešok zelený, prerušovaná čiara cieľa.
+ * days – od najstaršieho dňa, posledný je dnešok.
+ */
+export function dayBarChart(days: Array<{ date: Date; value: number }>, target: number, unit = 'kcal'): any {
+  if (!days.some(d => d.value > 0)) return { empty: true };
+  const t = themeColors();
+  const b = base(t);
+  const last = days.length - 1;
+  const WEEKDAYS = ['Ne', 'Po', 'Ut', 'St', 'Št', 'Pi', 'So'];
+  const label = (d: Date, i: number) => i === last ? 'Dnes'
+    : days.length <= 7 ? WEEKDAYS[d.getDay()]
+    : d.toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' });
+
+  return {
+    ...b,
+    grid: { left: 0, right: 0, top: 28, bottom: 28 },
+    tooltip: {
+      ...b.tooltip,
+      trigger: 'axis',
+      axisPointer: { type: 'shadow', shadowStyle: { color: t.line } },
+      formatter: (ps: any[]) => {
+        const d = days[ps[0].dataIndex];
+        return `${d.date.toLocaleDateString('sk-SK', { weekday: 'long', day: 'numeric', month: 'long' })}<br/><b>${number(d.value)} ${unit}</b>`;
+      }
+    },
+    xAxis: {
+      type: 'category',
+      data: days.map((d, i) => label(d.date, i)),
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: t.muted, fontFamily: t.font, fontSize: 12, hideOverlap: true, margin: 12 }
+    },
+    yAxis: {
+      type: 'value',
+      show: false,
+      max: (v: any) => Math.max(v.max, target) * 1.05
+    },
+    series: [{
+      name: 'Kalórie',
+      type: 'bar',
+      barMaxWidth: 56,
+      barCategoryGap: days.length <= 7 ? '24%' : '30%',
+      data: days.map((d, i) => ({
+        value: Math.round(d.value),
+        itemStyle: { color: i === last ? t.primary : t.faint, borderRadius: [4, 4, 0, 0] }
+      })),
+      markLine: target ? {
+        silent: true,
+        symbol: 'none',
+        lineStyle: { color: t.textSoft, type: 'dashed', width: 1, opacity: 0.7 },
+        label: { formatter: `cieľ ${number(target)}`, position: 'insideStartTop', color: t.textSoft, fontFamily: t.font, fontSize: 12 },
+        data: [{ yAxis: target }]
+      } : undefined
     }]
   };
 }

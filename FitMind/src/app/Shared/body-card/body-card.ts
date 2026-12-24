@@ -1,0 +1,62 @@
+import { DecimalPipe } from '@angular/common';
+import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, input, linkedSignal, viewChild } from '@angular/core';
+import { bmiLabel } from '../../ai/context';
+import { BodyFigure, Sex } from '../../figure/body';
+import { themeColors } from '../../theme';
+
+/** Karta Postava: ako sa tvar tela mení medzi dnešnou a cieľovou váhou. */
+@Component({
+  selector: 'app-body-card',
+  standalone: true,
+  imports: [DecimalPipe],
+  template: `
+    <canvas #canvas aria-hidden="true"></canvas>
+    <div class="info">
+      <h3>Postava</h3>
+      <p class="now"><strong>{{ shown() | number:'1.0-1' }} kg</strong> <span>BMI {{ bmi() | number:'1.1-1' }}, {{ label() }}</span></p>
+
+      @if (hasGoal()) {
+      <label>
+        <span class="visually-hidden">Váha na postave, od dnešnej po cieľovú</span>
+        <input type="range" min="0" max="100" step="1" [value]="progress()" [style.--p]="progress() + '%'"
+          [attr.aria-valuetext]="(shown() | number:'1.0-1') + ' kg'" (input)="progress.set(+$any($event.target).value)">
+      </label>
+      <div class="ends"><span>Dnes {{ weight() | number:'1.0-1' }} kg</span><span>Cieľ {{ goal() | number:'1.0-1' }} kg</span></div>
+      <p class="note">Potiahni a uvidíš cestu k cieľu. Je to ilustrácia: BMI nerozlíši svaly od tuku a každé telo je iné.</p>
+      } @else {
+      <p class="note">Je to ilustrácia podľa výšky a váhy: BMI nerozlíši svaly od tuku a každé telo je iné.</p>
+      }
+    </div>
+  `,
+  styleUrl: './body-card.scss'
+})
+export class BodyCard implements AfterViewInit, OnDestroy {
+  readonly weight = input.required<number>();
+  readonly goal = input(0);
+  readonly height = input.required<number>();
+  readonly sex = input<Sex>('other');
+
+  private canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private figure: BodyFigure | null = null;
+
+  /** 0 = dnešná váha, 100 = cieľ. Po novom zápise váhy sa vráti na dnešok. */
+  progress = linkedSignal({ source: this.weight, computation: () => 0 });
+  hasGoal = computed(() => this.goal() > 0 && Math.abs(this.goal() - this.weight()) >= 0.5);
+  shown = computed(() => this.weight() + (this.hasGoal() ? (this.goal() - this.weight()) * this.progress() / 100 : 0));
+  bmi = computed(() => this.shown() / (this.height() / 100) ** 2);
+  label = computed(() => bmiLabel(this.bmi()));
+
+  constructor() {
+    effect(() => this.figure?.set(this.bmi(), this.sex()));
+  }
+
+  ngAfterViewInit(): void {
+    const { primary, surface } = themeColors();
+    const rgb = [1, 3, 5].map(i => parseInt(primary.slice(i, i + 2), 16)) as [number, number, number];
+    this.figure = new BodyFigure(this.canvas().nativeElement, this.bmi(), this.sex(), { line: rgb, fill: surface });
+  }
+
+  ngOnDestroy(): void {
+    this.figure?.destroy();
+  }
+}

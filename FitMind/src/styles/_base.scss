@@ -57,6 +57,20 @@ optgroup {
   }
 }
 
+// Telefón na šírku: logo hore zaberá miesto, naviguje sa dole
+@media (max-width: $bp-tablet) and (max-height: 500px) {
+  body.has-bottom-nav {
+    --fm-header-h: 0px;
+    --fm-bottom-nav-h: 52px;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    app-header { display: none; }
+  }
+}
+
+// Pásik ukážky (demo-bar) uberá výšku obrazovkám na celé okno, napr. chatu
+body.is-demo { --fm-demo-h: 56px; }
+
 // Rešpektovanie používateľov, ktorí nechcú animácie
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -90,4 +104,14 @@ optgroup {
   padding: 2rem 1rem;
 
   @media (max-width: 600px) { padding: 1rem; }
+}
+
+// Text len pre čítačky obrazovky
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -2,7 +2,8 @@
 /**
  * Stiahne potraviny predávané na Slovensku, v Česku a v susedných krajinách
  * (Poľsko, Maďarsko, Rakúsko) z Open Food Facts,
- * vyčistí ich a uloží do public/data/foods.json pre AI trénera.
+ * vyčistí ich a uloží do public/data/foods.json pre AI trénera a hľadanie
+ * a do public/data/codes.json pre skenovanie čiarových kódov.
  *
  *   node scripts/build-food-catalog.mjs
  *
@@ -14,6 +15,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'data', 'foods.json');
+const CODES_OUT = join(dirname(OUT), 'codes.json');
 // Vyhľadávacia služba Open Food Facts (search-a-licious) – zvláda stránkovanie do 10 000 výsledkov.
 const API = 'https://search.openfoodfacts.org/search';
 // Slovensko a Česko celé, susedné krajiny len najčastejšie skenované produkty
@@ -123,6 +125,7 @@ function clean(p) {
   const brand = (brandRaw || '').replace(/^[a-z]{2}:/, '').trim();
 
   return {
+    code: ean(p.code),
     name,
     brand: brand && LATIN.test(brand) && brand.length <= 40 && !name.toLowerCase().includes(brand.toLowerCase()) ? brand : '',
     kcal: Math.round(kcal),
@@ -135,10 +138,23 @@ function clean(p) {
   };
 }
 
+/** Platný EAN-13/EAN-8 v jednotnom tvare, inak prázdny text (rovnaké pravidlá ako src/app/ai/barcode.ts). */
+function ean(raw) {
+  const code = String(raw || '');
+  if (!/^(\d{8}|\d{12}|\d{13}|\d{14})$/.test(code)) return '';
+  const digits = [...code].map(Number);
+  const check = digits.pop();
+  const sum = digits.reverse().reduce((s, d, i) => s + d * (i % 2 === 0 ? 3 : 1), 0);
+  if ((10 - (sum % 10)) % 10 !== check) return '';
+  if (code.length === 14 && code[0] === '0') return code.slice(1);
+  return code.length === 12 ? '0' + code : code;
+}
+
 const key = item => `${item.name}|${item.brand}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 async function main() {
   const byKey = new Map();
+  const byCode = new Map();
   let seen = 0;
   for (const [country, maxPages] of COUNTRIES) {
     for (let page = 1; page <= maxPages; page++) {
@@ -149,6 +165,7 @@ async function main() {
         seen++;
         const item = clean(product);
         if (!item) continue;
+        if (item.code && !byCode.has(item.code)) byCode.set(item.code, item);
         const k = key(item);
         const prev = byKey.get(k);
         if (!prev || item.scans > prev.scans) byKey.set(k, item);
@@ -174,7 +191,13 @@ async function main() {
   };
   await mkdir(dirname(OUT), { recursive: true });
   await writeFile(OUT, JSON.stringify(out));
-  console.log(`Hotovo: ${rows.length} potravín z ${seen} stiahnutých → ${OUT}`);
+  const codes = [...byCode.values()].sort((a, b) => a.code.localeCompare(b.code))
+    .map(i => [i.code, i.brand ? `${i.name}, ${i.brand}` : i.name, i.kcal, i.protein, i.carbs, i.fats, i.serving, i.drink ? 1 : 0]);
+  await writeFile(CODES_OUT, JSON.stringify({
+    source: out.source, license: out.license, generated: out.generated,
+    fields: ['code', 'name', 'kcal', 'protein', 'carbs', 'fats', 'serving', 'drink'], count: codes.length, items: codes
+  }));
+  console.log(`Hotovo: ${codes.length} čiarových kódov, ${rows.length} potravín z ${seen} stiahnutých → ${OUT}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

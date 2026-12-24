@@ -8,7 +8,8 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { User } from '@angular/fire/auth';
-import { Subscription } from 'rxjs';
+import { Subscription, filter, switchMap } from 'rxjs';
+import { NotifyService } from '../../services/notify.service';
 
 @Component({
   selector: 'app-ai-chat',
@@ -71,7 +72,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     public aiService: AiService,
     private authService: AuthService,
     public llm: LlmService,
-    private paymentService: PaymentService
+    private paymentService: PaymentService,
+    private notify: NotifyService
   ) { }
 
   private scrollToBottom(): void {
@@ -83,28 +85,22 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     } catch (err) { }
   }
 
+  /** Engine píše jednoduchý markdown: **tučné**, • odrážky a emoji. Emoji v rozhovore nezobrazujeme, ikony kreslí appka. */
   formatMessage(content: string): string {
     if (!content) return '';
+    return this.plain(content, false)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/^[•*]\s*/gm, '<span class="bullet">•</span> ')
+      // číslo sa neodtrhne od jednotky na koniec riadka
+      .replace(/(\d) (kcal|kg|cm|min|ml|ks|g|l|h)\b/g, '$1\u00a0$2')
+      .replace(/\n/g, '<br>');
+  }
 
-    let formatted = content
-      // Preserve line breaks
-      .replace(/\n/g, '<br>')
-      // Bold text **text**
-      .replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>')
-      // Highlight calories with color
-      .replace(/(\d+)\s*kcal/gi, '<span class="highlight-calories">$1 kcal</span>')
-      // Highlight numbers with units (g, kg, cm, min, etc.)
-      .replace(/(\d+)\s*(g|kg|cm|min|hodín|rokov)\b/gi, '<span class="highlight-number">$1 $2</span>')
-      // Highlight percentages and standalone numbers
-      .replace(/(\d+)%/g, '<span class="highlight-number">$1%</span>')
-      .replace(/(\d+)\/(\d+)/g, '<span class="highlight-number">$1/$2</span>')
-      // Make bullet points prettier
-      .replace(/•/g, '<span class="bullet">•</span>')
-      .replace(/\*\s/g, '<span class="bullet">•</span> ')
-      // Emoji spacing
-      .replace(/([\u{1F300}-\u{1F9FF}])/gu, '<span class="emoji">$1</span>');
-
-    return formatted;
+  /** Text bez emoji, prípadne aj bez hviezdičiek (náhľad v zozname konverzácií). */
+  plain(content: string, stripMarks = true): string {
+    const text = (content || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+ ?/gu, '');
+    return stripMarks ? text.replace(/\*\*?/g, '') : text;
   }
 
   ngAfterViewChecked(): void {
@@ -249,12 +245,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   clearChat(): void {
     if (!this.activeConversationId) return;
-    if (confirm('Vymazať túto konverzáciu?')) {
-      this.aiService.deleteConversation(this.userId, this.activeConversationId).subscribe({
-        next: () => { this.savedEntries = []; },
-        error: () => { /* Tiché zlyhanie */ }
-      });
-    }
+    this.deleteAfterConfirm(this.activeConversationId);
   }
 
   // === CONVERSATION MANAGEMENT ===
@@ -276,11 +267,17 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   onDeleteConversation(event: Event, conversationId: string): void {
     event.stopPropagation();
     if (!this.userId) return;
-    if (confirm('Vymazať túto konverzáciu?')) {
-      this.aiService.deleteConversation(this.userId, conversationId).subscribe({
-        error: () => { /* Tiché zlyhanie */ }
-      });
-    }
+    this.deleteAfterConfirm(conversationId);
+  }
+
+  private deleteAfterConfirm(conversationId: string): void {
+    this.notify.confirm({ title: 'Vymazať túto konverzáciu?', text: 'Zapísané jedlá a tréningy ostanú v denníku.', action: 'Vymazať' }).pipe(
+      filter(yes => yes),
+      switchMap(() => this.aiService.deleteConversation(this.userId, conversationId))
+    ).subscribe({
+      next: () => { this.savedEntries = []; },
+      error: () => this.notify.error('Konverzáciu sa nepodarilo vymazať. Skús to znova.')
+    });
   }
 
   toggleInsights(): void {

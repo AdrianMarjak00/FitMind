@@ -11,7 +11,11 @@ import {
   OAuthProvider,
   signInWithPopup,
   sendEmailVerification,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  EmailAuthProvider,
+  deleteUser,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup
 } from '@angular/fire/auth';
 import { Firestore, doc, getDoc, collection, query, where, getDocs } from '@angular/fire/firestore';
 import { from, map, Observable, switchMap, of, EMPTY, defer } from 'rxjs';
@@ -126,5 +130,27 @@ export class AuthService {
         map(docSnap => docSnap.exists())
       );
     });
+  }
+
+  /** Má účet heslo (e-mail), alebo sa prihlasuje cez Google či Apple? */
+  needsPassword(): boolean {
+    return !!this.auth.currentUser?.providerData.some(p => p.providerId === 'password');
+  }
+
+  /**
+   * Zmaže účet. Poradie je dôležité: najprv overenie totožnosti (Firebase ho pri mazaní vyžaduje),
+   * potom údaje, kým na ne má používateľ právo, a až nakoniec samotný účet.
+   */
+  async deleteAccount(password: string, deleteData: (uid: string) => Promise<void>): Promise<void> {
+    const user = this.auth.currentUser;
+    if (!user) throw new Error('not-signed-in');
+    if (this.needsPassword()) {
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email || '', password));
+    } else {
+      const apple = user.providerData.some(p => p.providerId === 'apple.com');
+      await reauthenticateWithPopup(user, apple ? this.appleProvider : this.googleProvider);
+    }
+    await deleteData(user.uid);
+    await deleteUser(user);
   }
 }

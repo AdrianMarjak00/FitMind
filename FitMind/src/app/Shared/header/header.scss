@@ -10,7 +10,7 @@
   border-bottom: 1px solid $line;
   position: sticky;
   top: 0;
-  z-index: 1000;
+  z-index: 900;
 }
 
 .header-container {
@@ -170,7 +170,7 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 2000;
+  z-index: 900;
   display: flex;
   justify-content: flex-end;
   animation: fadeIn 0.2s ease;

@@ -14,8 +14,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 600px;
-  margin: 0 auto;
+  max-width: 760px;
 }
 
 .settings-card {
@@ -27,7 +26,7 @@
   h3 {
     font-size: 1.1rem;
     font-weight: 600;
-    color: $primary;
+    color: $ink;
     margin-bottom: 20px;
     display: flex;
     align-items: center;
@@ -234,7 +233,7 @@
 .save-btn {
   background-color: $primary !important;
   color: $bg !important;
-  height: 55px;
+  height: 52px;
   border-radius: 12px;
   font-weight: 600;
   font-size: 1rem;
@@ -268,31 +267,23 @@
   }
 }
 
-.main-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  background: linear-gradient(90deg, rgba($primary, 0.2), rgba($primary, 0.05));
-  padding: 10px 20px;
-  border-radius: 100px;
-  border: 1px solid rgba($primary, 0.3);
+.account-data {
+  padding-top: 32px;
+  border-top: 1px solid $line;
 
-  mat-icon { color: $primary; font-size: 20px; width: 20px; height: 20px; }
-  span { color: $primary; font-size: 0.85rem; font-weight: 600; letter-spacing: normal; }
+  h3 { margin: 0 0 8px; font-size: 1.1rem; font-weight: 600; }
+  p { margin: 0 0 16px; color: $ink-soft; max-width: 60ch; }
 }
 
-// Snackbar styles
-::ng-deep .snackbar-success {
-  --mdc-snackbar-container-color: #{$primary};
-  --mdc-snackbar-supporting-text-color: $bg;
-}
-
-::ng-deep .snackbar-error {
-  --mdc-snackbar-container-color: $danger;
-  --mdc-snackbar-supporting-text-color: $ink;
+.account-data__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  button { min-height: 44px; }
+  .delete-account { color: $danger; }
 }
 
 @media (max-width: 600px) {
   .settings-form .row { grid-template-columns: 1fr; }
-  .profile-image-section { justify-content: center; }
+  .settings-card { padding: 4px; h3 { margin-bottom: 16px; } }
 }

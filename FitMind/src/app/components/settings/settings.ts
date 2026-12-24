@@ -13,9 +13,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDividerModule } from '@angular/material/divider';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 
+import { MatDialog } from '@angular/material/dialog';
+import { InstallCard } from '../../Shared/install-card/install-card';
+import { FitDataService } from '../../services/fit-data.service';
+import { isNativeApp } from '../../services/native';
+import { NotifyService } from '../../services/notify.service';
+import { DeleteAccount } from './delete-account/delete-account';
 import { AuthService } from '../../services/auth.service';
 import { UserFitnessService } from '../../services/user-fitness.service';
 import { PaymentService, SubscriptionStatus } from '../../services/payment.service';
@@ -37,8 +42,8 @@ import { environment } from '../../../environments/environment';
     MatIconModule,
     MatProgressSpinnerModule,
     MatDividerModule,
-    MatSnackBarModule,
-    MatTabsModule
+    MatTabsModule,
+    InstallCard
   ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss'
@@ -48,6 +53,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
   isLoading = true;
   isSaving = false;
   isUploadingImage = false;
+  isExporting = false;
 
   // User data
   userId: string | null = null;
@@ -78,7 +84,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private userFitnessService: UserFitnessService,
     private paymentService: PaymentService,
-    private snackBar: MatSnackBar,
+    private notify: NotifyService,
+    private dialog: MatDialog,
+    private data: FitDataService,
     private router: Router,
     private http: HttpClient
   ) {}
@@ -125,7 +133,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
       error: (err) => {
         console.error('Error loading profile:', err);
         this.isLoading = false;
-        this.showMessage('Chyba pri načítaní profilu', true);
+        this.showMessage('Profil sa nepodarilo načítať. Skontroluj pripojenie.', true);
       }
     });
   }
@@ -151,12 +159,12 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.userFitnessService.updateProfile(this.userId, this.profile).subscribe({
       next: () => {
         this.isSaving = false;
-        this.showMessage('Profil bol úspešne uložený!');
+        this.showMessage('Profil je uložený.');
       },
       error: (err) => {
         console.error('Error saving profile:', err);
         this.isSaving = false;
-        this.showMessage('Chyba pri ukladaní profilu', true);
+        this.showMessage('Profil sa nepodarilo uložiť. Skús to znova.', true);
       }
     });
   }
@@ -169,13 +177,13 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
     // Validácia veľkosti (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      this.showMessage('Obrázok je príliš veľký (max 5MB)', true);
+      this.showMessage('Fotka je väčšia ako 5 MB. Vyber menšiu.', true);
       return;
     }
 
     // Validácia typu
     if (!file.type.startsWith('image/')) {
-      this.showMessage('Vyberte platný obrázok', true);
+      this.showMessage('Vyber súbor s obrázkom.', true);
       return;
     }
 
@@ -225,11 +233,11 @@ export class SettingsComponent implements OnInit, OnDestroy {
           } as any).subscribe({
             next: () => {
               this.isUploadingImage = false;
-              this.showMessage('Profilový obrázok bol aktualizovaný!');
+              this.showMessage('Fotka je uložená.');
             },
             error: () => {
               this.isUploadingImage = false;
-              this.showMessage('Chyba pri nahrávaní obrázka', true);
+              this.showMessage('Fotku sa nepodarilo nahrať. Skús to znova.', true);
             }
           });
         }
@@ -247,10 +255,10 @@ export class SettingsComponent implements OnInit, OnDestroy {
       profileImageUrl: null
     } as any).subscribe({
       next: () => {
-        this.showMessage('Profilový obrázok bol odstránený');
+        this.showMessage('Fotka je odstránená.');
       },
       error: () => {
-        this.showMessage('Chyba pri odstraňovaní obrázka', true);
+        this.showMessage('Fotku sa nepodarilo odstrániť. Skús to znova.', true);
       }
     });
   }
@@ -287,6 +295,37 @@ export class SettingsComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Stiahne profil, denník aj rozhovory ako súbor JSON. */
+  async exportData(): Promise<void> {
+    if (!this.userId || this.isExporting) return;
+    this.isExporting = true;
+    try {
+      const json = JSON.stringify(await this.data.exportAll(this.userId), null, 2);
+      const name = `fitmind-${new Date().toISOString().slice(0, 10)}.json`;
+      const file = new File([json], name, { type: 'application/json' });
+      // natívna appka súbory nesťahuje, ponúkne ich cez Zdieľať
+      if (isNativeApp && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] });
+      } else {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(file);
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') this.notify.error('Údaje sa nepodarilo stiahnuť. Skús to znova.');
+    } finally {
+      this.isExporting = false;
+    }
+  }
+
+  openDeleteAccount(): void {
+    this.dialog.open(DeleteAccount, { width: '460px', maxWidth: 'calc(100vw - 32px)' }).afterClosed().subscribe(done => {
+      if (done) location.assign('/');
+    });
+  }
+
   // Helpers
   getPlanName(): string {
     if (!this.subscription || this.subscription.status !== 'active') {
@@ -308,13 +347,13 @@ export class SettingsComponent implements OnInit, OnDestroy {
   calculateBMI(): string {
     if (this.profile.height && this.profile.currentWeight) {
       const h = this.profile.height / 100;
-      return (this.profile.currentWeight / (h * h)).toFixed(1);
+      return (this.profile.currentWeight / (h * h)).toFixed(1).replace('.', ',');
     }
     return '--';
   }
 
   getBMICategory(): string {
-    const bmi = parseFloat(this.calculateBMI());
+    const bmi = parseFloat(this.calculateBMI().replace(',', '.'));
     if (isNaN(bmi)) return '';
     if (bmi < 18.5) return 'Podváha';
     if (bmi < 25) return 'Normálna váha';
@@ -323,9 +362,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   private showMessage(message: string, isError = false): void {
-    this.snackBar.open(message, 'OK', {
-      duration: 3000,
-      panelClass: isError ? ['snackbar-error'] : ['snackbar-success']
-    });
+    if (isError) this.notify.error(message);
+    else this.notify.ok(message);
   }
 }

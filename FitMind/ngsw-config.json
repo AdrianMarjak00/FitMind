@@ -11,7 +11,20 @@
           "/app.html",
           "/manifest.webmanifest",
           "/*.css",
-          "/*.js"
+          "/*.js",
+          "!/lib-*.js",
+          "!/echarts-*.js"
+        ]
+      }
+    },
+    {
+      "name": "heavy",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": [
+          "/lib-*.js",
+          "/echarts-*.js"
         ]
       }
     },
@@ -24,7 +37,8 @@
           "/assets/**",
           "/icons/**",
           "/media/**",
-          "/data/**"
+          "/data/**",
+          "/vendor/**"
         ]
       }
     }

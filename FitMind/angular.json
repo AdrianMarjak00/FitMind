@@ -35,6 +35,11 @@
                 "ignore": [
                   ".taste-skill/**"
                 ]
+              },
+              {
+                "glob": "zxing_reader.wasm",
+                "input": "node_modules/zxing-wasm/dist/reader",
+                "output": "vendor"
               }
             ],
             "styles": [
@@ -65,6 +70,7 @@
                 }
               ],
               "outputHashing": "all",
+              "namedChunks": true,
               "serviceWorker": "ngsw-config.json"
             },
             "development": {
@@ -84,6 +90,11 @@
                 {
                   "glob": "**/*",
                   "input": "public"
+                },
+                {
+                  "glob": "zxing_reader.wasm",
+                  "input": "node_modules/zxing-wasm/dist/reader",
+                  "output": "vendor"
                 }
               ]
             }

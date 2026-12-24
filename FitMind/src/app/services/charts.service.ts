@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable, from } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { EntryType, num, sortByTime } from '../ai/context';
+import { dayKey, toDate } from '../ai/text';
 import { FitDataService } from './fit-data.service';
 
 export interface ChartData {
@@ -75,10 +76,14 @@ export class ChartsService {
     const entries = await this.data.getEntries(userId, 'food', days, 500);
     const byMeal: Record<string, number> = {};
     const byCategory: Record<string, number> = { food: 0, drink: 0 };
-    let total = 0;
+    const byDay: Record<string, number> = {};
+    let total = 0, protein = 0;
     for (const e of entries) {
       const kcal = num(e.calories);
       total += kcal;
+      protein += num(e.protein);
+      const when = toDate(e.timestamp);
+      if (when) byDay[dayKey(when)] = (byDay[dayKey(when)] || 0) + kcal;
       const meal = e.mealType || 'other';
       byMeal[meal] = (byMeal[meal] || 0) + kcal;
       const category = e.category || 'food';
@@ -89,6 +94,8 @@ export class ChartsService {
     return {
       total: r1(total),
       average: days > 0 ? r1(total / days) : 0,
+      protein: Math.round(protein),
+      by_day: round(byDay),
       by_meal: round(byMeal),
       by_category: round(byCategory),
       count: entries.length

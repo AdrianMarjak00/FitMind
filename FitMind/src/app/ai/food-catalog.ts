@@ -24,6 +24,8 @@ interface Entry {
   /** Slová bez odrezaných koncoviek – "milka" sa tak nepomýli s "milk". */
   words: Set<string>;
   brandStems: Set<string>;
+  /** " slovo slovo" – na hľadanie počas písania podľa začiatkov slov. */
+  hay: string;
   popularity: number;
 }
 
@@ -81,6 +83,7 @@ export function loadCatalog(file: CatalogFile): number {
       item, stems,
       words: new Set(wordsOf(`${name} ${brand}`)),
       brandStems: new Set(brand ? stemsOf(brand) : []),
+      hay: ' ' + tokens(norm(`${name} ${brand}`.replace(/['’`]/g, ''))).join(' '),
       popularity: Math.log10((scans || 0) + 1)
     });
     for (const s of stems) {
@@ -93,6 +96,24 @@ export function loadCatalog(file: CatalogFile): number {
 
 export function catalogSize(): number {
   return entries.length;
+}
+
+/**
+ * Hľadanie počas písania: každé napísané slovo musí byť začiatkom niektorého
+ * slova v názve alebo značke. Vracia viac výsledkov, najznámejšie prvé.
+ */
+export function listCatalog(words: string[], limit = 20): FoodItem[] {
+  const parts = words.map(w => ' ' + norm(w.replace(/['’`]/g, ''))).filter(w => w.length > 1);
+  if (!parts.length) return [];
+  const found: Array<{ id: number; score: number }> = [];
+  for (let id = 0; id < entries.length; id++) {
+    const e = entries[id];
+    if (!parts.every(p => e.hay.includes(p))) continue;
+    const whole = parts.filter(p => (e.hay + ' ').includes(p + ' ')).length;
+    const starts = e.hay.startsWith(parts[0]) ? 1 : 0;
+    found.push({ id, score: whole * 2 + starts * 1.5 + e.popularity - e.hay.length / 60 });
+  }
+  return found.sort((a, b) => b.score - a.score).slice(0, limit).map(f => entries[f.id].item);
 }
 
 export function catalogDate(): string {

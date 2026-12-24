@@ -4,8 +4,8 @@ import { map, tap } from 'rxjs/operators';
 import { CoachContext, CustomFood, EMPTY_ENTRIES, EntryType } from '../ai/context';
 import { goalProgress, recommendations, weeklyReport } from '../ai/coach';
 import { EngineResult, respond } from '../ai/engine';
-import { CatalogFile, catalogSize, loadCatalog } from '../ai/food-catalog';
 import { toDate } from '../ai/text';
+import { FoodLookupService } from './food-lookup.service';
 import { FitDataService } from './fit-data.service';
 import { LlmService } from './llm.service';
 
@@ -93,7 +93,7 @@ export class AiService {
   /** Neznáme jedlo, na ktorého kalórie sa tréner naposledy pýtal. */
   private pending: { name: string; count: number } | undefined;
 
-  constructor(private data: FitDataService, private llm: LlmService) { }
+  constructor(private data: FitDataService, private llm: LlmService, private lookup: FoodLookupService) { }
 
   // === CHAT ===
 
@@ -101,25 +101,8 @@ export class AiService {
     return from(this.handleMessage(userId, message, conversationId));
   }
 
-  /** Katalóg produktov (public/data/foods.json) sa sťahuje raz, pri prvej správe. */
-  private catalogLoading: Promise<void> | null = null;
-
-  private ensureCatalog(): Promise<void> {
-    if (catalogSize() > 0) return Promise.resolve();
-    if (!this.catalogLoading) {
-      this.catalogLoading = fetch('data/foods.json')
-        .then(res => res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status)))
-        .then((file: CatalogFile) => { loadCatalog(file); })
-        .catch(err => {
-          console.warn('[AI] katalóg potravín sa nepodarilo načítať', err);
-          this.catalogLoading = null;   // skúsi sa znova pri ďalšej správe
-        });
-    }
-    return this.catalogLoading || Promise.resolve();
-  }
-
   private async loadContext(userId: string, withCatalog = true): Promise<CoachContext> {
-    if (withCatalog) await this.ensureCatalog();
+    if (withCatalog) await this.lookup.ensureCatalog();
     const [profile, entries] = await Promise.all([
       this.data.getProfile(userId).catch(() => null),
       this.data.getCoachEntries(userId).catch(() => ({ ...EMPTY_ENTRIES }))

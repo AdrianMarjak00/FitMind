@@ -89,7 +89,7 @@
 // --- CARDS (Denné ciele) ---
 .daily-goals {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 
   // karta ako na úvodnej stránke („Dnes 1 214 z 2 330 kcal“): malý popis, veľké číslo, tenký pruh
@@ -108,6 +108,7 @@
       gap: 12px;
       margin-bottom: 20px;
       .icon {
+        flex: none;
         display: grid;
         place-items: center;
         width: 32px;
@@ -123,56 +124,45 @@
     }
 
     .numbers {
-      margin-bottom: 10px;
-      .current { font-size: $t-stat; font-weight: $display-weight; letter-spacing: $display-tracking; font-variant-numeric: tabular-nums; }
-      .separator { color: $muted; margin: 0 6px; font-size: 1.25rem; }
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 8px;
+      margin: 0 0 16px;
+      .current { font-size: $t-stat; line-height: 1.1; font-weight: $display-weight; letter-spacing: $display-tracking; font-variant-numeric: tabular-nums; }
       .target { color: $muted; font-size: 1rem; }
-    }
-
-    .remaining {
-      font-size: 0.9rem;
-      margin-bottom: 15px;
-      color: $muted;
-      strong { color: $ink; }
-      .success { color: $primary; display: inline-flex; align-items: center; gap: 4px; mat-icon { font-size: 18px; width: 18px; height: 18px; } }
     }
 
     .progress-bar {
       height: 6px;
+      margin-bottom: 16px;
       background: $line;
       border-radius: $radius-pill;
       overflow: hidden;
-      margin-bottom: 8px;
 
       .progress-fill {
         height: 100%;
         background: $primary;
         border-radius: inherit;
-        transition: width 600ms $ease-out;
+        transform-origin: left;
+        transition: transform 600ms $ease-out;
       }
     }
 
-    .percentage {
-      font-size: $t-label;
-      font-weight: 500;
-      color: $primary;
+    .facts {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      font-size: 0.9375rem;
+      div { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+      dt { color: $muted; }
+      dd { margin: 0; color: $ink; font-weight: 500; font-variant-numeric: tabular-nums; }
+      .facts__note { color: $muted; font-weight: 400; }
     }
   }
 }
 
-// --- VÁHA & BMI ŠPECIFIKÁ ---
-.bmi {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: rgba($primary, 0.1);
-  padding: 12px 20px;
-  border-radius: 12px;
-  margin-top: 10px;
-  
-  span { color: $primary; font-weight: 600; }
-  strong { font-size: 1.2rem; color: $primary; }
-}
+.install-slot { margin-top: 16px; }
 
 // --- HLAVNÝ KONTAJNER ---
 .dashboard-container {
@@ -180,15 +170,14 @@
   margin: 0 auto;
   padding: 24px 0;
   display: grid;
-  grid-template-columns: 380px 1fr;
   gap: 32px;
+  // na tablete na šírku a na počítači je formulár vľavo a ostáva na očiach pri rolovaní grafov
+  grid-template-columns: 360px minmax(0, 1fr);
 
   @media (max-width: 1023px) { width: min(100% - 2 * #{$gut-tablet}, #{$container}); }
   @media (max-width: 639px) { width: calc(100% - 2 * #{$gut-phone}); }
 
-  @media (max-width: 1100px) {
-    grid-template-columns: 1fr;
-  }
+  @media (max-width: 1023px) { grid-template-columns: minmax(0, 1fr); }
 }
 
 // --- SIDEBAR & WIDGETY ---
@@ -196,6 +185,12 @@
   display: flex;
   flex-direction: column;
   gap: 25px;
+
+  @media (min-width: 1024px) and (min-height: 700px) {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--fm-header-h) + 16px);
+  }
 
   .widget {
     background: $surface;
@@ -207,38 +202,6 @@
   }
 }
 
-// --- TABS (Rýchle pridanie) ---
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 25px;
-
-  button {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid $line;
-    color: $muted;
-    padding: 10px 14px;
-    border-radius: 12px;
-    cursor: pointer;
-    font-size: 0.85rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.2s ease;
-
-    mat-icon { font-size: 16px; width: 16px; height: 16px; color: inherit; }
-
-    &:hover { background: rgba(255, 255, 255, 0.08); }
-    &.active {
-      background: $primary;
-      color: $bg;
-      border-color: $primary;
-      font-weight: 600;
-    }
-  }
-}
-
 // --- FORMULÁRE ---
 .entry-form {
   display: flex;
@@ -246,6 +209,13 @@
   gap: 15px;
 
   mat-form-field { width: 100%; }
+  ::ng-deep .mat-mdc-form-field-subscript-wrapper { display: none; }
+
+  .form-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
 
   .nutrition-grid {
     display: grid;
@@ -266,7 +236,7 @@
     transition: all 0.3s ease;
 
     &:hover {
-      background-color: lighten($primary, 5%);
+      background-color: $primary-strong;
       transform: translateY(-1px);
     }
 
@@ -284,53 +254,6 @@
   font-size: 0.85rem;
   color: $primary;
   small { display: block; color: $muted; margin-top: 4px; }
-}
-
-// --- TÝŽDENNÝ SÚHRN ---
-.summary-stats {
-  .stat {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    padding: 12px 0;
-    border-bottom: 1px solid $line;
-    &:last-child { border-bottom: none; }
-
-    .icon { font-size: 1.4rem; }
-    .label { font-size: 0.8rem; color: $muted; margin: 0; }
-    .value { font-size: 1.1rem; font-weight: 600; margin: 0; }
-  }
-}
-
-// --- AI NÁVRHY ---
-.ai-suggestions {
-  .widget-header {
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .suggestion-item {
-    background: rgba(255, 255, 255, 0.03);
-    padding: 12px;
-    border-radius: 12px;
-    margin-bottom: 10px;
-    font-size: 0.9rem;
-    border-left: 3px solid $primary;
-  }
-
-  .refresh-btn {
-    width: 100%;
-    background: transparent;
-    border: 1px solid $line;
-    color: $muted;
-    padding: 10px;
-    border-radius: 10px;
-    cursor: pointer;
-    margin-top: 10px;
-    &:hover { background: rgba(255, 255, 255, 0.05); color: $ink; }
-  }
 }
 
 // --- GRAFY (Main Content) ---
@@ -459,6 +382,8 @@
     }
   }
 
+  app-body-card.full-width { grid-column: 1 / -1; }
+
   .charts-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -468,6 +393,7 @@
   }
 
   .chart-card {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -547,6 +473,23 @@
     }
   }
 
+  // úzka karta: názov grafu má prednosť pred slovom „Záznamy“, počet ostáva
+  @container (max-width: 330px) {
+    .chart-header .details-label { display: none; }
+    .chart-header .details-btn { min-width: 44px; padding: 0 10px; justify-content: center; }
+  }
+
+  .chart-average {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+    margin: 4px 0 0;
+    color: $muted;
+    font-size: 0.9375rem;
+    strong { color: $ink; font-size: $t-stat; line-height: 1.2; font-weight: $display-weight; letter-spacing: $display-tracking; font-variant-numeric: tabular-nums; }
+  }
+
   .chart-body {
     box-sizing: border-box;
     height: 280px;
@@ -574,7 +517,7 @@
 
   .chart-skeleton {
     border-radius: $radius-md;
-    background: linear-gradient(90deg, $surface-2 0%, lighten($surface-2, 3%) 50%, $surface-2 100%);
+    background: linear-gradient(90deg, $surface-2 0%, $line-strong 50%, $surface-2 100%);
     background-size: 200% 100%;
     animation: chart-shimmer 1.4s linear infinite;
   }
@@ -729,47 +672,54 @@
   &:hover { background: rgba($primary, 0.14); color: $ink; text-shadow: none; }
 }
 
-// === Tablet ===
-@media (max-width: 1024px) {
-  .daily-goals { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+// === Tablet a telefón: väčšie plochy na prst ===
+@media (max-width: 1024px), (pointer: coarse) {
+  .tabs button { min-height: 44px; }
+  .main-content {
+    .period-selector .period-tab { height: 44px; }
+    .stats-header .export-btn { height: 44px; padding: 0 16px; }
+    .chart-header .details-btn { height: 44px; padding: 0 10px 0 16px; }
+  }
+  .detail-panel {
+    .panel-header .close-btn { width: 44px; height: 44px; }
+    .detail-item .delete-btn { width: 44px; height: 44px; margin: -8px -8px -8px 0; }
+  }
 }
 
 // === Telefón: kompaktnejšie karty, menej prázdneho miesta ===
 @media (max-width: 768px) {
   .modern-dashboard { padding-bottom: 16px; }
 
-  .hero-section {
-    .greeting { margin-bottom: 16px; p { font-size: 1rem; } }
-  }
+  .hero-section .greeting { margin-bottom: 16px; p { font-size: 1rem; } }
 
+  // kalórie na celú šírku, cvičenie a váha vedľa seba – všetko sa zmestí na prvú obrazovku
   .daily-goals {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 
+    .calories-card { grid-column: 1 / -1; }
     .goal-card {
-      padding: 16px 18px;
-      border-radius: 12px;
-      &:hover { transform: none; }
-
-      .card-header { margin-bottom: 10px; .icon { width: 34px; height: 34px; padding: 6px; font-size: 22px; } h3 { font-size: 0.85rem; } }
-      .numbers { margin-bottom: 6px; .current { font-size: 2rem; } .target { font-size: 1rem; } }
-      .remaining { margin-bottom: 10px; }
-      .progress-bar { height: 8px; }
+      padding: 16px;
+      border-radius: $radius-md;
+      .card-header { margin-bottom: 12px; }
+    }
+    .goal-card:not(.calories-card) {
+      .current { font-size: 1.625rem; }
+      .target { font-size: 0.875rem; }
+      .facts__note { display: none; }
     }
   }
 
-  .dashboard-container { padding: 12px 14px; gap: 16px; }
+  .dashboard-container { padding: 12px 0; gap: 24px; }
 
-  .sidebar {
-    gap: 16px;
-    .widget { padding: 18px 16px; border-radius: 12px; h2 { font-size: 1.1rem; margin-bottom: 14px; } }
-  }
+  .sidebar .widget { padding: 20px 16px; border-radius: $radius-md; h2 { font-size: 1.1rem; margin-bottom: 14px; } }
 
   .main-content {
     .stats-header { flex-direction: column; align-items: stretch; h2 { font-size: 1.35rem; } }
+    .stats-title-row { justify-content: space-between; }
     .period-selector { align-items: stretch; .period-tabs { display: flex; } .period-tab { flex: 1; padding: 0 10px; } }
     .chart-card { padding: 16px; border-radius: $radius-md; }
     .chart-body { height: 250px; }
-    .full-width .chart-body { height: 260px; }
+    .full-width .chart-body { height: 240px; }
   }
 }

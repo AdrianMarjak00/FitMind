@@ -20,9 +20,9 @@
         <span class="status-dot" [class.gray]="conv.id !== activeConversationId"></span>
         <div class="item-text">
           <small>{{ conv.updatedAt | date:'dd.MM.yyyy HH:mm' }}</small>
-          <p>{{ conv.title }}</p>
+          <p>{{ plain(conv.title) }}</p>
           @if (conv.lastMessage) {
-          <span class="last-message">{{ conv.lastMessage }}</span>
+          <span class="last-message">{{ plain(conv.lastMessage) }}</span>
           }
         </div>
         <button class="delete-conv-btn" (click)="onDeleteConversation($event, conv.id)" title="Vymazať" aria-label="Vymazať konverzáciu"><mat-icon aria-hidden="true">delete_outline</mat-icon></button>
@@ -36,13 +36,13 @@
       <div class="header-left-side">
         <button class="history-toggle-btn" (click)="showHistory = !showHistory" aria-label="Konverzácie"><mat-icon aria-hidden="true">history</mat-icon></button>
         <div class="chat-title">
-          <h3><span class="trainer-mark" aria-hidden="true">✦</span> Tréner</h3>
+          <h3><mat-icon class="trainer-mark" aria-hidden="true">auto_awesome</mat-icon> Tréner</h3>
           <small>Zapíše jedlo, poradí a zostaví plán</small>
         </div>
       </div>
       <div class="header-buttons">
         <button class="llm-btn" [class.on]="llmState.status === 'ready'" [class.loading]="llmState.status === 'loading'"
-          (click)="showLlmInfo = !showLlmInfo" title="Rozšírený režim – jazykový model v zariadení">
+          (click)="showLlmInfo = !showLlmInfo" aria-label="Rozšírený režim, jazykový model v zariadení" [attr.aria-expanded]="showLlmInfo" title="Rozšírený režim – jazykový model v zariadení">
           <mat-icon aria-hidden="true">psychology</mat-icon>
           @if (llmState.status === 'loading') { <span>{{ llmState.progress }}%</span> }
           @if (llmState.status === 'ready') { <span>ON</span> }
@@ -85,13 +85,13 @@
     </div>
     }
 
-    @if (!userId) { <div class="warning-message">Pre použitie AI coacha sa musíte prihlásiť</div> }
+    @if (!userId) { <div class="warning-message">Prihlás sa a tréner ti začne zapisovať.</div> }
     @if (sendError) { <div class="warning-message">{{ sendError }}</div> }
 
     @if (userId && !isPremium && !canSendMessage) {
     <div class="upgrade-banner">
       <div class="banner-content">
-        <span class="banner-icon">🔒</span>
+        <mat-icon class="banner-icon" aria-hidden="true">lock</mat-icon>
         <div class="banner-text">
           <strong>Denný limit dosiahnutý!</strong>
           <p>Vyčerpal si {{ FREE_DAILY_LIMIT }} správ na dnes. Prejdi na Premium pre neobmedzený prístup.</p>
@@ -103,13 +103,13 @@
 
     @if (userId && !isPremium && canSendMessage) {
     <div class="message-counter">
-      <span class="counter-icon">💬</span>
+      <mat-icon class="counter-icon" aria-hidden="true">chat_bubble_outline</mat-icon>
       <span>Zostáva ti <strong>{{ remainingMessages }}</strong> z {{ FREE_DAILY_LIMIT }} správ dnes</span>
       <a routerLink="/training" class="upgrade-link">Neobmedzene?</a>
     </div>
     }
 
-    <div class="messages-container" #messagesContainer>
+    <div class="messages-container" #messagesContainer role="log" aria-label="Rozhovor s trénerom">
       @if (userId && !isLoading && !(aiService.messages$ | async)?.length) {
       <div class="chat-welcome">
         <h4>Ahoj! Som tvoj FitMind tréner.</h4>
@@ -126,15 +126,10 @@
       @for (msg of aiService.messages$ | async; track $index) {
       <div [ngClass]="{ 'user-message': msg.role === 'user', 'ai-message': msg.role === 'assistant' }">
         <div class="message-bubble">
-          <div class="message-header">
-            <span class="role-badge" [class.user-badge]="msg.role === 'user'"
-              [class.ai-badge]="msg.role === 'assistant'">
-              {{ msg.role === 'user' ? 'Ty' : 'Tréner' }}
-            </span>
-            <small class="timestamp">{{ msg.timestamp | date:'HH:mm' }}</small>
-          </div>
+          <span class="visually-hidden">{{ msg.role === 'user' ? 'Ty' : 'Tréner' }}:</span>
           <div class="message-content" [innerHTML]="formatMessage(msg.content)"></div>
         </div>
+        <time class="message-time">{{ msg.timestamp | date:'HH:mm' }}</time>
       </div>
       }
       @if (isLoading) {
@@ -148,11 +143,11 @@
     </div>
 
     <div class="input-container" [class.disabled]="!canSendMessage">
-      <input [(ngModel)]="message" (keyup.enter)="sendMessage()"
-        [placeholder]="canSendMessage ? 'Napíš správu (napr. \'Zjedol som 2 vajcia\')...' : 'Denný limit dosiahnutý - prejdi na Premium'"
+      <input [(ngModel)]="message" (keyup.enter)="sendMessage()" aria-label="Správa pre trénera" enterkeyhint="send" autocomplete="off"
+        [placeholder]="canSendMessage ? 'Napíš, čo si jedol' : 'Denný limit dosiahnutý, prejdi na Premium'"
         [disabled]="isLoading || !userId || !canSendMessage">
-      <button (click)="sendMessage()" [disabled]="isLoading || !message.trim() || !userId || !canSendMessage">{{
-        isLoading ? '⏳' : '📤' }}</button>
+      <button type="button" (click)="sendMessage()" aria-label="Odoslať"
+        [disabled]="isLoading || !message.trim() || !userId || !canSendMessage"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
     </div>
   </div>
 </div>

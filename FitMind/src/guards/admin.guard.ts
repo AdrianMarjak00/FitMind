@@ -3,24 +3,20 @@ import { CanActivate, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../app/services/auth.service';
 import { take, tap } from 'rxjs/operators';
-import Swal from 'sweetalert2';
+import { NotifyService } from '../app/services/notify.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AdminGuard implements CanActivate {
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(private auth: AuthService, private router: Router, private notify: NotifyService) {}
 
   canActivate(): Observable<boolean> {
     return this.auth.isAdmin().pipe(
       take(1),
       tap((isAdmin) => {
         if (!isAdmin) {
-          Swal.fire({
-            icon: 'warning',
-            title: 'Oops...',
-            text: 'You are not admin.!',
-          });
+          this.notify.error('Táto stránka je len pre správcov.');
           this.router.navigate(['/']);
         }
       })

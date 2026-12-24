@@ -1,0 +1,194 @@
+<h2>Pridať záznam</h2>
+
+<div class="tabs" role="tablist" aria-label="Čo chceš zapísať">
+  @for (t of tabs; track t.id) {
+  <button type="button" role="tab" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id); note = ''">
+    <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon><span>{{ t.label }}</span>
+  </button>
+  }
+</div>
+
+@switch (tab()) {
+@case ('food') {
+  @if (choice(); as food) {
+  <form class="pane" (ngSubmit)="addChoice()">
+    <div class="picked">
+      <button type="button" class="back" (click)="back()" aria-label="Späť na hľadanie"><mat-icon aria-hidden="true">arrow_back</mat-icon></button>
+      <div>
+        <strong>{{ food.name }}</strong>
+        <small>{{ food.kcal | number:'1.0-0' }} kcal {{ food.unit === 'porcia' ? 'na porciu' : 'na 100 ' + food.unit }}</small>
+      </div>
+    </div>
+
+    <app-stepper [(value)]="amount" [step]="food.unit === 'porcia' ? 0.5 : 10" [min]="0" [max]="food.unit === 'porcia' ? 20 : 3000"
+      [unit]="food.unit" label="Množstvo"></app-stepper>
+    @if (food.unit !== 'porcia') {
+    <div class="chips">
+      @if (food.piece) {
+      <button type="button" (click)="amount.set(food.piece)" [class.is-on]="amount() === food.piece">1 ks ({{ food.piece }} {{ food.unit }})</button>
+      <button type="button" (click)="amount.set(food.piece * 2)" [class.is-on]="amount() === food.piece * 2">2 ks</button>
+      }
+      @for (g of food.drink ? [250, 330, 500] : [100, 150, 200]; track g) {
+      @if (g !== food.piece && g !== (food.piece || 0) * 2) {
+      <button type="button" (click)="amount.set(g)" [class.is-on]="amount() === g">{{ g }} {{ food.unit }}</button>
+      }}
+    </div>
+    }
+
+    @if (portion(); as p) {
+    <dl class="sum" aria-live="polite">
+      <div class="sum__kcal"><dt>Kalórie</dt><dd>{{ p.calories | number:'1.0-0' }} <small>kcal</small></dd></div>
+      <div><dt>Bielkoviny</dt><dd>{{ p.protein | number:'1.0-1' }} g</dd></div>
+      <div><dt>Sacharidy</dt><dd>{{ p.carbs | number:'1.0-1' }} g</dd></div>
+      <div><dt>Tuky</dt><dd>{{ p.fats | number:'1.0-1' }} g</dd></div>
+    </dl>
+    }
+
+    <fieldset class="seg">
+      <legend class="visually-hidden">Kedy si to jedol</legend>
+      @for (m of meals; track m.id) {
+      <button type="button" [attr.aria-pressed]="meal() === m.id" (click)="meal.set(m.id)">{{ m.label }}</button>
+      }
+    </fieldset>
+    <button type="submit" class="submit" [disabled]="busy()">{{ busy() ? 'Ukladám…' : 'Zapísať jedlo' }}</button>
+  </form>
+  } @else {
+  @if (manual(); as m) {
+  <form class="pane" (ngSubmit)="submitManual()">
+    <div class="picked">
+      <button type="button" class="back" (click)="back()" aria-label="Späť na hľadanie"><mat-icon aria-hidden="true">arrow_back</mat-icon></button>
+      <div>
+        <strong>{{ m.barcode ? 'Nový výrobok' : 'Zadať ručne' }}</strong>
+        <small>{{ m.barcode ? 'Kód ' + m.barcode + ' ešte nikto nepozná. Opíš tabuľku z obalu a nabudúce ho nájdem.' : 'Hodnoty za celú porciu' }}</small>
+      </div>
+    </div>
+    <label class="field"><span>Názov</span><input type="text" name="name" [(ngModel)]="m.name" autocomplete="off" required></label>
+    <div class="fields">
+      <label class="field"><span>Kalórie{{ m.barcode ? ' na 100 ' + (m.drink ? 'ml' : 'g') : '' }}</span>
+        <input type="number" inputmode="decimal" min="0" step="any" name="kcal" [(ngModel)]="m.kcal" [placeholder]="macrosKcal() || 'kcal'"></label>
+      <label class="field"><span>Bielkoviny</span><input type="number" inputmode="decimal" min="0" step="any" name="p" [(ngModel)]="m.protein" placeholder="g"></label>
+      <label class="field"><span>Sacharidy</span><input type="number" inputmode="decimal" min="0" step="any" name="c" [(ngModel)]="m.carbs" placeholder="g"></label>
+      <label class="field"><span>Tuky</span><input type="number" inputmode="decimal" min="0" step="any" name="f" [(ngModel)]="m.fats" placeholder="g"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="drink" [(ngModel)]="m.drink"> Je to nápoj</label>
+    @if (!m.barcode) {
+    <fieldset class="seg">
+      <legend class="visually-hidden">Kedy si to jedol</legend>
+      @for (x of meals; track x.id) {
+      <button type="button" [attr.aria-pressed]="meal() === x.id" (click)="meal.set(x.id)">{{ x.label }}</button>
+      }
+    </fieldset>
+    }
+    <button type="submit" class="submit" [disabled]="busy()">{{ m.barcode ? 'Uložiť výrobok a zadať množstvo' : busy() ? 'Ukladám…' : 'Zapísať jedlo' }}</button>
+  </form>
+  } @else {
+  <div class="pane">
+    <label class="search">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input #searchBox type="search" placeholder="Hľadaj jedlo alebo výrobok" aria-label="Hľadaj jedlo alebo výrobok" autocomplete="off" enterkeyhint="search"
+        [ngModel]="query()" (ngModelChange)="query.set($event)" (focus)="onSearchFocus()">
+    </label>
+    @if (query().trim().length < 2) {
+    <div class="ways">
+      <button type="button" (click)="scan()"><mat-icon aria-hidden="true">qr_code_scanner</mat-icon>Skenovať obal</button>
+      <button type="button" (click)="openManual()"><mat-icon aria-hidden="true">edit</mat-icon>Zadať ručne</button>
+    </div>
+    @if (recent().length) {
+    <h3>Naposledy</h3>
+    <ul class="foods">
+      @for (f of recent(); track f.name) {
+      <li><button type="button" (click)="pick(f)"><span>{{ f.name }}</span><b>{{ f.kcal | number:'1.0-0' }} kcal</b></button></li>
+      }
+    </ul>
+    }
+    <a class="coach" routerLink="/ai-chat"><mat-icon aria-hidden="true">auto_awesome</mat-icon>Zjedol si toho viac? Napíš to trénerovi jednou vetou.</a>
+    } @else {
+    <ul class="foods foods--results" aria-label="Nájdené jedlá">
+      @for (f of results(); track $index) {
+      <li><button type="button" (click)="pick(f)"><span>{{ f.name }}</span><b>{{ f.kcal | number:'1.0-0' }} <small>kcal/100 {{ f.unit }}</small></b></button></li>
+      } @empty {
+      <li class="none">Nič také nepoznám. Skús kratší názov, naskenuj obal alebo zadaj hodnoty sám.</li>
+      }
+    </ul>
+    <div class="ways">
+      <button type="button" (click)="scan()"><mat-icon aria-hidden="true">qr_code_scanner</mat-icon>Skenovať obal</button>
+      <button type="button" (click)="openManual()"><mat-icon aria-hidden="true">edit</mat-icon>Zadať ručne</button>
+    </div>
+    }
+  </div>
+  }}
+}
+
+@case ('exercise') {
+<form class="pane" (ngSubmit)="addExercise()">
+  <div class="chips">
+    @for (a of favourites; track a) {
+    <button type="button" [class.is-on]="activity() === a" (click)="activity.set(a)">{{ a }}</button>
+    }
+  </div>
+  <label class="field"><span>Aktivita</span>
+    <select name="activity" [ngModel]="activity()" (ngModelChange)="activity.set($event)">
+      @for (a of activities; track a) { <option [value]="a">{{ a }}</option> }
+    </select>
+  </label>
+  <app-stepper [(value)]="minutes" [step]="5" [max]="600" unit="min" label="Trvanie"></app-stepper>
+  <fieldset class="seg">
+    <legend class="visually-hidden">Ako veľmi si sa snažil</legend>
+    @for (e of efforts; track e.id) {
+    <button type="button" [attr.aria-pressed]="effort() === e.id" (click)="effort.set(e.id)">{{ e.label }}</button>
+    }
+  </fieldset>
+  <p class="hint">Približne <strong>{{ burned() | number:'1.0-0' }} kcal</strong> pri tvojej váhe.</p>
+  <button type="submit" class="submit" [disabled]="busy()">{{ busy() ? 'Ukladám…' : 'Zapísať cvičenie' }}</button>
+</form>
+}
+
+@case ('weight') {
+<form class="pane" (ngSubmit)="addWeight()">
+  <app-stepper [value]="newWeight() ?? weight()" (valueChange)="newWeight.set($event)" [step]="0.1" [max]="400" unit="kg" label="Váha"></app-stepper>
+  <p class="hint">Najpresnejšie je to ráno pred jedlom, raz za týždeň.</p>
+  <button type="submit" class="submit" [disabled]="busy()">{{ busy() ? 'Ukladám…' : 'Zapísať váhu' }}</button>
+</form>
+}
+
+@case ('sleep') {
+<form class="pane" (ngSubmit)="addSleep()">
+  <app-stepper [(value)]="hours" [step]="0.5" [max]="24" unit="h" label="Hodiny spánku"></app-stepper>
+  <fieldset class="seg">
+    <legend class="visually-hidden">Kvalita spánku</legend>
+    @for (q of qualities; track q.id) {
+    <button type="button" [attr.aria-pressed]="quality() === q.id" (click)="quality.set(q.id)">{{ q.label }}</button>
+    }
+  </fieldset>
+  <button type="submit" class="submit" [disabled]="busy()">{{ busy() ? 'Ukladám…' : 'Zapísať spánok' }}</button>
+</form>
+}
+
+@case ('mood') {
+<form class="pane" (ngSubmit)="addMood()">
+  <fieldset class="scale">
+    <legend>Ako sa cítiš?</legend>
+    @for (n of scale; track n) {
+    <button type="button" [class.is-in]="n <= mood()" [attr.aria-pressed]="mood() === n" (click)="mood.set(n)">{{ n }}</button>
+    }
+    <span>Zle</span><span>Výborne</span>
+  </fieldset>
+  <label class="field"><span>Poznámka</span><input type="text" name="note" [(ngModel)]="note" autocomplete="off" placeholder="Nemusíš nič písať"></label>
+  <button type="submit" class="submit" [disabled]="busy()">{{ busy() ? 'Ukladám…' : 'Zapísať náladu' }}</button>
+</form>
+}
+
+@case ('stress') {
+<form class="pane" (ngSubmit)="addStress()">
+  <fieldset class="scale">
+    <legend>Koľko stresu máš dnes?</legend>
+    @for (n of scale; track n) {
+    <button type="button" [class.is-in]="n <= stress()" [attr.aria-pressed]="stress() === n" (click)="stress.set(n)">{{ n }}</button>
+    }
+    <span>Žiadny</span><span>Veľa</span>
+  </fieldset>
+  <label class="field"><span>Čo ho spôsobilo?</span><input type="text" name="source" [(ngModel)]="note" autocomplete="off" placeholder="Nemusíš nič písať"></label>
+  <button type="submit" class="submit" [disabled]="busy()">{{ busy() ? 'Ukladám…' : 'Zapísať stres' }}</button>
+</form>
+}
+}
