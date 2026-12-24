@@ -12,6 +12,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { AuthService } from '../../services/auth.service';
 import { UserFitnessService } from '../../services/user-fitness.service';
+import { afterLogin } from '../../pot/pending';
 import { UserProfile } from '../../models/user-profile.interface';
 
 @Component({
@@ -147,7 +148,7 @@ export class CompleteProfileComponent implements OnInit {
     this.userFitnessService.createUserProfile(userProfile).subscribe({
       next: () => {
         this.isLoading = false;
-        this.router.navigate(['/dashboard']);
+        this.router.navigateByUrl(afterLogin());
       },
       error: () => {
         this.isLoading = false;

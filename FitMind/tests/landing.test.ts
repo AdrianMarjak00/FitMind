@@ -8,7 +8,7 @@ const lf = (s: string) => s.replace(/\r\n/g, '\n');
 /** landing/ sa do webu len kopíruje. Keby sa zmenil tréner a skript nie, úvodná stránka by radila po starom. */
 test('skripty úvodnej stránky sú zostavené z aktuálneho kódu (inak: npm run build:landing)', async () => {
   const { outputFiles } = await bundle(false);
-  expect(outputFiles.length).toBe(4);
+  expect(outputFiles.length).toBe(6);
   for (const f of outputFiles) {
     expect(lf(readFileSync(f.path, 'utf8')) === lf(f.text), f.path).toBe(true);
   }

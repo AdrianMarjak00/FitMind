@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
     <section class="page">
       <article class="container privacy">
         <h1 class="title-lg">Ochrana súkromia</h1>
-        <p class="lead">Čo o tebe FitMind ukladá, kde to je a ako to zmažeš. Platí od 24. decembra 2026.</p>
+        <p class="lead">Čo o tebe FitMind ukladá, kde to je a ako to zmažeš. Platí od 25. decembra 2026.</p>
 
         <h2>Kto za FitMind zodpovedá</h2>
         <p>Prevádzkovateľ webu a aplikácie FitMind, kontakt: <a href="mailto:fitmind.supp&#64;gmail.com">fitmind.supp&#64;gmail.com</a>. Na túto adresu píš všetko, čo sa týka tvojich údajov.</p>
@@ -32,6 +32,9 @@ import { RouterLink } from '@angular/router';
 
         <h2>Skenovanie obalov</h2>
         <p>Obraz z kamery ostáva v zariadení, nikam ho neposielame ani neukladáme. Ak výrobok nie je v našej databáze, pošleme číslo kódu službe <a href="https://world.openfoodfacts.org/privacy" rel="noopener">Open Food Facts</a>. Tá pritom vidí tvoju IP adresu, ale nie to, kto si.</p>
+
+        <h2>Odkaz na hrniec</h2>
+        <p>Keď rozdelíš hrniec, jeho názov, suroviny a dátum varenia sú zapísané priamo v odkaze, za znakom #. Túto časť prehliadač na náš server neposiela a my ju neukladáme. Prečíta ju každý, komu odkaz pošleš. Koľko si kto nabral, nevidíme my ani kuchár.</p>
 
         <h2>Reklama a sledovanie</h2>
         <p>Nemáme reklamy, neposielame údaje na marketing a nepoužívame sledovacie cookies. V zariadení si ukladáme len to, čo treba na prihlásenie, prácu bez internetu a tvoje nastavenia.</p>

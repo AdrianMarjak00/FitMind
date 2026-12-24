@@ -11,6 +11,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { AuthService } from '../../services/auth.service';
 import { isNativeApp } from '../../services/native';
+import { afterLogin, pendingSave } from '../../pot/pending';
 
 @Component({
   selector: 'app-login',
@@ -37,6 +38,9 @@ export class LoginComponent {
   /** Prihlásenie cez Google potrebuje v natívnej appke vlastnú konfiguráciu – zatiaľ len na webe. */
   readonly socialLogin = !isNativeApp;
 
+  /** Prišiel sem uložiť porciu z hrnca, po prihlásení sa uloží. */
+  readonly savingPlate = !!pendingSave();
+
   constructor(
     private auth: AuthService,
     private router: Router
@@ -55,7 +59,7 @@ export class LoginComponent {
     this.auth.login(this.email, this.password).subscribe({
       next: () => {
         this.isLoading = false;
-        this.router.navigate(['/dashboard']);
+        this.router.navigateByUrl(afterLogin());
       },
       error: () => {
         this.isLoading = false;
@@ -108,7 +112,7 @@ export class LoginComponent {
       next: (hasProfile) => {
         this.isLoading = false;
         if (hasProfile) {
-          this.router.navigate(['/dashboard']);
+          this.router.navigateByUrl(afterLogin());
         } else {
           this.router.navigate(['/complete-profile']);
         }

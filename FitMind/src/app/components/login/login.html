@@ -3,7 +3,9 @@
     <div class="header">
       <h2>{{ isResetMode ? 'Obnova hesla 🔑' : 'Vitaj späť 👋' }}</h2>
       <p class="subtitle">
-        @if (!isResetMode) {
+        @if (!isResetMode && savingPlate) {
+          Prihlás sa a tvoja porcia sa uloží do denníka.
+        } @else if (!isResetMode) {
           Prihlás sa do <span>FitMind</span> a pokračuj vo svojej ceste
         } @else {
           Zadaj svoj e-mail a pošleme ti inštrukcie na reset hesla

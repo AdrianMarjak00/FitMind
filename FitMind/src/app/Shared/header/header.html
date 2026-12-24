@@ -12,6 +12,7 @@
       }
       <a class="nav-link" routerLink="/jedalnicek" routerLinkActive="active-link" ariaCurrentWhenActive="page">Jedálničky</a>
       <a class="nav-link" routerLink="/training" routerLinkActive="active-link" ariaCurrentWhenActive="page">Tréningy</a>
+      <a class="nav-link" routerLink="/varim" routerLinkActive="active-link" ariaCurrentWhenActive="page">Hrniec</a>
     </nav>
 
     <div class="actions">
@@ -54,6 +55,9 @@
         </a>
         <a routerLink="/training" routerLinkActive="active-link" (click)="toggleMobileMenu()">
           <mat-icon>fitness_center</mat-icon> Tréningy
+        </a>
+        <a routerLink="/varim" routerLinkActive="active-link" (click)="toggleMobileMenu()">
+          <mat-icon>soup_kitchen</mat-icon> Rozdeliť hrniec
         </a>
         
         @if (currentUser()) {

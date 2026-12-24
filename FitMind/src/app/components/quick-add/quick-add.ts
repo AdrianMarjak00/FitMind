@@ -14,16 +14,13 @@ import { FitDataService } from '../../services/fit-data.service';
 import { FoodLookupService } from '../../services/food-lookup.service';
 import { NotifyService } from '../../services/notify.service';
 import { ScanResult, Scanner } from '../../Shared/scanner/scanner';
+import { mealByHour } from '../../Shared/meal';
 import { Stepper } from '../../Shared/stepper/stepper';
 
 const MEALS = [
   { id: 'breakfast', label: 'Raňajky' }, { id: 'lunch', label: 'Obed' },
   { id: 'dinner', label: 'Večera' }, { id: 'snack', label: 'Desiata' }
 ];
-
-function mealByHour(h = new Date().getHours()): string {
-  return h < 10 ? 'breakfast' : h >= 11 && h < 15 ? 'lunch' : h >= 18 && h < 22 ? 'dinner' : 'snack';
-}
 
 const emptyManual = () => ({ name: '', kcal: null as number | null, protein: null as number | null, carbs: null as number | null, fats: null as number | null, drink: false, barcode: '' });
 
@@ -70,7 +67,7 @@ export class QuickAdd {
   results = computed(() => { this.catalogReady(); return searchFoods(this.query(), 12); });
   choice = signal<FoodChoice | null>(null);
   amount = signal(100);
-  meal = signal(mealByHour());
+  meal = signal<string>(mealByHour());
   portion = computed(() => { const c = this.choice(); return c ? portionOf(c, this.amount()) : null; });
   manual = signal<ReturnType<typeof emptyManual> | null>(null);
 

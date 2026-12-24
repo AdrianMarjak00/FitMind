@@ -15,6 +15,7 @@ import { sendEmailVerification, ActionCodeSettings } from '@angular/fire/auth';
 
 import { AuthService } from '../../services/auth.service';
 import { UserFitnessService } from '../../services/user-fitness.service';
+import { afterLogin } from '../../pot/pending';
 import { UserProfile } from '../../models/user-profile.interface';
 
 @Component({
@@ -255,7 +256,7 @@ export class RegisterComponent {
             sendEmailVerification(user, actionCodeSettings);
 
             this.isLoading = false;
-            this.router.navigate(['/dashboard']);
+            this.router.navigateByUrl(afterLogin());
           },
 
           error: () => {
