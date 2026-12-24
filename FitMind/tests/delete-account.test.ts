@@ -8,13 +8,14 @@ import { FitDataService } from '../src/app/services/fit-data.service';
 
 it('zmazanie účtu prizná, keď sa údaje zmazali a účet nie, a dá sa dokončiť', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => { });
-  let fail: 'password' | 'account' | '' = 'password';
+  let fail: 'password' | 'account' | 'limit' | '' = 'password';
   const close = vi.fn();
   const auth = {
     needsPassword: () => true,
     deleteAccount: async (_password: string, deleteData: (uid: string) => Promise<void>) => {
       if (fail === 'password') throw { code: 'auth/wrong-password' };
       await deleteData('u1');
+      if (fail === 'limit') throw { code: 'auth/too-many-requests' };
       if (fail === 'account') throw { code: 'auth/network-request-failed' };
     }
   };
@@ -36,6 +37,11 @@ it('zmazanie účtu prizná, keď sa údaje zmazali a účet nie, a dá sa dokon
   expect(dialog.error()).toContain('účet ešte existuje');
   expect(dialog.busy()).toBe(false);
   expect(close).not.toHaveBeenCalled();
+
+  fail = 'limit';
+  await dialog.remove();
+  expect(dialog.error()).toContain('účet ešte existuje');
+  expect(dialog.error()).toContain('chvíľu počkaj');
 
   fail = '';
   await dialog.remove();

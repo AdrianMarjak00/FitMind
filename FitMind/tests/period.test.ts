@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { customPeriod } from '../src/app/components/dashboard/period';
+import { MAX_DAYS, customPeriod, limitRange } from '../src/app/components/dashboard/period';
 import { buildDemoEntries } from '../src/app/demo/demo-data';
 
 const now = new Date(2026, 11, 24, 15, 30);
@@ -19,6 +19,19 @@ describe('vlastné obdobie na Prehľade', () => {
   it('prehodené dátumy a zmena času nevadia', () => {
     expect(customPeriod(day(19), day(14), now)).toEqual(customPeriod(day(14), day(19), now));
     expect(customPeriod(day(20, 10), day(30, 10), now).length).toBe(11);
+  });
+});
+
+describe('najdlhšie vlastné obdobie', () => {
+  it('kratší rozsah nechá, dlhší skráti od začiatku a povie to', () => {
+    expect(limitRange(day(1), day(24))).toMatchObject({ shortened: false });
+    const r = limitRange(new Date(2026, 0, 1), day(24));
+    expect(r.shortened).toBe(true);
+    expect(customPeriod(r.from, r.to, now)).toEqual({ days: MAX_DAYS, length: MAX_DAYS, until: null });
+  });
+  it('prehodené dátumy zoradí', () => {
+    const r = limitRange(day(20), day(10));
+    expect([r.from.getDate(), r.to.getDate()]).toEqual([10, 20]);
   });
 });
 

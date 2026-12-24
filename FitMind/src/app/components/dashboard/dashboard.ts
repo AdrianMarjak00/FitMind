@@ -11,7 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { QuickAdd } from '../quick-add/quick-add';
-import { Period, customPeriod } from './period';
+import { MAX_DAYS, Period, customPeriod, limitRange } from './period';
 import { BodyCard } from '../../Shared/body-card/body-card';
 import { InstallCard } from '../../Shared/install-card/install-card';
 import { NgxEchartsModule } from 'ngx-echarts';
@@ -287,7 +287,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   /** Stĺpec za každý deň zvoleného obdobia; priemer ráta len ukončené dni so záznamom. */
   private buildDaysChart(): void {
     const { length, until } = this.period;
-    const count = Math.min(90, length);
+    const count = Math.min(MAX_DAYS, length);
     const days = Array.from({ length: count }, (_, i) => {
       const date = until ? new Date(until) : new Date();
       date.setDate(date.getDate() - (count - 1 - i));
@@ -341,7 +341,10 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   // Aplikovať vlastný rozsah dátumov
   applyCustomDateRange(): void {
     if (this.customDateFrom && this.customDateTo) {
-      if (this.customDateFrom > this.customDateTo) [this.customDateFrom, this.customDateTo] = [this.customDateTo, this.customDateFrom];
+      const range = limitRange(new Date(this.customDateFrom), new Date(this.customDateTo));
+      this.customDateFrom = range.from;
+      this.customDateTo = range.to;
+      if (range.shortened) this.notify.ok(`Naraz sa dá zobraziť najviac ${MAX_DAYS} dní, začiatok som posunul.`);
       this.showCustomDatePicker = false;
       this.refreshAllData();
     }
@@ -459,13 +462,13 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     });
 
     // 5. Posledné záznamy - Jedlo
-    this.chartsService.getEntries(this.userId, 'food', days, until).subscribe({
+    this.chartsService.getEntries(this.userId, 'food', days, 100, until).subscribe({
       next: (entries: any) => { this.recentFoodEntries = entries; checkDone(); },
       error: () => checkDone()
     });
 
     // 6. Posledné záznamy - Cvičenie
-    this.chartsService.getEntries(this.userId, 'exercise', days, until).subscribe({
+    this.chartsService.getEntries(this.userId, 'exercise', days, 100, until).subscribe({
       next: (entries: any) => { this.recentWorkoutEntries = entries; checkDone(); },
       error: () => checkDone()
     });
@@ -481,24 +484,24 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     setTimeout(() => { if (this.loading) this.loading = false; }, 5000);
   }
 
-  // Načítaj zvyšné záznamy na pozadí
+  // Načítaj zvyšné záznamy na pozadí. Váha, nálada a stres majú pevné obdobie, ktoré píše ich karta.
   loadRemainingEntries(): void {
     const { days, until } = this.period;
-    this.chartsService.getEntries(this.userId, 'weight', days, until).subscribe((res: any) => this.recentWeightEntries = res);
-    this.chartsService.getEntries(this.userId, 'mood', days, until).subscribe((res: any) => this.recentMoodEntries = res);
-    this.chartsService.getEntries(this.userId, 'sleep', days, until).subscribe((res: any) => this.recentSleepEntries = res);
-    this.chartsService.getEntries(this.userId, 'stress', days, until).subscribe((res: any) => this.recentStressEntries = res);
+    this.chartsService.getEntries(this.userId, 'weight', 90).subscribe((res: any) => this.recentWeightEntries = res);
+    this.chartsService.getEntries(this.userId, 'mood', 30).subscribe((res: any) => this.recentMoodEntries = res);
+    this.chartsService.getEntries(this.userId, 'sleep', days, 100, until).subscribe((res: any) => this.recentSleepEntries = res);
+    this.chartsService.getEntries(this.userId, 'stress', 30).subscribe((res: any) => this.recentStressEntries = res);
   }
 
   // Načítaj zvyšné grafy (Váha, Nálada, Stres, Spánok) na pozadí
   loadExtraCharts(): void {
     const { days, until } = this.period;
 
-    this.chartsService.getChartData(this.userId, 'mood', Math.max(days, 30)).subscribe({
+    this.chartsService.getChartData(this.userId, 'mood', 30).subscribe({
       next: data => this.moodChart = this.createLineChart(data.data.trend || [], 'Nálada', 'score', '/ 10', [0, 10]),
       error: () => this.moodChart = this.createLineChart([], 'Nálada', 'score')
     });
-    this.chartsService.getChartData(this.userId, 'stress', Math.max(days, 30)).subscribe({
+    this.chartsService.getChartData(this.userId, 'stress', 30).subscribe({
       next: data => this.stressChart = this.createLineChart(data.data.trend || [], 'Stres', 'level', '/ 10', [0, 10]),
       error: () => this.stressChart = this.createLineChart([], 'Stres', 'level')
     });
@@ -506,7 +509,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
       next: data => this.sleepChart = this.createLineChart(data.data.trend || [], 'Spánok', 'hours', 'h'),
       error: () => this.sleepChart = this.createLineChart([], 'Spánok (h)', 'hours')
     });
-    this.chartsService.getChartData(this.userId, 'weight', Math.max(days, 90)).subscribe({
+    this.chartsService.getChartData(this.userId, 'weight', 90).subscribe({
       next: data => this.weightChart = this.createLineChart(data.data.trend || [], 'Váha', 'weight', 'kg'),
       error: () => this.weightChart = this.createLineChart([], 'Váha', 'weight')
     });

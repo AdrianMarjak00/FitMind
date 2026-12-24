@@ -15,7 +15,7 @@ const MESSAGES: Record<string, string> = {
   'auth/network-request-failed': 'Bez internetu sa účet nedá zmazať. Skontroluj pripojenie.'
 };
 
-const PASSWORD = ['auth/wrong-password', 'auth/invalid-credential', 'auth/too-many-requests'];
+const PASSWORD = ['auth/wrong-password', 'auth/invalid-credential'];
 const HALFWAY = 'Údaje sme už začali mazať, ale účet ešte existuje. Dokonči to tlačidlom Zmazať natrvalo alebo napíš na fitmind.supp@gmail.com.';
 
 /** Zmazanie účtu aj so všetkými údajmi. Vyžaduje ho App Store, Google Play aj GDPR. */
@@ -60,7 +60,7 @@ export class DeleteAccount {
   password = '';
   busy = signal(false);
   error = signal('');
-  /** Mazanie údajov sa už začalo. Údaje sa mažú pred účtom, lebo po zmazaní účtu by na ne nikto nemal právo. */
+  /** Mazanie údajov sa už začalo. Údaje sa mažú pred účtom, lebo po zmazaní účtu by na ne nikto nemal právo. Ostáva zapnuté aj pri ďalšom pokuse. */
   started = signal(false);
 
   async remove(): Promise<void> {
@@ -77,7 +77,7 @@ export class DeleteAccount {
     } catch (err: any) {
       console.error('Zmazanie účtu zlyhalo:', err);
       const halfway = this.started() && !PASSWORD.includes(err?.code);
-      this.error.set(halfway ? HALFWAY : MESSAGES[err?.code] || 'Účet sa nepodarilo zmazať celý. Skús to znova alebo napíš na fitmind.supp@gmail.com.');
+      this.error.set(halfway ? HALFWAY + (err?.code === 'auth/too-many-requests' ? ' Bolo priveľa pokusov, preto chvíľu počkaj.' : '') : MESSAGES[err?.code] || 'Účet sa nepodarilo zmazať celý. Skús to znova alebo napíš na fitmind.supp@gmail.com.');
       this.ref.disableClose = false;
       this.busy.set(false);
     }

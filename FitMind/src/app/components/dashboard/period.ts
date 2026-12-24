@@ -23,3 +23,14 @@ export function customPeriod(from: Date, to: Date, now = new Date()): Period {
     until: b < today ? new Date(b.getFullYear(), b.getMonth(), b.getDate(), 23, 59, 59, 999) : null
   };
 }
+
+/** Najviac dní naraz: toľko stĺpcov sa ešte dá čítať a denník sa nečíta zbytočne. */
+export const MAX_DAYS = 90;
+
+/** Dlhší vlastný rozsah sa skráti od začiatku, aby graf ukázal presne to, čo je v nadpise. */
+export function limitRange(from: Date, to: Date): { from: Date; to: Date; shortened: boolean } {
+  let [a, b] = [startOf(from), startOf(to)];
+  if (a > b) [a, b] = [b, a];
+  if (between(a, b) <= MAX_DAYS) return { from: a, to: b, shortened: false };
+  return { from: new Date(b.getFullYear(), b.getMonth(), b.getDate() - MAX_DAYS + 1), to: b, shortened: true };
+}

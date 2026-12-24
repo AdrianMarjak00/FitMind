@@ -12,6 +12,9 @@ export interface ScanResult { code: string; food: FoodChoice | null; }
 interface Detector { detect(source: CanvasImageSource | Blob): Promise<Array<{ rawValue: string }>>; }
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code', 'data_matrix'];
 
+const AIM = 'Namier na čiarový alebo QR kód.';
+const LINK = 'Tento QR kód je len odkaz, výrobok v ňom nie je. Namier na čiarový kód.';
+
 /**
  * Čítačka kódov: v Chrome a na Androide použije zabudovanú, inde (iPhone, Firefox)
  * dotiahne ZXing vo WebAssembly z nášho servera. Obraz z kamery neopúšťa zariadenie.
@@ -90,6 +93,9 @@ export class Scanner implements AfterViewInit, OnDestroy {
   private looking = false;
   /** snímky po sebe, ktoré čítačka nezvládla */
   private misses = 0;
+  /** číslo aktuálneho čítania; staršie, čo ešte čaká na snímku, sa podľa neho samo skončí */
+  private run = 0;
+  private linkSeen = 0;
 
   async ngAfterViewInit(): Promise<void> {
     if (!navigator.mediaDevices?.getUserMedia) return this.noCamera('nocamera');
@@ -127,7 +133,7 @@ export class Scanner implements AfterViewInit, OnDestroy {
   submitCode(): void {
     const code = productCode(this.typed);
     if (code) this.find(code);
-    else this.message.set('Toto číslo nesedí. Opíš všetky číslice pod čiarami, býva ich 8 alebo 13.');
+    else this.message.set('Toto číslo nesedí. Opíš všetky číslice pod čiarami, býva ich 8, 12 alebo 13.');
   }
 
   async fromPhoto(event: Event): Promise<void> {
@@ -152,36 +158,40 @@ export class Scanner implements AfterViewInit, OnDestroy {
     return this.detector;
   }
 
-  private resume(message = 'Namier na čiarový alebo QR kód.'): void {
+  private resume(message = AIM): void {
     this.message.set(message);
     if (!this.stream) return;
     this.state.set('scanning');
     clearTimeout(this.timer);
-    this.tick();
+    this.tick(++this.run);
   }
 
-  private async tick(): Promise<void> {
-    if (this.closed || this.state() !== 'scanning') return;
+  private async tick(run: number): Promise<void> {
+    const over = () => this.closed || run !== this.run || this.state() !== 'scanning';
+    if (over()) return;
     const video = this.video().nativeElement;
     try {
       if (video.readyState >= 2) {
         const found = await (await this.getDetector()).detect(video);
-        this.misses = 0;
         // medzitým mohla začať hľadať fotka alebo opísané číslo
-        if (this.closed || this.state() !== 'scanning') return;
+        if (over()) return;
+        this.misses = 0;
         const code = found.map(f => productCode(f.rawValue)).find(c => c && c !== this.ignored);
         if (code) { navigator.vibrate?.(60); return void this.find(code); }
         if (found.length && !found.some(f => productCode(f.rawValue))) {
-          this.message.set('Tento QR kód je len odkaz, výrobok v ňom nie je. Namier na čiarový kód.');
+          this.linkSeen = Date.now();
+          this.message.set(LINK);
+        } else if (this.message() === LINK && Date.now() - this.linkSeen > 1500) {
+          this.message.set(AIM);
         }
       }
     } catch (err) {
       console.warn('[skener]', err);
       // jedna zlá snímka nevadí, vypne sa až keď čítačka nefunguje vôbec
-      if (this.closed || this.state() !== 'scanning') return;
+      if (over()) return;
       if (++this.misses >= 8) return this.noCamera('nocamera', 'Čítačku kódov sa nepodarilo načítať. Opíš číslo pod čiarami.');
     }
-    this.timer = window.setTimeout(() => this.tick(), 140);
+    this.timer = window.setTimeout(() => this.tick(run), 140);
   }
 
   private async find(code: string): Promise<void> {

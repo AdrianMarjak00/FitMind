@@ -42,7 +42,7 @@ export class ChartsService {
     );
   }
 
-  getEntries(userId: string, entryType: string, days: number = 30, until: Date | null = null, limit: number = 100): Observable<any> {
+  getEntries(userId: string, entryType: string, days: number = 30, limit: number = 100, until: Date | null = null): Observable<any> {
     return from(this.data.getEntries(userId, entryType as EntryType, days, limit, until));
   }
 
