@@ -1,19 +1,22 @@
 import '@angular/compiler';
 import { Injector, runInInjectionContext } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { DeleteAccount } from '../src/app/components/settings/delete-account/delete-account';
 import { AuthService } from '../src/app/services/auth.service';
 import { FitDataService } from '../src/app/services/fit-data.service';
 
+afterEach(() => { vi.restoreAllMocks(); });
+
 it('zmazanie účtu prizná, keď sa údaje zmazali a účet nie, a dá sa dokončiť', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => { });
-  let fail: 'password' | 'account' | 'limit' | '' = 'password';
+  let fail: 'password' | 'offline' | 'account' | 'limit' | '' = 'password';
   const close = vi.fn();
   const auth = {
     needsPassword: () => true,
     deleteAccount: async (_password: string, deleteData: (uid: string) => Promise<void>) => {
       if (fail === 'password') throw { code: 'auth/wrong-password' };
+      if (fail === 'offline') throw { code: 'auth/network-request-failed' };
       await deleteData('u1');
       if (fail === 'limit') throw { code: 'auth/too-many-requests' };
       if (fail === 'account') throw { code: 'auth/network-request-failed' };
@@ -41,7 +44,15 @@ it('zmazanie účtu prizná, keď sa údaje zmazali a účet nie, a dá sa dokon
   fail = 'limit';
   await dialog.remove();
   expect(dialog.error()).toContain('účet ešte existuje');
-  expect(dialog.error()).toContain('chvíľu počkaj');
+  expect(dialog.error()).toContain('Počkaj pár minút');
+
+  // ďalší pokus spadne ešte pred mazaním: povie prečo, ale nezamlčí, že údaje už sú preč
+  fail = 'offline';
+  await dialog.remove();
+  expect(dialog.error()).toMatch(/^Bez internetu.*účet ešte existuje/);
+  fail = 'password';
+  await dialog.remove();
+  expect(dialog.error()).toMatch(/^Heslo nesedí.*účet ešte existuje/);
 
   fail = '';
   await dialog.remove();

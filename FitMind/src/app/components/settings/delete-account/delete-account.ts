@@ -11,11 +11,10 @@ const MESSAGES: Record<string, string> = {
   'auth/wrong-password': 'Heslo nesedí. Skús ho napísať znova.',
   'auth/invalid-credential': 'Heslo nesedí. Skús ho napísať znova.',
   'auth/too-many-requests': 'Priveľa pokusov. Počkaj pár minút a skús to znova.',
-  'auth/popup-closed-by-user': 'Okno na overenie sa zavrelo. Účet ostal, nič sa nezmazalo.',
+  'auth/popup-closed-by-user': 'Okno na overenie sa zavrelo, účet ostal.',
   'auth/network-request-failed': 'Bez internetu sa účet nedá zmazať. Skontroluj pripojenie.'
 };
 
-const PASSWORD = ['auth/wrong-password', 'auth/invalid-credential'];
 const HALFWAY = 'Údaje sme už začali mazať, ale účet ešte existuje. Dokonči to tlačidlom Zmazať natrvalo alebo napíš na fitmind.supp@gmail.com.';
 
 /** Zmazanie účtu aj so všetkými údajmi. Vyžaduje ho App Store, Google Play aj GDPR. */
@@ -76,8 +75,9 @@ export class DeleteAccount {
       this.ref.close(true);
     } catch (err: any) {
       console.error('Zmazanie účtu zlyhalo:', err);
-      const halfway = this.started() && !PASSWORD.includes(err?.code);
-      this.error.set(halfway ? HALFWAY + (err?.code === 'auth/too-many-requests' ? ' Bolo priveľa pokusov, preto chvíľu počkaj.' : '') : MESSAGES[err?.code] || 'Účet sa nepodarilo zmazať celý. Skús to znova alebo napíš na fitmind.supp@gmail.com.');
+      // príčina tohto pokusu aj to, že údaje už môžu byť preč z niektorého z predošlých
+      const cause = MESSAGES[err?.code], halfway = this.started() ? HALFWAY : '';
+      this.error.set([cause, halfway].filter(Boolean).join(' ') || 'Účet sa nepodarilo zmazať celý. Skús to znova alebo napíš na fitmind.supp@gmail.com.');
       this.ref.disableClose = false;
       this.busy.set(false);
     }

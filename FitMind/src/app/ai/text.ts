@@ -15,8 +15,8 @@ export function norm(input: string): string {
     .replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/ø/g, 'o')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    // tisíce pri kalóriách: "1 200 kcal", "1,200 kcal" aj "1.200 kcal" je 1200
-    .replace(/(^|[^\d.,])([1-9])[.,\s](\d{3})(?=\s*(?:kcal|kal|cal|kj))/g, '$1$2$3')
+    // tisíce pri kalóriách: "1 200 kcal", "1,200 kcal" aj "1.200 kcal" je 1200, "12 500 kJ" je 12500
+    .replace(/(^|[^\d.,])([1-9]\d?)[.,\s](\d{3})(?=\s*(?:kcal|kal|cal|kj))/g, '$1$2$3')
     .replace(/(\d),(\d)/g, '$1.$2')
     .replace(/(\d)\s*x\b/g, '$1 x ')
     .replace(/(\d)([a-z])/g, '$1 $2')
