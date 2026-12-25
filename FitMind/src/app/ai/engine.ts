@@ -3,7 +3,7 @@ import { askedFoods, askedNutrient, burnFood, burnLookup, compareFoods, excluded
 import { answerPending, followUp, hitFromName, nameOf, why } from './follow';
 import { CAPABILITIES, TOPICS, findTopic } from './knowledge';
 import { MUSCLE_EXERCISES, buildWorkoutPlan, workoutPlanText } from './planner';
-import { LOW_CARB, dayPlanText, parseMenuOptions, shoppingListText, weekPlanText, weekSeed } from './meal-planner';
+import { LOW_CARB, dayPlanText, buildDayPlan, parseMenuOptions, shoppingListText, weekPlanText, weekSeed } from './meal-planner';
 import { todayLine, weeklyReportText } from './coach';
 import { add, continueDialog, rowText } from './dialog';
 import { refer } from './refer';
@@ -18,6 +18,7 @@ import {
   Memory, num, proteinTarget, sortByTime, targetCalories, tdee, toEntryDay
 } from './context';
 import { care } from './care';
+import { offered, thread } from './thread';
 import { habitsTold, healthOf, healthTold } from './health';
 import { ASKS, ASKS_LAST, INSIDE, Meal, Segment, When, findMeal, findWhen, segment } from './clauses';
 import { answerHistory, verdict, rangeOf, twoDays } from './history';
@@ -30,7 +31,7 @@ import { safety, carefulTraining, literal, statedAge } from './safety';
 import {
   baseName, EAT_VERB, FoodHit, LOG_VERB, LOOKUP_WORDS, catalogFind, catalogHit, customIndex, findFoods, foodEntry, isContentWord, originalWord
 } from './food-text';
-import { fixTypos, norm, pick, round, tokens } from './text';
+import { parseNumber, fixTypos, norm, pick, round, tokens } from './text';
 import { durations, sleepSpan } from './time-text';
 
 export type { EngineAction, EngineResult } from './parse';
@@ -344,7 +345,7 @@ function rescue(message: string, ctx: CoachContext, guess: Guess): EngineResult 
     const memory = ctx.memory;
     if (plan.move === 'why' && memory) return { text: why(ctx, memory), actions: [], intent: 'why', memory };
     if (plan.move === 'verdict' && memory?.query) { const text = verdict(ctx, memory.query); return text ? { text, actions: [], intent: 'data', memory } : null; }
-    if (plan.move === 'another' && memory?.ask) { const s = mealSuggestion(ctx, `${full} ; ${memory.ask}`, memory.seen); return { text: s.text, actions: [], intent: 'meal', memory: { topic: 'meal', ask: memory.ask, seen: s.seen } }; }
+    if (plan.move === 'another' && memory?.ask) { const s = mealSuggestion(ctx, `${full} ; ${memory.ask}`, memory.seen); return { text: s.text, actions: [], intent: 'meal', memory: { topic: 'meal', ask: memory.ask, seen: s.seen, meals: s.meals } }; }
     if (plan.move === 'undo') return { text: 'Chceš zrušiť posledný zápis? Napíš „vymaž to“ a odstránim ho.', actions: [], intent: 'ask', memory };
     return null;
   }
@@ -383,6 +384,9 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
   const first = answer(say, ctx);
   let { firm: _firm, weak: _weak, ...result } = decide(say, first, ctx);
   if (!ctx.pending && !heard.ids.length) result = twoAnswers(say, result, ctx) || result;
+  // „mám celiakiu, môžem jesť kuskus?“: zapamätá si to a hneď aj odpovie
+  const wants = heard.ids.length && rest && /\b(?:mozem|smiem|da sa|je v|vadi)\b/.test(norm(rest)) && !/^(?:meal|fits|safety)/.test(result.intent) ? findFoods(norm(rest)).hits : [];
+  if (wants.length) result = { text: fitsToday(ctx, wants), actions: [], intent: 'fits', memory: { topic: 'nutrition', foods: wants.map(nameOf) } };
   const swells = heard.ids.length > 0 && /\bopuch|\bnapuch|\bosypem|\bzihlavk|\bvyrazk/.test(full);
   // "nemám rád cottage" po tipoch na jedlo: rovno ponúkne iné
   const swaps = !!ctx.memory?.ask && result.intent === 'meal' && !allergy;
@@ -397,8 +401,11 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
   const bad = !/^🚫/.test(result.text) && /^(?:topic:|need|pantry|nutrition|compare|insight|weekly)/.test(result.intent) ? clashes(result.text, checked) : [];
   if (bad.length) result.text += `\n\n⚠️ Máš zapísané **${mine.join(', ')}**, preto z toho vynechaj: ${bad.join(', ')}${mine.some(d => /laktóz|lepk/.test(d)) ? ', alebo siahni po verzii, ktorá ti neublíži' : ''}.`;
   // „a čo nutella s chlebom“: hodnoty sú pekné, ale nesmie ju
-  const looked = /^(?:nutrition|compare)$/.test(result.intent) && !/🚫|⚠️/.test(result.text) ? conflicts((result.memory?.foods || []).map(baseName), mine.filter(isAllergy)) : [], stop = looked.find(c => c.sure) || looked[0];
+  const asked = findFoods(full).hits;
+  const looked = /^(?:nutrition|compare)$/.test(result.intent) && !/🚫|⚠️/.test(result.text) ? conflicts((asked.length ? asked.map(h => h.item.name) : (result.memory?.foods || []).map(baseName)), mine.filter(isAllergy)) : [], stop = looked.find(c => c.sure) || looked[0];
   if (stop) result.text = `${stop.sure ? '🚫 **Toto radšej nie.**' : '⚠️ **Pozor.**'} ${same(stop) ? 'Máš zapísané' : `${stop.food}: ${stop.sure ? 'bežne to obsahuje' : 'môže to obsahovať'} ${stop.part} a máš zapísané`} **${stop.diet}**.\n\n${result.text}`;
+  // „a pohánku?“ po otázke, čo smie: najprv áno alebo nie, až potom čísla
+  else if (result.intent === 'nutrition' && /^(?:a|aj) \S+(?: \S+)?$/.test(full) && ctx.memory?.foods?.length && mine.some(isAllergy) && result.memory?.foods?.length) result.text = `✅ Bežne v tom nie je nič z toho, čo máš zapísané (${mine.filter(isAllergy).join(', ')}). ${mine.includes('bez lepku') ? 'Kupuj balenie s označením „bez lepku“, mohlo by byť znečistené múkou.' : 'Zloženie na obale si aj tak skontroluj.'}\n\n${result.text}`;
   // „zjedla som celú vaničku a hanbím sa“
   if (result.intent === 'log' && /\bhanb\w*|\bvycitk\w*|\bzlyhal\w*|\bprevinil\w*|\bsom hrozn\w*/.test(full)) result.text += '\n\n💚 Za jedlo sa hanbiť netreba, jeden deň nič nepokazí. Ďalšie jedlo si daj normálne, nič nevynechávaj a netrestaj sa. Ak sa ti to stáva často a trápi ťa to, **Chuť žiť 0800 221 080** poradí zadarmo a anonymne.';
   if (result.intent === 'log' && healthOf(ctx.profile, ctx.health).has('pregnant') && /\bzle\b|\bvraca\w*|\bnevolnos\w*/.test(full)) result.text += '\n\n🤰 Pri nevoľnosti pomáhajú malé suché sústa hneď ráno, jesť každé dve hodiny a piť po dúškoch. Ak neudržíš ani vodu, volaj **gynekológa**.';
@@ -472,7 +479,7 @@ function remember(result: EngineResult, message: string, ctx: CoachContext): Mem
   if (kind === 'today') return { topic: 'today', query: { metric: 'kcal', mode: 'day', daysAgo: 0 } };
   if (kind === 'weekly') return { topic: 'weekly', query: { metric: 'kcal', mode: 'average', range: { from: 6, to: 0, label: 'za posledných 7 dní' } } };
   if (kind === 'weight') return { topic: 'weight', query: { metric: 'weight', mode: 'day' } };
-  return { topic: kind, ...(kind === 'meal' ? { ask: norm(message) } : {}) };
+  return { topic: kind, ...(/^(?:muscle|plan|recipe|injury|technique|soreness)$/.test(kind) ? { said: norm(message) } : {}), ...(kind === 'meal' ? { ask: norm(message) } : {}) };
 }
 
 /** "dala som si…", "na večeru som mal…" – jedlo aj bez slovesa jesť */
@@ -572,6 +579,9 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   const danger = safety(full, ctx, !question && tells && EAT_VERB.test(full));
   const looked = !danger || /^(?:medical|pregnancy|too-low|injury-bone)$/.test(danger.id) ? care(full, ctx, question, !question && tells && EAT_VERB.test(full)) : null;
   if (looked) return { text: looked.text, actions: [], intent: looked.intent, firm: true, ...(looked.foods ? { memory: { topic: 'nutrition', foods: looked.foods } } : {}) };
+  const talk = !danger && !ctx.pending ? thread(full, message, ctx, question, !question && tells && EAT_VERB.test(full)) : null;
+  if (talk?.intent === 'repeat') return { ...logAgain(talk.memory!.foods!, ctx, findMeal(full), findWhen(full, ctx.now, message)), firm: true };
+  if (talk) return talk;
   if (danger) return { text: danger.text, actions: [], intent: `safety:${danger.id}` };
   const share = question || !tells ? mealSize(ctx, full) : null;
   if (share) return { text: share, actions: [], intent: 'needs', firm: true };
@@ -611,7 +621,7 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   // "večera do 400 kcal", "niečo pod 300 kcal na desiatu", "nízkosacharidová strava, čo na večeru"
   if (wantsMeal(full, findFoods(full).hits.length) || LOW_CARB.test(full) && /\bna (?:ranajky|obed|veceru|desiatu|olovrant)\b/.test(full) && /\bco\b|\bnieco\b|\btip\w*|\bnapad\w*/.test(full) && !tells) {
     const s = mealSuggestion(ctx, full);
-    return { text: `${s.text}${question ? '' : '\n\nAk si už jedol a chcel si to zapísať, napíš mi, čo to bolo.'}`, actions: [], intent: 'meal', firm: true, memory: { topic: 'meal', ask: full, seen: s.seen } };
+    return { text: `${s.text}${question ? '' : '\n\nAk si už jedol a chcel si to zapísať, napíš mi, čo to bolo.'}`, actions: [], intent: 'meal', firm: true, memory: { topic: 'meal', ask: full, seen: s.seen, meals: s.meals } };
   }
 
   // "mám ísť aj tak do posilňovne?" po štyroch hodinách spánku
@@ -644,7 +654,9 @@ function answer(message: string, ctx: CoachContext): EngineResult {
     return { text: burnFood(ctx, sport.item, about), actions: [], intent: 'burn' };
   }
   if ((cooks || question && PANTRY.test(full) || AT_HOME.test(full) && !EAT_VERB.test(full) && !/\bkcal|\bkalori/.test(full)) && !PAIN.test(full) && findFoods(full).hits.length) {
-    return { text: fromPantry(ctx, findFoods(full).hits), actions: [], intent: 'pantry', firm: cooks || AT_HOME.test(full), memory: { topic: 'meal', ask: full } };
+    const people = /\bpre (\S+) (?:lud\w*|osob\w*|osoby|deti|hladn\w*)/.exec(full), eaters = people ? parseNumber(people[1]) || 0 : /\bpre (?:dvoch|nas dvoch)\b/.test(full) ? 2 : 0;
+    const amounts = eaters > 1 && eaters < 13 ? `\n\n👥 **Na ${eaters} porcie rátaj:** ${findFoods(full).hits.map(h => { const n = norm(h.item.name), one = /smotan|syr|maslo/.test(n) ? 40 : /kurac|morc|bravc|hovadz|ryba|losos/.test(n) ? 150 : /ryza|cestov/.test(n) ? 70 : h.item.portion; return `${h.item.name.replace(/ \(.*$/, '').toLowerCase()} ${one * eaters} g${/ryza|cestov/.test(n) ? ' v suchom stave' : ''}`; }).join(', ')}.` : '';
+    return { text: fromPantry(ctx, findFoods(full).hits) + amounts, actions: [], intent: 'pantry', firm: cooks || AT_HOME.test(full), memory: { topic: 'meal', ask: full } };
   }
   // "zajtra na obed budem mať guláš, koľko to bude mať?"
   if (question && about.length && !tells && !sport && /\bkolko\b.*\b(?:bude|budu) (?:to )?(?:mat|mal\w*|kalori\w*|kcal)\b|\bkolko (?:to )?(?:bude|budu)\b/.test(full) && /\b(?:zajtra|budem|budeme|planujem|chystam|dnes|vecer)\b/.test(full)) {
@@ -749,7 +761,7 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   // "lacný obed do krabičky bez mäsa": chce konkrétne jedlo, nie všeobecné rady
   if (/^(?:nejak\w* |prosim |daj mi |chcem |hladam |potrebujem )*(?:lacn|rychl|zdrav|lahk|studen|tepl|jednoduch|dobr|vyzivn|proteinov|nizkokalorick|fit)\w* (?:\w+ )?(?:obed|vecer[au]|ranajky|desiat[au]|olovrant|snack)\b/.test(full) && !/\d ?(?:g|kcal)\b/.test(full) && !findFoods(full).hits.length) {
     const s = mealSuggestion(ctx, full);
-    return { text: s.text, actions: [], intent: 'meal', firm: true, memory: { topic: 'meal', ask: full, seen: s.seen } };
+    return { text: s.text, actions: [], intent: 'meal', firm: true, memory: { topic: 'meal', ask: full, seen: s.seen, meals: s.meals } };
   }
   const urgent = findTopic(full, true);
   if (urgent) return { text: urgent.answer(ctx, full), actions: [], intent: `topic:${urgent.id}` };
@@ -853,11 +865,12 @@ function answer(message: string, ctx: CoachContext): EngineResult {
       if (another) opts.seed = weekSeed(ctx.now) + Math.floor(Math.random() * 1e6) + 1;
       return { text: weekPlanText(ctx, opts), actions: [], intent: 'menu-week' };
     }
-    return { text: dayPlanText(ctx, opts), actions: [], intent: 'menu' };
+    const same = { ...opts, seed: Math.floor(Math.random() * 1e9) };
+    return { text: dayPlanText(ctx, same), actions: [], intent: 'menu', memory: { topic: 'menu', said: full, meals: offered(buildDayPlan(ctx, same).meals) } };
   }
   if (has(/(co|nieco|navrh\w*|odporuc\w*|porad\w*|tip\w*|recept\w*|inspirac\w*|napad\w*).*(jest|zjest|jedl\w*|ranajk\w*|snidan\w*|obed\w*|vecer\w*|desiat\w*|olovrant|snack|dat si|uvarit|navarit|pod zub)|co si (mam )?dat|co by som (si )?(mal\w* )?(si )?(dat|zjest|jest)\b|som hladn|mam hlad|\b(hrozny|velky|strasny|vlci) hlad|hladujem|co (mam )?(dnes )?varit/)) {
     const s = mealSuggestion(ctx, full);
-    return { text: s.text, actions: [], intent: 'meal', firm: dietsHere(full).length > 0, memory: { topic: 'meal', ask: full, seen: s.seen } };
+    return { text: s.text, actions: [], intent: 'meal', firm: dietsHere(full).length > 0, memory: { topic: 'meal', ask: full, seen: s.seen, meals: s.meals } };
   }
 
   if (has(/cvik|cvicen|cvicit|trening|posiln|spevn|precvic|vyrysov|zosiln|nabrat|chcem (vacs|silnejs|pevnejs)/)) {

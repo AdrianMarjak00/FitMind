@@ -1,5 +1,5 @@
 import { conflicts, fitsDiets, isAllergy, profileDiets, same } from './diet';
-import { CoachContext, currentWeight, dayTotals, targetCalories } from './context';
+import { CoachContext, Memory, currentWeight, dayTotals, targetCalories } from './context';
 import { ActivityItem } from './exercise-db';
 import { FoodHit, FoodIndex, customIndex, findFoods } from './food-text';
 import { foodGroup } from './history';
@@ -186,7 +186,7 @@ export function excludedFoods(text: string): string[] {
 }
 const MEAT_FISH = ['Ryba', 'Losos', 'Tuniak', 'Treska', 'Krevety', 'Kuracie prsia', 'Morčacie mäso', 'Hovädzie mäso', 'Bravčové mäso', 'Mleté mäso', 'Šunka', 'Hovädzí steak', 'Kuracie mäso', 'Slanina'];
 
-export interface Suggestion { text: string; seen: string[]; }
+export interface Suggestion { text: string; seen: string[]; meals?: Memory['meals']; }
 
 export function mealSuggestion(ctx: CoachContext, text: string, seen: string[] = []): Suggestion {
   const type = parseMealType(text) || mealByHour(ctx.now.getHours());
@@ -221,7 +221,7 @@ export function mealSuggestion(ctx: CoachContext, text: string, seen: string[] =
     lines.push(`  • ${meal.ingredients.map(ingredientText).join(', ')}`);
   });
   lines.push('', 'Keď si niečo z toho dáš, napíš mi to a zapíšem ti to. Ak ti niečo nesedí, napíš napríklad „bez rýb“ alebo „daj iné“.');
-  return { text: lines.join('\n'), seen: [...seen, ...meals.map(m => m.name)] };
+  return { text: lines.join('\n'), seen: [...seen, ...meals.map(m => m.name)], meals: meals.map(m => ({ name: m.name, type: m.type, kcal: m.calories, protein: m.protein, foods: m.ingredients.map(i => `${i.name} (${i.amount} ${i.unit})`) })) };
 }
 
 /** Kruhový tréning bez náčinia na toľko minút, koľko používateľ má. */

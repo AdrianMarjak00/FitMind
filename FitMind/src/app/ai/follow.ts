@@ -118,11 +118,13 @@ export function followUp(message: string, full: string, ctx: CoachContext, quest
   }
 
   // --- iný návrh jedla: "ryby neznášam, daj mi niečo iné", "a na obed?", "niečo ľahšie" ---
-  if (memory?.ask && count <= 14 && !EAT_VERB.test(full) && !LOG_VERB.test(full) &&
+  if (memory?.ask && !/^(?:menu|muscle|plan)$/.test(memory.topic) && count <= 14 && !EAT_VERB.test(full) && !LOG_VERB.test(full) &&
     (/\b(?:ine|iny|inu|inak|dalsi\w*|bez|okrem|neznasam|nejem|nemam|nechcem|nemusim|nechut\w*|radsej|lahs\w*|rychl\w*|lacn\w*|sladk\w*|slan\w*|tepl\w*|studen\w*|vegetarian\w*|vegan\w*|bezmasit\w*|menej kalori\w*|(?:do|pod|max) \d{2,3} ?(?:kcal|kalori\w*)|viac bielkovin|este nieco|este daco|varen\w*|varit|uvarit)\b/.test(full) ||
       (parseMealType(full) && /^(?:a|aj|co|este)\b/.test(full)))) {
-    const s = mealSuggestion(ctx, `${full} ; ${memory.ask}`, memory.seen);
-    return { text: s.text, actions: [], intent: 'meal', memory: { topic: 'meal', ask: `${full} ; ${memory.ask}`, seen: s.seen } };
+    // „a na obed?“ mení jedlo dňa, obmedzenia z predošlej otázky ostávajú
+    const before = parseMealType(full) ? memory.ask.replace(/\b(?:na |k )?(?:ranajk\w*|obed\w*|vecer\w*|desiat\w*|olovrant\w*)/g, ' ').replace(/\brano\b/g, ' ') : memory.ask;
+    const s = mealSuggestion(ctx, `${full} ; ${before}`, memory.seen);
+    return { text: s.text, actions: [], intent: 'meal', memory: { topic: 'meal', ask: `${full} ; ${before}`, seen: s.seen, meals: s.meals } };
   }
 
   // --- otázka na jedlo, o ktorom je reč: "koľko to má kalórií?", "a bielkovín?", "čo je lepšie?" ---

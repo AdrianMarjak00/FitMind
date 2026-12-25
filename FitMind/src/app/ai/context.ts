@@ -38,6 +38,10 @@ export interface Memory {
   ask?: string;
   /** jedlá, ktoré už navrhol, aby sa neopakovali */
   seen?: string[];
+  /** posledné navrhnuté jedlá aj so surovinami („daj mi recept na to prvé“) */
+  meals?: Array<{ name: string; type: 'breakfast' | 'lunch' | 'dinner' | 'snack'; kcal: number; protein: number; foods: string[] }>;
+  /** predošlá správa bez diakritiky, keď na nej záleží */
+  said?: string;
   /** záznamy vymazané v predošlej správe, aby sa dali vrátiť */
   removed?: Array<{ type: EntryType; data: any }>;
   /** obmedzenia zapamätané v predošlej správe, aby ich „vymaž to“ zrušilo */
