@@ -1,3 +1,4 @@
+import { fitsDiets, profileDiets } from './diet';
 import { CoachContext, currentWeight, dayTotals, targetCalories } from './context';
 import { ActivityItem } from './exercise-db';
 import { FoodHit, FoodIndex, customIndex, findFoods } from './food-text';
@@ -84,7 +85,7 @@ export function fitsToday(ctx: CoachContext, hits: FoodHit[]): string {
   if (!target) return `${cap(names)}: približne ${kcal} kcal. Či sa to zmestí, poviem, keď si v Nastaveniach doplníš vek, výšku a váhu.`;
   const tail = '\n\nZatiaľ som nič nezapísal. Keď si to dáš, napíš „zapíš to“.';
   if (after >= 0) return `✅ Áno, zmestí sa. ${cap(names)} má približne ${kcal} kcal a dnes ti ostáva ${left} kcal, potom by ti zostalo **${after} kcal**.` + tail;
-  const lots = left > 0 ? `Dnes ti ostáva ${left} kcal, takže by si bol ${-after} kcal nad cieľom.` : `Dnešný cieľ už máš naplnený, takže by to bolo ${kcal} kcal navyše.`;
+  const lots = left > 0 ? `Dnes ti ostáva ${left} kcal, takže by to bolo ${-after} kcal nad cieľ.` : `Dnešný cieľ už máš naplnený, takže by to bolo ${kcal} kcal navyše.`;
   return `🤏 Celé sa to nezmestí. ${cap(names)} má približne ${kcal} kcal. ${lots}` +
     (left > 80 ? ` Zmestí sa ti približne ${Math.max(10, Math.round(left / kcal * 10) * 10)} % z toho.` : '') + ' Ak máš na to veľkú chuť, daj si a zajtra jedz normálne, jeden deň nič nepokazí.' + tail;
 }
@@ -100,7 +101,9 @@ export function burnFood(ctx: CoachContext, item: ActivityItem, hits: FoodHit[])
 
 /** Čo sa dá spraviť z toho, čo má doma. */
 export function fromPantry(ctx: CoachContext, hits: FoodHit[]): string {
-  const names = Array.from(new Set(hits.map(h => h.item.name))), all = norm(names.join(' '));
+  // čo človek nesmie, z toho sa nevarí, aj keď to má doma
+  const diets = profileDiets(ctx), home = Array.from(new Set(hits.map(h => h.item.name))), ok = home.filter(n => fitsDiets(n, diets));
+  const names = ok.length ? ok : home, all = norm(names.join(' '));
   const target = targetCalories(ctx), left = target ? target - dayTotals(ctx).calories : 600;
   const quick: string[] = [];
   if (/vajc/.test(all)) {
@@ -119,7 +122,8 @@ export function fromPantry(ctx: CoachContext, hits: FoodHit[]): string {
     const bases = low.filter(n => /zemiak|ryz|cestovin|pohank|kuskus|bulgur|pseno|kaš|gnocchi/.test(norm(n))), has = /tvaroh|syr|mas|prsi|sunk|fazul|sosovic|cicer|tofu|ryb|losos|jogurt/.test(all);
     const rest = low.filter(n => !bases.includes(n));
     lines.push(`  • **${cap(low.slice(0, 3).join(' + '))}**: ${bases.length ? `${bases[0]} uvar domäkka` : 'priprav si prílohu, zemiaky alebo ryžu'}${rest.length ? `, ${rest.slice(0, 3).join(' a ')} podus na lyžici oleja s cibuľou, asi 10–15 minút` : ', potom opeč na lyžici oleja s cibuľou'}. Ochuť rascou alebo cesnakom.`);
-    if (!has) lines.push('  • Pridaj niečo s bielkovinami: vajce, tvaroh, syr alebo strukoviny, zasýti ťa to na dlhšie.');
+    const more = [['vajce', 'Vajce'], ['tvaroh', 'Tvaroh'], ['syr', 'Syr'], ['strukoviny', 'Fazuľa / strukoviny'], ['tofu', 'Tofu']].filter(([, food]) => fitsDiets(food, diets)).map(([n]) => n).slice(0, 4);
+    if (!has) lines.push(`  • Pridaj niečo s bielkovinami: ${more.slice(0, -1).join(', ')} alebo ${more[more.length - 1]}, zasýti ťa to na dlhšie.`);
   }
   if (target) lines.push('', left > 0 ? `Dnes ti ostáva ${left} kcal.` : 'Dnešný cieľ už máš naplnený, daj si radšej menšiu porciu.');
   lines.push('Nič som nezapísal. Keď to zješ, napíš mi, koľko toho bolo.');
@@ -164,6 +168,7 @@ export function mealSuggestion(ctx: CoachContext, text: string, seen: string[] =
     lines.push(left > 0 ? `Dnes ti ostáva ${left} kcal, porcie som nastavil približne na ${budget} kcal.` : 'Dnešný cieľ už máš naplnený, preto sú porcie menšie.');
   }
   lines.push('');
+  if (!meals.length) return { text: 'Nemám recept, ktorý by sedel so všetkým, čo vynechávaš, a nechcem ti navrhnúť niečo, čo nesmieš. Napíš mi, čo máš doma, napríklad „mám ryžu, kura a papriku“, a poskladáme z toho jedlo.', seen };
   meals.forEach(meal => {
     lines.push(`**${meal.name}** – ${meal.calories} kcal, bielkoviny ${meal.protein} g`);
     lines.push(`  • ${meal.ingredients.map(ingredientText).join(', ')}`);

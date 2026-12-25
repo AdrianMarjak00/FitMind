@@ -219,7 +219,7 @@ export const MORE_TOPICS: Topic[] = [
   },
   {
     id: 'vegan', first: true,
-    match: /^(?!.*\b(?:navrhn\w*|vymysli\w*|zostav\w*|poskladaj|sprav mi|jedalnic\w*|menu)\b)(?!.*\b(?:co (?:si )?(?:dnes |zajtra )?(?:dat|uvarit|navarit|mam (?:si )?dat))\b).*?(?:\b(?:vegan\w*|vegetarian\w*|rastlinn\w* strav\w*|bezmasit\w* strav\w*|na rastlinach|(?:bez|prestat jest|prestal\w* (?:som )?jest|prestanem jest|prestavam jest|nejem|nejest) mas[oa])\b(?!.*\b(?:jedalnic\w*|recept\w*|navrhn\w*|menu|na (?:obed|veceru|ranajky)|co (?:si )?(?:dat|uvarit|navarit|mam dnes))\b))/,
+    match: /^(?!.*\b(?:navrhn\w*|vymysli\w*|zostav\w*|poskladaj|sprav mi|jedalnic\w*|menu)\b)(?!.*\b(?:co (?:si |mu |jej |im |mi |nam |nej |tomu )?(?:dnes |zajtra )?(?:dat|dam|uvarit|uvarim|navarit|varit|mam (?:si )?dat|moze jest|mozem jest))|.*\b(?:co|nieco|tip\w*|napad\w*) (?:\w+ ){0,3}?na (?:\w+ )?(?:obed|veceru|ranajky|snidan\w*|desiatu|olovrant)\b).*?(?:\b(?:vegan\w*|vegetarian\w*|rastlinn\w* strav\w*|bezmasit\w* strav\w*|na rastlinach|(?:bez|prestat jest|prestal\w* (?:som )?jest|prestanem jest|prestavam jest|nejem|nejest) mas[oa])\b(?!.*\b(?:jedalnic\w*|recept\w*|navrhn\w*|menu|na (?:obed|veceru|ranajky)|co (?:si )?(?:dat|uvarit|navarit|mam dnes))\b))/,
     answer: ctx => {
       const kg = currentWeight(ctx);
       return '🌱 Bez mäsa sa dá žiť zdravo aj naberať svaly, len treba postrážiť pár vecí:\n\n' +
@@ -230,10 +230,14 @@ export const MORE_TOPICS: Topic[] = [
   },
   {
     id: 'lactose', first: true,
-    match: /^(?!.*\b(?:navrhn\w*|vymysli\w*|zostav\w*|poskladaj|sprav mi|jedalnic\w*|menu)\b)(?!.*\b(?:co (?:si )?(?:dnes |zajtra )?(?:dat|uvarit|navarit|mam (?:si )?dat))\b).*?(?:\b(?:lakto\w*|bezlakto\w*|lepok\w*|lepku|bezlepk\w*|celiak\w*|celiat\w*|gluten\w*)\b(?!.*\b(?:jedalnic\w*|recept\w*|navrhn\w*|menu|na (?:obed|veceru|ranajky))\b)|\b(?:po )?(?:mlie\w*|jogurt\w*|zmrzlin\w*|latte)\b.*\b(?:nafuk\w*|skrc\w*|skvrk\w*|hnack\w*|nerob\w* (?:mi )?dobre|na wc|na zachod|neznas\w*|zle mi)\b|\b(?:nafuk\w*|hnack\w*|neznas\w*)\b.*\b(?:mlie\w*|psenic\w*)\b)/,
-    answer: () => '🥛 **Laktóza:** ak ťa po mlieku nafukuje, vynechaj ho na dva týždne a potom skús znova. Väčšina ľudí znesie tvrdé syry, jogurt a malé množstvo mlieka. Bezlaktózové výrobky majú rovnaké kalórie, vápnik aj bielkoviny, zdravšie pre ostatných nie sú. V lekárni je aj enzým laktáza.\n\n' +
-      '🌾 **Lepok:** bez celiakie či citlivosti ho vynechávať netreba, bezlepkové pečivo býva kalorickejšie a má menej vlákniny. Ak máš podozrenie, **najprv choď na krvný test k lekárovi a až potom lepok vynechaj**, inak test nič neukáže.\n\n' +
-      'Pri potvrdenej celiakii sú bezpečné ryža, zemiaky, kukurica, pohánka, pšeno, strukoviny, mäso, vajcia a výrobky označené ako bezlepkové. Krv v stolici, chudnutie alebo dlhé hnačky nechaj vyšetriť.'
+    match: /^(?!.*\b(?:navrhn\w*|vymysli\w*|zostav\w*|poskladaj|sprav mi|jedalnic\w*|menu)\b)(?!.*\b(?:co (?:si |mu |jej |im |mi |nam |nej |tomu )?(?:dnes |zajtra )?(?:dat|dam|uvarit|uvarim|navarit|varit|mam (?:si )?dat|moze jest|mozem jest))|.*\b(?:co|nieco|tip\w*|napad\w*) (?:\w+ ){0,3}?na (?:\w+ )?(?:obed|veceru|ranajky|snidan\w*|desiatu|olovrant)\b).*?(?:\b(?:lakto\w*|bezlakto\w*|lepok\w*|lepku|bezlepk\w*|celiak\w*|celiat\w*|gluten\w*)\b(?!.*\b(?:jedalnic\w*|recept\w*|navrhn\w*|menu|na (?:obed|veceru|ranajky))\b)|\b(?:po )?(?:mlie\w*|jogurt\w*|zmrzlin\w*|latte)\b.*\b(?:nafuk\w*|skrc\w*|skvrk\w*|hnack\w*|nerob\w* (?:mi )?dobre|na wc|na zachod|neznas\w*|zle mi)\b|\b(?:nafuk\w*|hnack\w*|neznas\w*)\b.*\b(?:mlie\w*|psenic\w*)\b)/,
+    answer: (_ctx, text = '') => {
+      const gluten = '🌾 **Pri celiakii** musí ísť lepok preč úplne a natrvalo, aj omrvinky zo spoločného hriankovača. Bezpečné sú ryža, zemiaky, kukurica, pohánka, pšeno, strukoviny, mäso, vajcia, ovocie, zelenina a výrobky označené ako bezlepkové, aj ovos len s takým označením.\n\n' +
+        '**Len podozrenie?** Najprv choď na krvný test k lekárovi a až potom lepok vynechaj, inak test nič neukáže. Bez celiakie či citlivosti ho vynechávať netreba.';
+      const milk = '🥛 **Laktóza:** ak ťa po mlieku nafukuje, vynechaj ho na dva týždne a potom skús znova. Väčšina ľudí znesie tvrdé syry, jogurt a malé množstvo mlieka. Bezlaktózové výrobky majú rovnaké kalórie, vápnik aj bielkoviny. V lekárni je aj enzým laktáza. **Alergia na mliečnu bielkovinu** je niečo iné, tam bezlaktózové mlieko nepomôže.';
+      const g = /lepok|lepk|celia|glut|psenic/.test(text), m = /lakt|mlie|jogurt|zmrzlin|latte/.test(text);
+      return `${g === m ? `${gluten}\n\n${milk}` : g ? gluten : milk}\n\nKrv v stolici, chudnutie alebo dlhé hnačky nechaj vyšetriť.`;
+    }
   },
   {
     id: 'weigh-food', first: true,
@@ -245,7 +249,7 @@ export const MORE_TOPICS: Topic[] = [
   },
   {
     id: 'cheap', first: true,
-    match: /^(?!.*\b(?:navrhn\w*|vymysli\w*|zostav\w*|poskladaj|sprav mi|jedalnic\w*|menu)\b)(?!.*\b(?:co (?:si )?(?:dnes |zajtra )?(?:dat|uvarit|navarit|mam (?:si )?dat))\b)(?!.*\blacn\w* (?:\w+ )?(?:obed|vecer[aeu]|ranajky|desiat\w*|olovrant|jedlo) (?:do|na|bez|pre|z|s|pod)\b).*?(?:\b(?:lacn\w*|usetri\w*|usporn\w*|rozpocet\w*|za malo penaz\w*|za par eur|draz?s\w*|je drah\w*|drahe|eur (?:na|za)|do vyplat\w*|vyplat[auy] nestaci|zruinuj\w*|nemam peniaze|nizk\w* rozpoc\w*)\b(?=.*\b(?:jest|jedl\w*|strav\w*|bielkovin\w*|zdrav\w*|nakup\w*|potravin\w*|fit|kura|losos|den|tyzden|varit|svaly|makr\w*)\b)(?!.*\b(?:recept\w*|navrhn\w*|vecer[ua]|obed)\b))/,
+    match: /^(?!.*\b(?:navrhn\w*|vymysli\w*|zostav\w*|poskladaj|sprav mi|jedalnic\w*|menu)\b)(?!.*\b(?:co (?:si |mu |jej |im |mi |nam |nej |tomu )?(?:dnes |zajtra )?(?:dat|dam|uvarit|uvarim|navarit|varit|mam (?:si )?dat|moze jest|mozem jest))|.*\b(?:co|nieco|tip\w*|napad\w*) (?:\w+ ){0,3}?na (?:\w+ )?(?:obed|veceru|ranajky|snidan\w*|desiatu|olovrant)\b)(?!.*\blacn\w* (?:\w+ )?(?:obed|vecer[aeu]|ranajky|desiat\w*|olovrant|jedlo) (?:do|na|bez|pre|z|s|pod)\b).*?(?:\b(?:lacn\w*|usetri\w*|usporn\w*|rozpocet\w*|za malo penaz\w*|za par eur|draz?s\w*|je drah\w*|drahe|eur (?:na|za)|do vyplat\w*|vyplat[auy] nestaci|zruinuj\w*|nemam peniaze|nizk\w* rozpoc\w*)\b(?=.*\b(?:jest|jedl\w*|strav\w*|bielkovin\w*|zdrav\w*|nakup\w*|potravin\w*|fit|kura|losos|den|tyzden|varit|svaly|makr\w*)\b)(?!.*\b(?:recept\w*|navrhn\w*|vecer[ua]|obed)\b))/,
     answer: () => '💶 Zdravo sa dá jesť aj lacno, najdrahšie bývajú hotové „fit“ výrobky.\n\n**Lacné bielkoviny:** vajcia, tvaroh, šošovica, fazuľa, kuracie stehná a celé kura, tuniak a sardinky v konzerve, mlieko.\n' +
       '**Lacné prílohy:** ovsené vločky, ryža, zemiaky, cestoviny.\n**Zelenina:** mrazená, kapusta, mrkva a to, čo je v sezóne.\n\n  • var na dva až tri dni naraz a polovicu zamraz\n  • nakupuj podľa zoznamu a najedený, pozeraj cenu za kilo\n  • mäso kupuj v akcii a hneď porciuj do mrazničky, losos nahradí makrela alebo sardinky\n\nNapíš „nákupný zoznam“ alebo „navrhni lacný obed“ a pripravím ti ho.'
   },

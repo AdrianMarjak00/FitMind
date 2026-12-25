@@ -53,6 +53,11 @@ export class FitDataService {
     });
   }
 
+  /** Čo človek nesmie alebo nechce jesť; tréner podľa toho vyberá jedlá. */
+  saveDiet(userId: string, list: string[]): Promise<void> {
+    return this.run(() => setDoc(doc(this.firestore, 'users', userId), { dietaryRestrictions: list }, { merge: true }));
+  }
+
   // ---------------- Záznamy ----------------
 
   /** Záznamy za posledných N kalendárnych dní (1 = dnes), od najnovšieho; `until` = najneskôr dokedy. */

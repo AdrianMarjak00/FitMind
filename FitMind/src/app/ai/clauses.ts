@@ -293,6 +293,10 @@ export function segment(input: string, now: Date): Segment[] {
         else out.push({ text, raw: raw.trim(), when, dated: wasDated, meal, question, ...state });
       }
     }
+    // "zobral som si krabičku s kuraťom, ale nestihol som to zjesť"
+    if (/\b(?:nestihol|nestihla|nemohol|nemohla|zabudol|zabudla|nemal\w* cas)(?: som)?(?: si)?(?: to| ho| ju| ich)?(?: uz| ani)? (?:zjest|vypit)\b|\bnezjed(?:ol|la) (?:som )?(?:to|ho|ju|ich)\b(?! (?:cel|vsetk|do konca))|\b(?:to|ho|ju|ich) (?:som )?(?:nakoniec )?nezjed(?:ol|la)\b(?! (?:cel|vsetk|do konca))/.test(whole)) {
+      out.slice(first).forEach(s => { if (!s.skip) s.skip = 'negated'; });
+    }
     // "nakrájala som paradajky… a všetko zjedla"
     if (/\b(?:vsetko|to|cele|hned|potom|nasledne)(?: som)?(?: to| cele| vsetko)? (?:zjed|spapal|zhlt|sni?ed)|\bzjed\w+ (?:som )?(?:to|vsetko|cele)\b/.test(whole)) {
       out.slice(first).forEach(s => { if (s.skip === 'cooked') s.skip = ''; });

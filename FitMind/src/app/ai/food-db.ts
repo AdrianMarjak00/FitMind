@@ -97,7 +97,7 @@ export const FOODS: FoodItem[] = [
   f('Rožok', 'rozok|rozky|rozkov|pecivo|pecivom', 290, 9, 57, 3, 45, { pc: 45 }),
   f('Žemľa', 'zemla|zemle|kaiserka|kaiserky|houska', 280, 9, 55, 2.5, 60, { pc: 60 }),
   f('Tortilla', 'tortilla|tortila|wrap', 300, 8, 50, 7, 60, { pc: 60 }),
-  f('Knäckebrot', 'knackebrot|racio|ryzovy chlebik|ryzove chlebiky', 370, 9, 78, 2, 10, { pc: 10 }),
+  f('Knäckebrot', 'knackebrot|racio', 370, 9, 78, 2, 10, { pc: 10 }),
 
   // --- Hotové jedlá ---
   f('Bryndzové halušky', 'bryndzove halusky|halusky s bryndzou|halusky', 190, 7, 22, 8, 350),

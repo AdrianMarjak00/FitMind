@@ -1,3 +1,4 @@
+import { proteinIdeas } from './diet';
 import {
   CoachContext, average, dayTotals, lastDays, num, proteinTarget, sortByTime, targetCalories
 } from './context';
@@ -272,7 +273,7 @@ export function todayLine(ctx: CoachContext, added: { calories: number; protein:
   }
   if (pTarget) {
     lines.push(`Bielkoviny: ${protein} / ${pTarget} g.` +
-      (ctx.now.getHours() >= 16 && protein < pTarget * 0.6 ? ' Večer pridaj niečo bielkovinové – tvaroh, vajcia, mäso alebo strukoviny.' : ''));
+      (ctx.now.getHours() >= 16 && protein < pTarget * 0.6 ? ` Večer pridaj niečo bielkovinové: ${proteinIdeas(ctx)}.` : ''));
   }
   return lines;
 }

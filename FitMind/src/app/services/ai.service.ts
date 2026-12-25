@@ -171,6 +171,8 @@ export class AiService {
           const key = action.food.name.toLowerCase();
           this.customFoods = [...(this.customFoods || []).filter(f => f.name.toLowerCase() !== key), action.food];
           this.data.saveCustomFood(userId, action.food).catch(err => console.warn('[AI] jedlo sa nepodarilo zapamätať', err));
+        } else if (action.kind === 'diet') {
+          await this.data.saveDiet(userId, action.list).catch(err => console.warn('[AI] obmedzenie sa nepodarilo uložiť', err));
         } else if (action.kind === 'remove') {
           await this.data.deleteEntry(userId, action.type, action.id);
         } else if (action.kind === 'undo') {

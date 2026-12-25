@@ -10,7 +10,9 @@ export type EngineAction =
   /** Vymaž jeden starší záznam (nie z posledného zápisu). */
   | { kind: 'remove'; type: EntryType; id: string }
   /** Zapamätaj si nové jedlo, aby ho tréner nabudúce poznal. */
-  | { kind: 'learn'; food: CustomFood };
+  | { kind: 'learn'; food: CustomFood }
+  /** Zapamätaj si, čo človek nesmie alebo nechce jesť (celý nový zoznam do profilu). */
+  | { kind: 'diet'; list: string[] };
 
 export interface EngineResult {
   text: string;
@@ -35,7 +37,7 @@ export interface EngineResult {
 // ------------------------------------------------------------
 
 export function parseMealType(text: string): MealType | null {
-  if (/ranajk|\brano\b|na lacno/.test(text)) return 'breakfast';
+  if (/ranajk|\brano\b|na lacno|\bsnidan|\bfru?stik/.test(text)) return 'breakfast';
   if (/desiat|olovrant|snack|maskrt|poobede|popoludni/.test(text)) return 'snack';
   if (/\bobed|naobed/.test(text)) return 'lunch';
   if (/\bvecer(?!a som)|vecera\b/.test(text)) return 'dinner';

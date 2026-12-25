@@ -76,7 +76,7 @@ export const MORE_FOODS: RegionalRow[] = [
   ['Vanilkové rožky', 'vanilkove rozky|vanilkovy rozok|vanilkove rozteky|vanilkove rohliky|vanilkovy rohlicek', 500, 7, 50, 31, 45, { pc: 9 }],
   ['Linecké pečivo', 'linecke|linecke kolaciky|linecke pecivo|linecke cukrovi|linecke koliecka', 470, 6, 60, 23, 36, { pc: 12 }],
   ['Medovníčky', 'medovnicky|medovnicek|pernicky|pernicek|pernik|perniky', 380, 6, 75, 6, 36, { pc: 12 }],
-  ['Vianočné pečivo', 'vianocne pecivo|vianocne kolaciky|vianocne zakusky|vianocne cukrovi|cukrovi|drobne pecivo|zakusky z plechu', 460, 6, 55, 24, 60, { pc: 12 }],
+  ['Vianočné pečivo', 'vianocne pecivo|vianocne kolaciky|vianocne zakusky|vianocne cukrovi|drobne pecivo|zakusky z plechu', 460, 6, 55, 24, 60, { pc: 12 }],
   ['Kokosky', 'kokosky|kokoska', 440, 5, 50, 24, 36, { pc: 12 }],
   ['Salónky', 'salonky|salonka|saloniek', 440, 3, 62, 20, 36, { pc: 12 }],
   ['Bobaľky s makom', 'bobalky|bobalky s makom|opekance|opekance s makom|bobalky s kapustou', 300, 8, 48, 9, 200],

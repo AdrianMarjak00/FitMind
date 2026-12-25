@@ -1,3 +1,4 @@
+import { proteinIdeas } from './diet';
 import { When, findMeal, findWhen } from './clauses';
 import {
   CoachContext, DayTotals, Query, average, currentWeight, dayTotals, num, onDay, proteinTarget, sortByTime, targetCalories, toEntryDay
@@ -98,7 +99,7 @@ export function rangeOf(t: string, now: Date): { from: number; to: number; label
 }
 
 /** Dva dni v jednej otázke: "v sobotu či v nedeľu", "dnes alebo včera". */
-function twoDays(raw: string, now: Date): [When, When] | null {
+export function twoDays(raw: string, now: Date): [When, When] | null {
   const parts = norm(raw).split(/\b(?:ci|alebo|nez|ako|a|vs|oproti)\b/);
   const found = parts.map(p => findWhen(p, now)).filter((w): w is When => !!w);
   const seen = found.filter((w, i) => found.findIndex(x => x.daysAgo === w.daysAgo) === i);
@@ -634,7 +635,7 @@ export function verdict(ctx: CoachContext, q: Query): string | null {
   }
   if (q.metric === 'protein') {
     const goal = proteinTarget(ctx), have = dayTotals(ctx, dateOf(ago, ctx.now)).protein;
-    return goal ? have >= goal * 0.9 ? `Je to dobré: ${have} g z cieľa ${goal} g.` : `Je to menej, než by sa hodilo: ${have} g z cieľa ${goal} g. Pomôže tvaroh, vajcia, mäso, ryby alebo strukoviny.` : null;
+    return goal ? have >= goal * 0.9 ? `Je to dobré: ${have} g z cieľa ${goal} g.` : `Je to menej, než by sa hodilo: ${have} g z cieľa ${goal} g. Pomôže ${proteinIdeas(ctx)}.` : null;
   }
   if (q.metric === 'kcal' || q.metric === 'items' || q.metric === 'summary') return ago || ctx.now.getHours() >= 21 ? judge(ctx, ago) : 'Deň ešte neskončil, takže to neber ako hotové číslo. Dojedz normálne, hlavne niečo s bielkovinami.';
   return null;

@@ -148,7 +148,7 @@ export const WORLD_FOODS: RegionalRow[] = [
   ['Jogurt s ovocím', 'jogurt s ovocim|biely jogurt s ovocim|jogurt s jahodami|jogurt s cucoriedkami', 75, 3.5, 10, 2.2, 230, { pc: 230 }],
   ['Proteínové palacinky', 'proteinove palacinky|proteinova palacinka|proteinove lievance|bananove lievance|ovsene palacinky|bananove palacinky|ovsene lievance', 180, 12, 19, 6, 180, { pc: 60 }],
   ['Proteínový chlieb', 'proteinovy chlieb|proteinove pecivo|proteinovy rozok|keto chlieb|nizkosacharidovy chlieb', 250, 22, 14, 11, 50, { sl: 45 }],
-  ['Ryžový chlebíček', 'ryzovy chlebicek|ryzove chlebicky|ryzovych chlebickov|kukuricny chlebicek|kukuricne chlebicky|kukuricnych chlebickov|racio|racio chlebicky|burizonovy chlebicek|polystyren', 385, 8, 81, 3, 16, { pc: 8, sl: 8 }],
+  ['Ryžový chlebíček', 'ryzovy chlebik|ryzove chlebiky|ryzovych chlebikov|ryzovy chlebicek|ryzove chlebicky|ryzovych chlebickov|kukuricny chlebicek|kukuricne chlebicky|kukuricnych chlebickov|racio|racio chlebicky|burizonovy chlebicek|polystyren', 385, 8, 81, 3, 16, { pc: 8, sl: 8 }],
   ['Slané tyčinky', 'slane tycinky|slanych tyciniek|tycinky slane|grisiny|grissini|precliky|bake rolls|slane pecivo', 400, 11, 73, 7, 50, { pc: 2 }],
 
   // --- Sladké ---
@@ -196,6 +196,15 @@ export const WORLD_FOODS: RegionalRow[] = [
   ['Kokosová voda', 'kokosova voda|kokosovej vody', 19, 0.5, 4, 0, 330, { d: true, pc: 330 }],
   ['Kokosové mlieko', 'kokosove mlieko|kokosoveho mlieka|kokosova smotana', 190, 1.8, 3, 19, 60],
   ['Bylinkový čaj', 'ovocny caj|bylinkovy caj|matovy caj|harmancekovy caj|sipkovy caj|zazvorovy caj|bylinkac|bylinkoveho caju|lipovy caj', 1, 0, 0.2, 0, 300, { d: true, pc: 300 }],
+
+  // --- Mäso, zelenina a sladké, ktoré chýbali ---
+  ['Teľacie mäso', 'telacie|telacie maso|telacieho|telacim|telaci rezen|telacie na smotane', 190, 31, 0, 6.6, 150],
+  ['Bravčový bôčik', 'bocik|bocika|bocikom|bravcovy bocik|bravcovy bok|peceny bocik|udeny bocik', 480, 12, 0, 48, 100, { sl: 25 }],
+  ['Petržlen', 'petrzlen|petrzlenu|petrzlenova vnat', 40, 2.5, 7, 0.6, 15],
+  ['Pór', 'por|poru|porom', 45, 1.5, 9, 0.3, 80],
+  ['Cukrová vata', 'cukrova vata|cukrovu vatu|cukrovej vaty', 390, 0, 98, 0, 25, { pc: 25 }],
+  ['Osie hniezdo', 'osie hniezda|osie hniezdo|osich hniezd|osie hniezdocko', 370, 6.5, 48, 17, 50, { pc: 50 }],
+  ['Živánska pečienka', 'zivanska|zivansku|zivanskej|zivanska pecienka', 165, 9, 10, 10, 350],
 
   // --- Doplnky, dochucovadlá, tuky ---
   ['Kazeín', 'kazein|kazeinu|nocny protein|micelarny kazein', 365, 78, 6, 2, 30, { pc: 30 }],
