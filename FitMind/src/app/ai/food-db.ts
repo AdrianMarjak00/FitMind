@@ -256,7 +256,7 @@ export const FOODS: FoodItem[] = [
   f('Oblátky', 'oblatky|oblatka|vafle|vafla|kupelne oblatky', 520, 6, 62, 27, 30, { pc: 15 }),
   f('Nanuk v čokoláde', 'magnum|nanuk v cokolade|misa|eskimo', 300, 4, 28, 19, 80, { pc: 80 }),
   f('Termix', 'termix|termixy|termixu|kakaovy termix|vanilkovy termix', 140, 7, 17, 5, 90, { pc: 90 }),
-  f('Pribináčik', 'pribinacik|lipanek|tvarohovy dezert|bobik|monte|smotanovy dezert', 190, 6, 15, 12, 80, { pc: 80 }),
+  f('Pribináčik', 'pribinacik|tvarohovy dezert|bobik|monte|smotanovy dezert', 190, 6, 15, 12, 80, { pc: 80 }),
   f('Jogurtový nápoj', 'jogurtovy napoj|actimel|activia napoj|pitny jogurt', 75, 2.8, 11, 1.6, 250, { d: true, pc: 250 }),
   f('Croissant', 'croissant|kroasan|croissanty|7 days', 420, 8, 45, 23, 60, { pc: 60 }),
   f('Vianočka', 'vianocka|mazanec|brioška|brioska|loupak|makovka|makovnik|orechovnik', 330, 8, 55, 9, 60, { pc: 60 }),

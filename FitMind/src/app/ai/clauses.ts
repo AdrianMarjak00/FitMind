@@ -299,6 +299,8 @@ export function segment(input: string, now: Date): Segment[] {
         // "vnuk mi dal hodinky a tie mi narátali 6200 krokov": moje kroky
         if (/\b(?:narata|namera|ukaza|napocita|natika|spocita)l\w*\b.*\d ?krok/.test(text)) state = { skip: '', future: false };
         else if (other || theirs) state = { skip: 'other', future: false };
+        // "šéf nadával, nálada pod psa": nálada je moja
+        else if (state.skip === 'other' && /^(?:a |ale |no |takze )*(?:nalad\w*|stres\w*|vah\w*|spanok)\b/.test(text) && !/\b(?:jeho|jej|ich)\b/.test(text)) state = { skip: '', future: false };
         else if (HABIT.test(text) && !/\b(?:dnes|dneska|vcera|predvcerom)\b/.test(text)) state = { skip: 'habit', future: false };
         else if (almost) state = { skip: 'negated', future: false };
         else if (negated) state = { skip: 'negated', future: false };
@@ -312,7 +314,8 @@ export function segment(input: string, now: Date): Segment[] {
         else if (state.skip === 'negated' && /^(?:ale|len|iba) (?!(?:ani|nie|bez|az|zajtra|potom)\b)/.test(text) && !me && !eats && /\bne(?:mal|jed|zjed|dal|pil|vypil)\w*/.test(out[out.length - 1]?.text || '') && !ASKS.test(text)) { state = { skip: '', future: false }; said = `mal som ${text.replace(/^(?:ale|len|iba) (?:len |iba |radsej |aj )?/, '')}`; }
         else if (me || eats || bought || /^(?:ja|mne|len|iba|zato|okrem)\b/.test(text)) {
           state = { skip: '', future: false };
-          if (asks && !sentence.question && eats && !ASKS.test(text)) question = false;
+          // "koľko som | dnes vypila": opytovacie slovo ostalo v predošlej časti
+          if (asks && !sentence.question && eats && !ASKS.test(text) && !/\b(?:kolko\w*|co|ak[yeau]|kedy)(?: (?:som|sme|si|sa|mi|to|vlastne))*$/.test(out[out.length - 1]?.text || '')) question = false;
         }
         // "mám slabé ramená, tak mi povedz nejaké cviky": otázka je až v ďalšej časti vety
         if (i > 0 && !question && !eats && ASKS.test(text)) question = true;

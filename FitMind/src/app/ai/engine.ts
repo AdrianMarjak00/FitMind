@@ -6,6 +6,8 @@ import { MUSCLE_EXERCISES, buildWorkoutPlan, workoutPlanText } from './planner';
 import { LOW_CARB, dayPlanText, parseMenuOptions, shoppingListText, weekPlanText, weekSeed } from './meal-planner';
 import { todayLine, weeklyReportText } from './coach';
 import { add, continueDialog, rowText } from './dialog';
+import { refer } from './refer';
+import { rephrase } from './rephrase';
 import { detectExercise, detectMood, detectNight, detectSleep, detectStress, detectWeight, findActivities } from './detect-body';
 import { askCalories, detectFood } from './detect-food';
 import { EngineAction, EngineResult, MEAL_SK, Parse, entryDate, mealByHour, note } from './parse';
@@ -351,7 +353,7 @@ function rescue(message: string, ctx: CoachContext, guess: Guess): EngineResult 
 export function respond(message: string, ctx: CoachContext): EngineResult {
   // starší alebo ručne upravený záznam bez názvu sa nesmie ukázať ako „undefined“
   if (ctx.entries.food.some(e => !e.name)) ctx = { ...ctx, entries: { ...ctx.entries, food: ctx.entries.food.filter(e => e.name || num(e.calories)).map(e => e.name ? e : { ...e, name: 'Jedlo bez názvu' }) } };
-  const text = fixTypos(message), full = norm(text), known = profileDiets(ctx);
+  const text = rephrase(fixTypos(message)), full = norm(text), known = profileDiets(ctx);
   // "už jem lepok", "už nie som vegán", alebo „vymaž to“ hneď po tom, čo si tréner niečo zapamätal
   const fresh = (ctx.memory?.diets || []).filter(d => known.includes(d)), back = fresh.length > 0 && TAKES_BACK.test(full);
   const gone = back ? fresh : dietsDropped(text, known);
@@ -456,6 +458,8 @@ function remember(result: EngineResult, message: string, ctx: CoachContext): Mem
   // "dnes vážim 84" a potom "a koľko pred týždňom?"
   const saved = result.actions.find(a => a.kind === 'save');
   if (saved && kind === 'log' && /^(?:weight|sleep|mood|stress)$/.test((saved as any).type)) return { topic: 'data', query: { metric: (saved as any).type, mode: 'day', daysAgo: 0 } };
+  // "večer si dám kurací šalát" a potom "tak som si ho dal"
+  if (kind === 'future') { const plan = findFoods(norm(message)).hits; if (plan.length) return { topic: 'nutrition', foods: plan.map(nameOf) }; }
   if (kind === 'today') return { topic: 'today', query: { metric: 'kcal', mode: 'day', daysAgo: 0 } };
   if (kind === 'weekly') return { topic: 'weekly', query: { metric: 'kcal', mode: 'average', range: { from: 6, to: 0, label: 'za posledných 7 dní' } } };
   if (kind === 'weight') return { topic: 'weight', query: { metric: 'weight', mode: 'day' } };
@@ -504,6 +508,25 @@ const AT_HOME = /^(?:(?:teraz|aktualne|dnes|no|tak|ahoj) )*(?:(?:mam|mame|ostal\
 const PANTRY = /\b(?:mam|mame|ostal\w*|zostal\w*|zvysil\w*|nasiel|nasla|nasli|objavil\w*)\b.*\b(?:doma|v chladnicke|v spajzi|len|iba|este)\b.*\b(?:co|recept|napad\w*|navrhn\w*|porad\w*|uvarit|navarit|spravit|vymysli\w*)\b|\bco (?:mam |by som |sa da |mozem |si )*(?:z toho|s tym|z tychto|z tohto|z tejto|z tych)\b|\bco (?:mam |by som |sa da |mozem |viem |si )*(?:uvar\w*|navar\w*|sprav\w*|urob\w*|pripravi\w*) (?:z|zo|s|so) /;
 /** "z vajec a zemiakov čo navariť", "čo so zvyškami ryže a vajec" */
 const COOK_FROM = /^(?:(?:a|no|prosim|tak) )*(?:mam )?(?:z|zo|s|so) (?:\w+ ){1,9}?(?:co|nieco) (?:(?:sa|by|mam|mozem|viem|si|som|da|rychle|dobre) )*(?:navar\w*|uvar\w*|sprav\w*|urob\w*|priprav\w*|vymysl\w*|upiect|upecie\w*)\b|\bco (?:(?:mam|mozem|spravit|urobit|robit|sa da|by som) )*(?:s|so) (?:zvysk\w*|zostatk\w*|zvysnut\w*|ostatn\w*) \w+/;
+/** "chcel som ísť do fitka, ale ostal som doma", "obed som vynechal", "včera som nič nepil": nestalo sa nič, čo by sa dalo zapísať. */
+function skipped(full: string, ctx: CoachContext): string | null {
+  if (tokens(full).length > 16 || /\balebo\b|\b\d+ ?(?:min|km|kcal|g|kg)\b/.test(full)) return null;
+  const plan = /\b(?:chcel\w* som|som chcel\w*|mal\w* som (?:v plane |dnes |vcera |vecer )*(?:ist|cvicit|behat|plavat|trenovat|prist)|mal\w* som mat|planoval\w* som)\b.*?\b(?:ale|lenze|no|nakoniec|napokon)\b(.*)$/.exec(full);
+  const off = plan && /\b(?:ostal\w*|zostal\w*|nesiel|nesla|nebol\w*|nevysl\w*|zrusil\w*|zrusen\w*|odpadol|odpadl\w*|vykaslal\w*|nestihol|nestihla|zaspal\w*|prsal\w*|zatvoren\w*|zavret\w*|nechcel\w* sa|neslo|gauc\w*|nedal\w*|nic z toho)\b/.test(plan[1]);
+  if (off && !EAT_VERB.test(plan![1]) && !(findFoods(plan![1]).hits.length)) {
+    return `👌 To sa stáva, nič nezapisujem. ${findActivities(full).length || /\bfit|\bgym|\bposil|\bcvic|\btren/.test(full) ? 'Jeden vynechaný tréning na výsledku nič nezmení. Ak máš chuť, stačí dnes 15 minút chôdze, a na ďalší tréning choď podľa plánu.' : 'Keď niečo zješ alebo si zacvičíš, stačí mi napísať.'}`;
+  }
+  const meal = /\b(obed|ranajky|veceru|desiatu|olovrant)\b/.exec(full);
+  if (meal && /\b(?:vynechal\w*|preskocil\w*|nestihol|nestihla|nemal\w* som cas)\b/.test(full) && !findFoods(full).hits.length && !/\b(?:kazdy|vzdy|stale|casto|pravidelne|zacal\w*|uz (?:tyzden|mesiac|\w+ dn\w*))\b/.test(full)) {
+    const have = Math.round(num(dayTotals(ctx, ctx.now).calories)), goal = targetCalories(ctx), when = findWhen(full, ctx.now);
+    return `👌 Dobre, ${meal[1] === 'obed' || meal[1] === 'olovrant' ? meal[1] : { ranajky: 'raňajky', veceru: 'večeru', desiatu: 'desiatu' }[meal[1]]} nerátam.${when?.daysAgo ? '' : ` ${have ? `Zatiaľ máš dnes ${have}${goal ? ` z ${goal}` : ''} kcal.` : 'Dnes zatiaľ nemáš zapísané nič.'} Daj si pri najbližšom jedle poriadnu porciu s bielkovinami, nech ťa večer nedobehne hlad. Ak chceš nápad, napíš „čo si mám dať na jedenie“.`}`;
+  }
+  if (/\bnic (?:som )?nepil\w*|\bnepil\w* som (?:nic|ziadn\w* (?:alkohol|pivo|vino))|\bziadn\w* alkohol\b/.test(full) && /\bsom\b/.test(full) && !findFoods(full.replace(/\balkohol\w*/g, '')).hits.some(h => !/pivo|vino|alkohol/i.test(h.item.name))) {
+    return '👍 Super, bez alkoholu sa lepšie spí aj regeneruje. Nie je čo zapisovať, do denníka ide len to, čo vypiješ alebo zješ.';
+  }
+  return null;
+}
+
 /** "ja som sa len pýtal na nápad", "to som nejedol" */
 const ONLY_ASKED = /\b(?:len|iba|jen) (?:som )?(?:sa )?(?:ta )?(?:pytal\w*|opytal\w*|spytal\w*|pytam)\b|\b(?:som sa|sa) (?:ta )?(?:len|iba|jen) (?:pytal\w*|opytal\w*|spytal\w*|pytam)\b|\b(?:bola|bol|je) to (?:len|iba) otazk\w*|\bto (?:bola|je) (?:len|iba) otazk\w*|^(?:(?:ale|nie|ved|no|hej|pockaj) )*(?:to |ja )?(?:som|sme) (?:to |este |vobec |nic |z toho |ale )*ne(?:zjedol|zjedla|jedol|jedla|mal|mala|pil|pila|vypil|vypila)(?: (?:to|este|vobec|nic|z toho|ho|ju|ich))*$|^(?:(?:ale|nie|ved|no|hej|pockaj) )*ne(?:zjedol|zjedla|jedol|jedla|mal|mala) som (?:to|este|vobec|nic|ho|ju|ich)(?: (?:to|este|vobec|nic|z toho))*$/;
 /** "môžem rezeň?", "smiem pivo?" */
@@ -511,7 +534,7 @@ const MAY = /^(?:(?:a|no|tak|teda|hej|ahoj) )*(?:mozem|smiem|mozeme) (?:si )?(?!
 /** "môžem ísť dnes behať?" */
 const MOVE = /^(?:(?:a|no|tak|teda|hej|ahoj) )*(?:mozem|smiem|mozeme) (?:(?:si|dnes|zajtra|teraz|vecer|aj|uz|ist|zacat) )*(?:zabeh\w*|beh\w*|cvic\w*|zacvic\w*|posil\w*|plav\w*|bicykl\w*|na \w+|do (?:fitka|gymu|posiln\w*)|tren\w*|hrat \w+|kracat|chodit)(?: (?:dnes|zajtra|teraz|vecer|rano))?$/;
 /** "zmestí sa mi ešte pizza?", "keby som si dal dve pivá" */
-const FITS = /\b(?:priestor|miesto|rezerv\w*) na\b|\b(?:zmest\w*|vojd\w*|vopch\w*)\b|\b(?:mozem|smiem|mohol by som|mohla by som) (?:si )?(?:(?:este|dnes|vecer|teraz|k tomu|potom|zajtra|na \w+) )*(?:dat|zjest|vypit)\b|\b(?:keby|ak|ked) (?:som )?(?:si )?(?:\w+ ){0,4}?(?:dal|dala|zjem|zjedol|zjedla|vypijem|vypil|vypila|dam)\b/;
+const FITS = /\b(?:dal\w*|vypil\w*|zjed\w*) by som si\b.*\b(?:co myslis|co ty na to|je to ok|moze byt|mozem|neva|nevadi)\b|\b(?:priestor|miesto|rezerv\w*) na\b|\b(?:zmest\w*|vojd\w*|vopch\w*)\b|\b(?:mozem|smiem|mohol by som|mohla by som) (?:si )?(?:(?:este|dnes|vecer|teraz|k tomu|potom|zajtra|na \w+) )*(?:dat|zjest|vypit)\b|\b(?:keby|ak|ked) (?:som )?(?:si )?(?:\w+ ){0,4}?(?:dal|dala|zjem|zjedol|zjedla|vypijem|vypil|vypila|dam)\b/;
 
 /** Žiadosť o plán, recept či tréning, nie zápis: "daj mi cvičenie doma, mám 20 min čas". */
 const REQUEST = /^(?:daj mi |chcem |potrebujem |hladam )?nieco (?:\w+ )?(?:do \d|sladke|slane|teple|rychle|lahke|studene|male|zdrave)|\bdaj mi (?:\w+ )?(?:nieco|napad)|\bspotrebuj|\bkrok za krokom|jedalnic|nakupn\w* zoznam|zoznam na nakup|\bplan(?!k)\w*|\bmenu\b|recept|navrhn|odporuc|porad\w* mi|\btip\w*|\b(?:daj|sprav|urob|vymysli|napis|ukaz|potrebujem|hladam|chcem)\b.*(?:cvicen|trening|cviky)|\bmam (?:tak |asi |len |iba |dnes |na to )*\d+ ?(?:min\w*|hod\w*) ?(?:cas\w*|voln\w*)|\bcas (?:len |iba |tak )?\d+ min/;
@@ -567,6 +590,10 @@ function answer(message: string, ctx: CoachContext): EngineResult {
     return { text: saved ? '↩️ Prepáč, zle som ti porozumel. Zápis som zrušil, v denníku nie je.\n\nSpýtaj sa ma ešte raz, pokojne inými slovami.' : '👌 Rozumiem, nič som nezapísal. Do denníka ide len to, čo naozaj zješ. Pokojne sa pýtaj ďalej.', actions: saved ? [{ kind: 'undo' }] : [], intent: saved ? 'undo' : 'ok', firm: true, memory: ctx.memory };
   }
 
+  const missed = question ? null : skipped(full, ctx);
+  if (missed) return { text: missed, actions: [], intent: 'ok', firm: true, memory: ctx.memory };
+  const about0 = refer(full, ctx, question);
+  if (about0) return { ...about0, firm: true };
   const edit = continueDialog(message, full, ctx, question);
   if (edit) return { ...withRest(edit, parts, full, ctx), firm: !!ctx.lastBatch?.length || !!ctx.memory?.removed?.length };
 
@@ -625,7 +652,8 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   const stuck = /\bnechudn(?:em|ie)\b|\bvaha (?:mi |sa mi |sa )?(?:stoji|stagnuje|neklesa|nehybe)|\bstojim na mieste\b/.test(full) && !tells;
   if (stuck || (question ? !tells : !!ctx.memory?.query)) {
     const own = answerHistory(message, ctx, question || stuck);
-    if (own) return own;
+    // "koľko som dnes vypila?" nie je otázka na spánok
+    if (own) return own.text.startsWith('🥤') ? { ...own, firm: true } : own;
   }
 
   if (!question && /\b(?:uz )?(?:nie som|nedrzim|nejem|skoncil\w* som) (?:uz )?(?:na |s )?(?:keto|low ?carb|nizkosacharid)/.test(full) && tokens(full).length <= 7) {
@@ -702,7 +730,7 @@ function answer(message: string, ctx: CoachContext): EngineResult {
 
   if (!has(/\bako\b/) && has(/\b(zmaz|vymaz|zrus|odstran|vrat)\w*\b.*\b(posledn\w*|zaznam\w*|spat|to)\b|^(zmaz|vymaz|zrus) to\b|^(spat|undo)$/)) {
     return ctx.canUndo
-      ? { text: '↩️ Posledný záznam som vymazal.', actions: [{ kind: 'undo' }], intent: 'undo' }
+      ? { text: '↩️ Posledný záznam som vymazal. Keby si sa pomýlil, napíš „vráť to späť“.', actions: [{ kind: 'undo' }], intent: 'undo', memory: { topic: 'removed', removed: ctx.lastBatch } }
       : { text: 'V tomto rozhovore nemám záznam, ktorý by som vedel vrátiť. Staršie záznamy vymažeš v Prehľade.', actions: [], intent: 'undo' };
   }
 

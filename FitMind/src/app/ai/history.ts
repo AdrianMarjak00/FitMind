@@ -460,6 +460,17 @@ function didEat(ctx: CoachContext, t: string, when: When): string | null {
 /** Staršie zápisy nemajú označený nápoj, vtedy rozhodne názov. */
 const isDrink = (e: any) => e.category === 'drink' || !!FOODS.find(f => f.name === baseName(String(e.name)))?.drink;
 
+/** Koľko tekutín je za deň v denníku a z čoho. */
+function drankOn(ctx: CoachContext, ago: number): string {
+  const list = entriesOn(ctx, 'food', ago).filter(isDrink), sums = new Map<string, number>();
+  for (const e of list) { const ml = parseFloat((/\((\d+(?:[.,]\d+)?) (?:g|ml)\)/.exec(String(e.name)) || [])[1]?.replace(',', '.') || '0') || 0, name = baseName(String(e.name)); sums.set(name, (sums.get(name) || 0) + ml); }
+  const day = cap(dayLabel(ago, ctx.now));
+  if (!list.length) return `🥤 ${day} nemáš v denníku žiadny nápoj. Napíš mi napríklad „vypila som pol litra vody“ a zapíšem to.`;
+  const all = Array.from(sums.values()).reduce((s, n) => s + n, 0), water = sums.get('Voda') || 0;
+  return [`🥤 ${day} máš zapísané **${String(round(all / 1000, 2)).replace('.', ',')} l** nápojov:`, ...Array.from(sums.entries()).map(([name, ml]) => `  • ${name}: ${Math.round(ml)} ml`)].join('\n') +
+    (ago === 0 && water && water < 1500 ? '\n\nK tomu sa ráta aj voda z jedla, napríklad z polievky či ovocia.' : '');
+}
+
 /** Čo všetko je v denníku za obdobie, deň po dni; prípadne len nápoje. */
 function listRange(ctx: CoachContext, range: { from: number; to: number; label: string }, drinks: boolean): string {
   const lines: string[] = [];
@@ -606,6 +617,12 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
     }
   }
   if (!question) return null;
+
+  // --- "koľko som dnes vypila?" ---
+  if (/\bkolko\b/.test(t) && /\b(?:vypil\w*|pil|pila)\b/.test(t) && !range && !metric?.match(/kcal|protein|carbs|fats/) && !findFoods(t).hits.length && !/\b(?:mam|treba|by som|denne)\b/.test(t)) {
+    const ago0 = when?.daysAgo ?? 0;
+    return result(drankOn(ctx, ago0), { metric: 'items', mode: 'day', daysAgo: ago0 });
+  }
 
   // --- "je to viac ako pred týždňom?" po váhe ---
   const ago = /\b(?:ako|nez|oproti|voci|od) (?:pred )?(?:(tyzdnom|mesiacom|vcera\w*|minul\w* tyzd\w*)|(\d+|dvoma|troma|dvomi|tromi) (dnami|tyzdnami))\b/.exec(t);

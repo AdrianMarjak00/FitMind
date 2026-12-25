@@ -188,6 +188,8 @@ export function prepareFood(input: string, before = ''): string {
     .replace(/\b(?:svoj|moj)\w* (?:tretin|stvrtin|polovic|osmin)\w*(?= [a-z])/g, all => 'porciu'.padEnd(all.length))
     // zlomok jedla: "tretinu lasagní", "dve tretiny pizze"; "na tretiny" a "svoju štvrtinu" hovoria o delení
     .replace(FRACTION, (all, two, _w, at: number) => /\b(?:na|v|o|za) $/.test(input.slice(0, at)) ? all : (/^osmin/.test(all) ? '0.125' : /tretin/.test(all) ? (two ? '0.67' : '0.33') : /^(?:tri|3)/.test(all) ? '0.75' : '0.25').padEnd(all.length))
+    // "na obed do číny", "v číne": podnik, nie jedlo
+    .replace(/\b(?:do ciny|v cine|u cinana|k cinanovi)\b/g, all => ' '.repeat(all.length))
     // "grécky jogurt 0%" je odtučnený, "jogurt 3,5% 200 g": percentá tuku nie sú množstvo
     .replace(/\b(jogurt|tvaroh|skyr|syr|mlieko|mlieka|smotan|cottage)(\w* (?:\w+ )?)0(?:\.[0-5])? ?%/g, (all, food, gap) => (food + gap + 'l0').padEnd(all.length))
     .replace(/\b\d+(?:\.\d+)? ?%(?: tuk\w*)?(?= (?:asi |cca |tak )?\d)/g, all => ' '.repeat(all.length))
@@ -379,7 +381,8 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
       // "bryndzový chlieb s cibuľkou, 3 krajce": krajce sú chlieb, nie cibuľa
       const loafer = n !== null && un?.kind === 'slice' && /^kraj/.test(toks[k + 1].t) && !BREAD.test(item.name) ? hits.filter(h => BREAD.test(h.item.name) && !h.explicit).pop() : undefined;
       // "kofola 0,3", "pivo 0,5": pri nápoji sú to litre
-      if (grams === null && n !== null && !un && item.drink && free(k) && /^0\.\d+$|^1\.5$/.test(toks[k].t)) { grams = Math.round(n * 1000); used.add(k); explicit = true; quantified = true; weighed = true; }
+      if (pieces && count > 1 && n !== null && !un && item.drink && free(k) && /^0\.\d+$/.test(toks[k].t)) { grams = Math.round(count * n * 1000); used.add(k); explicit = true; weighed = true; }
+      else if (grams === null && n !== null && !un && item.drink && free(k) && /^0\.\d+$|^1\.5$/.test(toks[k].t)) { grams = Math.round(n * 1000); used.add(k); explicit = true; quantified = true; weighed = true; }
       else if (loafer && free(k)) { loafer.grams = Math.round(n! * (loafer.item.slice ?? loafer.item.piece ?? 50)); loafer.count = n!; loafer.explicit = true; used.add(k); used.add(k + 1); quantified = true; }
       else if (n !== null && un && free(k) && (grams === null || un.kind === 'amount')) {
         // "syr 100 g šunky": množstvo patrí ďalšiemu jedlu, ak to nemá vlastné za sebou

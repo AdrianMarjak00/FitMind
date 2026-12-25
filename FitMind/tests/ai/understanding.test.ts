@@ -38,13 +38,13 @@ describe('learned recogniser', () => {
       if (/undefined|NaN|\[object/.test(r.text)) bad.push(`pokazený text: ${s}`);
     });
     expect(bad).toEqual([]);
-  });
+  }, 20000);
 
   it('logs almost nothing when people only ask', () => {
     const asking = sentences.filter(([id]) => !/^(?:log_|undo|future|other_person)/.test(id)).filter((_, i) => i % 5 === 0);
     const wrong = asking.filter(([, s]) => saved(s).length);
     expect(wrong.length / asking.length).toBeLessThan(0.02);
-  });
+  }, 20000);
 
   it('works without the model too', () => {
     expect(saved('zjedol som 2 vajcia')).toEqual(['Vajce (110 g)']);

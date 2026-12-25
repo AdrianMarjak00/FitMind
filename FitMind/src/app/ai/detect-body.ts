@@ -211,7 +211,8 @@ export function detectStress(p: Parse, ctx: CoachContext): void {
   if (scale) { level = parseFloat(scale[1]); p.work = p.work.replace(scale[0], ' '.repeat(scale[0].length)); }
   else if (bare) { level = parseFloat(bare[1]); p.work = blank(p.work, bare.index, bare[0].length); }
   else if (!p.question) {
-    if (/^ne/.test(word[0]) || /maly|nizk|ziadn|minimal|bez stresu|nulov/.test(p.work)) level = 2;
+    if (/\bziadn\w* stres|\bstres\w* (?:\w+ )?ziadn|\bbez stresu|nulov/.test(p.work)) level = 1;
+    else if (/^ne/.test(word[0]) || /maly|nizk|ziadn|minimal/.test(p.work)) level = 2;
     else if (/\bvyss\w*/.test(p.work)) level = 7;
     else if (/velk|vysok|siln|obrovsk|hrozn|extrem|strasn|riadn|totaln|velmi|uplne|poriadn/.test(p.work)) level = 8;
     else if (/stredn|miern|trochu|trosku/.test(p.work)) level = 5;

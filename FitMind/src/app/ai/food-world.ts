@@ -9,6 +9,10 @@ import type { RegionalRow } from './food-regional';
  */
 export const WORLD_FOODS: RegionalRow[] = [
   // --- Plnené pečivo a rýchle občerstvenie ---
+  ['Jarná rolka', 'jarna rolka|jarne rolky|jarnych roliek|jarnu rolku', 215, 6, 25, 10, 80, { pc: 80 }],
+  ['Krutóny', 'krutony|krutonmi|krutonov|krutonky|krutonkami', 430, 11, 62, 15, 20],
+  ['Lipánek', 'lipanek|lipanky|lipanka|lipankov|lipank', 185, 7.4, 14, 11, 80, { pc: 80 }],
+  ['Lipánek Maxi', 'lipanek maxi|maxi lipanek|velky lipanek', 185, 7.4, 14, 11, 130, { pc: 130 }],
   ['Chlieb s bryndzou', 'bryndzovy chlieb|bryndzoveho chleba|bryndzovych chlebov|bryndzove chlebiky|bryndzovy chlebik', 268, 11.5, 31.5, 9.5, 80, { pc: 80, sl: 80 }],
   ['Kompót', 'kompot|kompotu|ovocny kompot|broskynovy kompot|marhulovy kompot|ceresnovy kompot|visnovy kompot|slivkovy kompot|hruskovy kompot|jablkovy kompot|ananasovy kompot', 72, 0.4, 17.5, 0.1, 150],
   ['Tic Tac', 'tic tac|tictac', 390, 0, 97, 0, 5, { pc: 0.5 }],

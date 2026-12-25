@@ -43,8 +43,12 @@ function dishName(original: string): string {
 }
 
 /** Bežné slová, ktoré v opise jedla nie sú jeho názvom. */
-const NOT_DISH = /^(?:chrumkam|chrumkal\w*|skoric\w*|korenin\w*|koreni\w*|bazalk\w*|oregan\w*|petrzlen\w*|kurkum\w*|vanilk[ayu]|vanilkou|odhryz\w*|plech\w*|svoj\w*|bench\w*|benc\w*|drep\w*|mrtv\w*|zhyb\w*|klik[yov]*|squat\w*|deadlift\w*|celiak\w*|celiat\w*|alergi\w*|intoleranc\w*|intolerant\w*|prestat|prestal\w*|odolat|odolal\w*|pauz\w*|prestavk\w*|kupel\w*|sprch\w*|oddych\w*|voln\w*|ciel\w*|predsavzat\w*|saun\w*|masaz\w*|rande|stretnut\w*|skusk\w*|problem\w*|naladu|cas|casu|chvilk\w*|spanok|sprav\w*|telefon\w*|liek\w*|tablet\w*|vitamin\w*|chut\w*|dobr\w*|vyborn\w*|skvel\w*|hladn\w*|sladk\w*|slan\w*|horuc\w*|tepl\w*|studen\w*|doma|domov|prac\w*|skol\w*|restaur\w*|jedaln\w*|obchod\w*|kantin\w*|bufet\w*|kaviarn\w*|mest\w*|akci\w*|oslav\w*|narodenin\w*|svadb\w*|navstev\w*|vianoc\w*|sviatk\w*|obal\w*|etiket\w*|napisan\w*|jedalnic\w*|hlad\w*|hladn\w*|najest\w*|plny|plna|kalor\w*|bielkov\w*|kamo\w*|kolega\w*|kolegy\w*|rodin\w*|manzel\w*|priatel\w*|frajer\w*|babk\w*|mam[aeuyo]\w*|kancelari\w*|zmen[aeuy]|cest[aeuy]|rychl\w*|pomal\w*|zdrav\w*|nezdrav\w*|normaln\w*|obycajn\w*|klasick\w*|domac\w*|cerstv\w*|vela|nic|ziad\w*|jedl[aoeu]?|jedlom|jedal|obed\w*|vecer\w*|ranajk\w*|desiat\w*|olovrant\w*|snack\w*|hodin\w*|den|dni|noc\w*|raz|krat|menu|happy|mekac\w*|mcdonald\w*|kfc|bistr\w*|kuchyn\w*|tanier\w*|zvysok|zvysk\w*|chvil\w*|okrem|spolu|trening\w*|cvicen\w*|telk\w*|televiz\w*|film\w*|kin[ao]\w*|hodink\w*|vah[auey]|vod[aouy])$/;
+const NOT_DISH = /^(?:pocuj\w*|hanb\w*|umier\w*|minul\w*|chrumkam|chrumkal\w*|skoric\w*|korenin\w*|koreni\w*|bazalk\w*|oregan\w*|petrzlen\w*|kurkum\w*|vanilk[ayu]|vanilkou|odhryz\w*|plech\w*|svoj\w*|bench\w*|benc\w*|drep\w*|mrtv\w*|zhyb\w*|klik[yov]*|squat\w*|deadlift\w*|celiak\w*|celiat\w*|alergi\w*|intoleranc\w*|intolerant\w*|prestat|prestal\w*|odolat|odolal\w*|pauz\w*|prestavk\w*|kupel\w*|sprch\w*|oddych\w*|voln\w*|ciel\w*|predsavzat\w*|saun\w*|masaz\w*|rande|stretnut\w*|skusk\w*|problem\w*|naladu|cas|casu|chvilk\w*|spanok|sprav\w*|telefon\w*|liek\w*|tablet\w*|vitamin\w*|chut\w*|dobr\w*|vyborn\w*|skvel\w*|hladn\w*|sladk\w*|slan\w*|horuc\w*|tepl\w*|studen\w*|doma|domov|prac\w*|skol\w*|restaur\w*|jedaln\w*|obchod\w*|kantin\w*|bufet\w*|kaviarn\w*|mest\w*|akci\w*|oslav\w*|narodenin\w*|svadb\w*|navstev\w*|vianoc\w*|sviatk\w*|obal\w*|etiket\w*|napisan\w*|jedalnic\w*|hlad\w*|hladn\w*|najest\w*|plny|plna|kalor\w*|bielkov\w*|kamo\w*|kolega\w*|kolegy\w*|rodin\w*|manzel\w*|priatel\w*|frajer\w*|babk\w*|mam[aeuyo]\w*|kancelari\w*|zmen[aeuy]|cest[aeuy]|rychl\w*|pomal\w*|zdrav\w*|nezdrav\w*|normaln\w*|obycajn\w*|klasick\w*|domac\w*|cerstv\w*|vela|nic|ziad\w*|jedl[aoeu]?|jedlom|jedal|obed\w*|vecer\w*|ranajk\w*|desiat\w*|olovrant\w*|snack\w*|hodin\w*|den|dni|noc\w*|raz|krat|menu|happy|mekac\w*|mcdonald\w*|kfc|bistr\w*|kuchyn\w*|tanier\w*|zvysok|zvysk\w*|chvil\w*|okrem|spolu|trening\w*|cvicen\w*|telk\w*|televiz\w*|film\w*|kin[ao]\w*|hodink\w*|vah[auey]|vod[aouy])$/;
 const VERB = /^(?:(?!salat|granat|muskat|biskvit|rakyt)\w{2,}[aeiy]t|\w{2,}(?:[aeiyou]l[aoi]?|[aei]me|[aei]te|ujem?|uju|avam|ieval\w*)|som|sme|bol|bola|bolo|mam|mame|idem|viem|neviem|isla|sla|siel|isiel|nasla|niesla|mohl\w*|sadla|spadla|prisla|prisiel|odisla|presla|dosla|zasla|chce|chcem|citim|myslim|priznam|dufam)$/;
+
+/** "Minulý", "hlbokého", "umieram": prídavné meno ani sloveso samo jedlom nie je. */
+const TRAIT_WORD = /(?:ý|ého|ému|ých|ými|ím|iem|ujem|ejší|ejšia|ejšie|(?:^|[^l])ám)$/i;
+const nameless = (words: string[], original: string) => words.every(w => TRAIT_WORD.test(originalWord(original, w)));
 
 /** Časti vety bez rozpoznaného jedla, ktoré vyzerajú ako názov jedla. */
 function unknownDishes(text: string, hits: FoodHit[], ate: boolean): string[][] {
@@ -145,7 +149,7 @@ export function detectFood(p: Parse, ctx: CoachContext, original: string): void 
   // položka s množstvom, ktorú nepoznám → nezahodiť ju potichu, ale opýtať sa
   const strong = p.ate || hits.length > 0 || /\b(dal\w* som si|som si dal\w*|dam si|davam si)\b/.test(p.full);
   const unknown = wantsLog && explicitKcal === null
-    ? unknownItems(scan.work).filter(u => (strong || u.unit) && !NOT_DISH.test(u.token) && !VERB.test(u.token))
+    ? unknownItems(scan.work).filter(u => (strong || u.unit) && !NOT_DISH.test(u.token) && !VERB.test(u.token) && (u.unit || !nameless(u.words, original)))
     : [];
   // najprv sa pozri do katalógu produktov, až potom sa pýtaj
   for (let k = unknown.length - 1; k >= 0; k--) {
@@ -168,7 +172,7 @@ export function detectFood(p: Parse, ctx: CoachContext, original: string): void 
       if (found) { hits.push(catalogHit(found, 1)); p.fromCatalog = true; p.estimated = true; continue; }
       const guess = GUESSES.find(g => g.match.test(words.join(' ')));
       if (guess && hits.length) { guesses.push({ words, guess }); continue; }
-      if (hits.length && words.length <= 2 && !p.pending) unknown.push({ token: words[words.length - 1], words, count: 1, unit: false });
+      if (hits.length && words.length <= 2 && !p.pending && !nameless(words, original)) unknown.push({ token: words[words.length - 1], words, count: 1, unit: false });
     }
   }
   if (unknown.length) {

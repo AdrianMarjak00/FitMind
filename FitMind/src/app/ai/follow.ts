@@ -164,6 +164,16 @@ export function followUp(message: string, full: string, ctx: CoachContext, quest
       hits.forEach(h => { h.grams = Math.round(h.grams * times); });
       return { text: '', actions: [], intent: 'repeat', memory: { topic: 'nutrition', foods: hits.map(nameOf) } };
     }
+    // "tak som si ho dal, aj s krutónmi"
+    if (memory?.topic === 'nutrition' && hits.length && own.length && !question && /\b(?:zjed\w*|mal\w*|dal\w*|vypil\w*) som (?:si )?(?:ho|ju|ich|to)\b|\bsom (?:si )?(?:ho|ju|ich|to) (?:\w+ )?(?:zjed\w*|mal\w*|dal\w*|vypil\w*)\b/.test(full) && /\b(?:s|so|aj|a|plus|k tomu)\b/.test(full)) {
+      return { text: '', actions: [], intent: 'repeat', memory: { topic: 'nutrition', foods: [...hits, ...own.filter(o => !hits.some(h => h.item === o.item))].map(nameOf) } };
+    }
+    // "taniere boli dva" po otázke na jednu porciu
+    const plates = memory?.topic === 'nutrition' && hits.length === 1 && !own.length && !question ? /^(?:(?:a|no|hej|tie|to|vlastne) )*(?:tanier\w*|porci\w*|kus\w*|misk\w*|pohar\w*)(?: (?:bol[aoi]?|som mal\w*|mal\w* som|som zjed\w*))(?: (?:to|asi|len|az))* (\w+)$/.exec(full) : null, count2 = plates ? parseNumber(plates[1]) : null;
+    if (count2 && count2 > 0 && count2 <= 12) {
+      hits[0].grams = Math.round(hits[0].grams * count2);
+      return { text: '', actions: [], intent: 'repeat', memory: { topic: 'nutrition', foods: [nameOf(hits[0])] } };
+    }
     // "zapíš to" po otázke na potravinu
     if (memory?.topic === 'nutrition' && hits.length && !own.length && /^(?:(?:a|ano|tak|dobre|prosim|ok|hej) )*(?:zapis|pridaj|uloz|daj)\w*(?: (?:mi|si|to|ich|ho|ju|tam|do dennika|prosim))*$/.test(full)) {
       return { text: '', actions: [], intent: 'repeat', memory: { topic: 'nutrition', foods: hits.map(nameOf) } };
