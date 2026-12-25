@@ -2,7 +2,7 @@ import { OTHERS, When, findMeal, findWhen } from './clauses';
 import { findActivities } from './detect-body';
 import { dishWords } from './detect-food';
 import { ACTIVITIES } from './exercise-db';
-import { foodGroup } from './history';
+import { dayLabel, foodGroup } from './history';
 import { todayLine } from './coach';
 import { CoachContext, EntryType, num, sortByTime, toEntryDay } from './context';
 import { FOODS, FoodItem } from './food-db';
@@ -149,11 +149,23 @@ function change(ctx: CoachContext, batch: Row[], row: Row, data: any | null, hea
   }
   if (!row.id) return null;
   const { id: _id, timestamp, ...rest } = row.data;
+  // pri staršom zázname povie, z ktorého dňa je
+  const ago = toEntryDay(row.data, ctx.now);
+  if (ago > 0) head = head.replace(/:$/, ` (${dayLabel(ago, ctx.now)}):`);
   const actions: EngineAction[] = [{ kind: 'remove', type: row.type, id: row.id }];
   if (data) actions.push({ kind: 'save', type: row.type, label: '', data: { ...data, date: data.date || timestamp } });
   const old: Row = { type: row.type, data: { ...rest, date: timestamp } };
   const result = edited(ctx, [old], data ? [{ type: row.type, data }] : [], head, actions, [data ? { type: row.type, data } : row]);
   return data ? result : { ...result, memory: { topic: 'removed', removed: [old] } };
+}
+
+/** "jeden rožok daj preč", "to druhé pivo zruš", "posledné vajce škrtni": z viacerých kusov ubudne len toľko. */
+function fewer(ctx: CoachContext, batch: Row[], row: Row, text: string): EngineResult | null {
+  if (row.type !== 'food') return null;
+  const less = readAmount(text) ?? (/\b(?:druh(?:e|y|u|a)|tret(?:ie|i|iu|ia)|posledn(?:e|y|u|a))\b(?! (?:zaznam|zapis|jedlo))/.test(text) ? { count: 1 } : null);
+  const weight = gramsOf(row.data.name), one = itemOf(row.data.name)?.piece;
+  const off = less ? less.grams ?? (less.count && one ? less.count * one : 0) : 0;
+  return weight && off > 0 && off < weight * 0.95 ? change(ctx, batch, row, scale(row.data, (weight - off) / weight), '✅ Opravil som:') : null;
 }
 
 /** Záznamy z denníka, od najnovšieho. */
@@ -263,12 +275,8 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
       const when = findWhen(full, now), meal = findMeal(rest);
       const inside = when || meal ? all.filter(r => (!when || toEntryDay(r.data, now) === when.daysAgo) && (!meal || r.data.mealType === meal)) : all;
       const row = named(rest, inside, ctx) || (inside.length === 1 && (when || meal) ? inside[0] : null);
-      // "jeden rožok daj preč" z dvoch: jeden ostáva
-      const less = row?.type === 'food' ? readAmount(rest) : null, weight = row ? gramsOf(row.data.name) : null, one = row ? itemOf(row.data.name)?.piece : undefined;
-      if (row && less && weight) {
-        const off = less.grams ?? (less.count && one ? less.count * one : 0);
-        if (off > 0 && off < weight * 0.95) return change(ctx, batch, row, scale(row.data, (weight - off) / weight), '✅ Opravil som:');
-      }
+      const part = row && fewer(ctx, batch, row, clause);
+      if (part) return part;
       if (row) return change(ctx, batch, row, null, '🗑️ Vymazal som:');
       if (hitsIn(rest, ctx, false).length) return { text: 'Toto jedlo v denníku za posledné dni nevidím, takže som nič nevymazal.', actions: [], intent: 'edit' };
     }
@@ -303,6 +311,8 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
   // --- "tie hranolky zjedol kamarát", "jablko nezapisuj, zjedla ho dcéra" ---
   if (foods.length && NOT_MINE.test(full) && words.length <= 12 && !/\b(?:som|sme|ja)\b/.test(full)) {
     const mine = hitsIn(full, ctx, false), gone = mine.length ? foods.filter(r => mine.some(h => h.item.name === baseName(r.data.name))) : foods.length === 1 && /\b(?:to|ho|ju|ich)\b/.test(full) ? foods : [];
+    const part = gone.length === 1 && /\b(?:druh|tret|posledn|jed(?:en|nu|no|na)\b)/.test(full) ? fewer(ctx, batch, gone[0], full) : null;
+    if (part) return part;
     if (gone.length) return rewrite(ctx, batch, batch.filter(r => !gone.includes(r)), '🗑️ Vymazal som:', gone);
   }
   const trait = property(full, ctx, batch, foods);

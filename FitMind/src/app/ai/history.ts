@@ -23,7 +23,7 @@ const DAYS = ['nedeľa', 'pondelok', 'utorok', 'streda', 'štvrtok', 'piatok', '
 const IN_DAY = ['v nedeľu', 'v pondelok', 'v utorok', 'v stredu', 'vo štvrtok', 'v piatok', 'v sobotu'];
 
 const dateOf = (ago: number, now: Date) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago);
-function dayLabel(ago: number, now: Date): string {
+export function dayLabel(ago: number, now: Date): string {
   if (!ago) return 'dnes';
   if (ago === 1) return 'včera';
   const d = dateOf(ago, now);
