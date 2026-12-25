@@ -422,6 +422,8 @@ function without(message: string, full: string, ctx: CoachContext): EngineResult
 }
 
 /** "Mám doma vajcia a paradajky, čo z toho spravím?" */
+/** "mám doma jogurt a jahody" hovorí, čo má, nie čo zjedol */
+const AT_HOME = /^(?:(?:teraz|aktualne|dnes|no|tak|ahoj) )*(?:(?:mam|mame|ostal\w*|zostal\w*|zvysil\w*)(?: mi| nam)?(?: uz| este| len| iba)? (?:doma|v (?:chladnick\w*|spajz\w*|mraznick\w*|kuchyni))|(?:doma|v (?:chladnick\w*|spajz\w*|mraznick\w*|kuchyni)) (?:mam|mame|mi ostal\w*|mi zostal\w*|je|su))\b/;
 const PANTRY = /\b(?:mam|mame|ostal\w*|zostal\w*|zvysil\w*)\b.*\b(?:doma|v chladnicke|v spajzi|len|iba|este)\b.*\b(?:co|recept|napad\w*|navrhn\w*|porad\w*|uvarit|navarit|spravit|vymysli\w*)\b|\bco (?:mam |by som |sa da |mozem |si )*(?:z toho|s tym|z tychto|z tohto|z tejto|z tych)\b|\bco (?:mam |by som |sa da |mozem |viem |si )*(?:uvar\w*|navar\w*|sprav\w*|urob\w*|pripravi\w*) (?:z|zo|s|so) /;
 /** "zmestí sa mi ešte pizza?", "keby som si dal dve pivá" */
 const FITS = /\b(?:priestor|miesto|rezerv\w*) na\b|\b(?:zmest\w*|vojd\w*|vopch\w*)\b|\b(?:mozem|smiem|mohol by som|mohla by som) (?:si )?(?:(?:este|dnes|vecer|teraz|k tomu|potom|zajtra|na \w+) )*(?:dat|zjest|vypit)\b|\b(?:keby|ak|ked) (?:som )?(?:si )?(?:\w+ ){0,4}?(?:dal|dala|zjem|zjedol|zjedla|vypijem|vypil|vypila|dam)\b/;
@@ -502,8 +504,8 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   if (sport && /\b(?:spal\w*|vybeh\w*|odbeh\w*|vycvic\w*|odcvic\w*|dostal\w* zo seba)\b/.test(full) && /\b(?:ako dlho|kolko)\b/.test(full)) {
     return { text: burnFood(ctx, sport.item, about), actions: [], intent: 'burn' };
   }
-  if (question && PANTRY.test(full) && !PAIN.test(full) && findFoods(full).hits.length) {
-    return { text: fromPantry(ctx, findFoods(full).hits), actions: [], intent: 'pantry', memory: { topic: 'meal', ask: full } };
+  if ((question && PANTRY.test(full) || AT_HOME.test(full) && !EAT_VERB.test(full) && !/\bkcal|\bkalori/.test(full)) && !PAIN.test(full) && findFoods(full).hits.length) {
+    return { text: fromPantry(ctx, findFoods(full).hits), actions: [], intent: 'pantry', firm: AT_HOME.test(full), memory: { topic: 'meal', ask: full } };
   }
   if ((about.length || (about = /\b(?:priestor|miesto|rezerv\w*) na\b/.test(full) ? askedFoods(full, customIndex(ctx.customFoods)) : about).length) && !tells && !sport && FITS.test(full) && !findTopic(full, true) && !/\b(?:pri|po|pred) (?:chudnut|diet|trening|cvicen|beh|spanim)\w*|\bkazdy den\b|\bzdrav/.test(full)) {
     return { text: fitsToday(ctx, about), actions: [], intent: 'fits', memory: { topic: 'nutrition', foods: about.map(nameOf) } };

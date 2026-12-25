@@ -106,11 +106,20 @@ export function fromPantry(ctx: CoachContext, hits: FoodHit[]): string {
   const names = ok.length ? ok : home, all = norm(names.join(' '));
   const target = targetCalories(ctx), left = target ? target - dayTotals(ctx).calories : 600;
   const quick: string[] = [];
+  // panvica podľa toho, čo doma naozaj má
+  const pan = [/cibul/.test(all) ? 'cibuľa' : '', /papri/.test(all) ? 'paprika' : '', /mrkv/.test(all) ? 'mrkva' : '', /hrasok|hrach/.test(all) ? 'hrášok' : '', /kukuric/.test(all) ? 'kukurica' : '', /cuket/.test(all) ? 'cuketa' : '', /brokol/.test(all) ? 'brokolica' : ''].filter(Boolean).slice(0, 3);
+  if (/vajc/.test(all) && /\bryz/.test(all)) quick.push(`**Opekaná ryža s vajcom**: 200 g uvarenej ryže, 2 vajcia, lyžička oleja${pan.length ? `, ${pan.join(', ')}` : ''}, približne 460 kcal a 19 g bielkovín`);
+  else if (/vajc/.test(all) && /zemiak/.test(all)) quick.push(`**Zemiaky s vajcom z panvice**: 250 g uvarených zemiakov, 2 vajcia, lyžička oleja${pan.length ? `, ${pan.join(', ')}` : ''}, približne 420 kcal a 19 g bielkovín`);
   if (/vajc/.test(all)) {
     const extra = [/cibul/.test(all) ? 'cibuľou' : '', /paradaj/.test(all) ? 'paradajkami' : '', /papri/.test(all) ? 'paprikou' : '', /sunk/.test(all) ? 'šunkou' : '', /syr/.test(all) ? 'syrom' : ''].filter(Boolean);
     quick.push(`**Praženica${extra.length ? ' s ' + extra.join(' a ') : ''}**: 3 vajcia, približne 280 kcal a 20 g bielkovín${/chlieb/.test(all) ? ', k tomu krajec chleba +125 kcal' : ''}`);
     if (/chlieb/.test(all)) quick.push('**Chlieb vo vajci**: 2 krajce a 2 vajcia na lyžičke oleja, približne 480 kcal a 21 g bielkovín');
     else quick.push('**Omeleta alebo vajcia na tvrdo**: 3 vajcia, približne 240 kcal a 21 g bielkovín');
+  }
+  const fruit = hits.find(h => /banan|jahod|jablk|hrusk|malin|cucoried|broskyn|marhul|mandarink|pomaranc|hrozn/.test(norm(h.item.name))), milky = hits.find(h => /^tvaroh|jogurt|cottage|skyr/.test(norm(h.item.name)) && names.includes(h.item.name));
+  if (fruit && milky) {
+    const g = 200, f = Math.max(120, fruit.item.piece || 0), sum = (k: 'kcal' | 'protein') => Math.round((milky.item[k] * g + fruit.item[k] * f) / 100);
+    quick.unshift(`**${milky.item.name} a ${fruit.item.name.toLowerCase()} v miske**: 200 g a k tomu ${f} g ovocia, približne ${sum('kcal')} kcal a ${sum('protein')} g bielkovín`);
   }
   if (/kurac|morc/.test(all) && /ryz|zemiak|cestov/.test(all)) quick.push('**Všetko z jednej panvice**: mäso nakrájaj, opeč na lyžici oleja, pridaj zeleninu a podávaj s prílohou. Na porciu rátaj 150 g mäsa a 200 g hotovej prílohy, približne 500 kcal');
   if (/tuniak/.test(all)) quick.push('**Tuniakový šalát**: tuniak, zelenina a lyžica jogurtu alebo oleja, približne 300 kcal a 30 g bielkovín');

@@ -89,6 +89,22 @@ describe('coach details', () => {
     expect(intent('kedy mám jesť pred zápasom?')).toBe('topic:workout-fuel');
   });
 
+  it('suggests a meal from what is at home instead of logging it', () => {
+    for (const say of ['mám doma jogurt a jahody', 'doma mám zemiaky a vajcia', 'v chladničke mám len tvaroh a banán', 'mám doma ryžu, vajcia a papriku']) {
+      const r = respond(say, context());
+      expect(r.actions, say).toEqual([]);
+      expect(r.intent, say).toBe('pantry');
+    }
+    expect(respond('mám doma ryžu, vajcia a papriku', context()).text).toContain('Opekaná ryža s vajcom');
+    expect(saved('doma som zjedol pizzu')).toHaveLength(1);
+  });
+
+  it('does not log food that was packed but not eaten', () => {
+    expect(saved('zobral som si do práce krabičku s kuraťom a bulgurom, ale nestihol som to zjesť')).toEqual([]);
+    expect(saved('dala som si jogurt a zabudla som ho zjesť')).toEqual([]);
+    expect(saved('mala som rezeň so šalátom, ale nezjedla som ho celý')).toHaveLength(2);
+  });
+
   it('compares weight with an earlier day in a follow-up', () => {
     const day = (ago: number) => new Date(2026, 10, 17 - ago, 7, 0, 0).toISOString();
     const ctx = context({ entries: { food: [], exercise: [], weight: [{ weight: 85.4, timestamp: day(28) }, { weight: 83.8, timestamp: day(7) }], mood: [], sleep: [], stress: [] } as any });
