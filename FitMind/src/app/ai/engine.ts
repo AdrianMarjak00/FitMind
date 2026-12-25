@@ -18,7 +18,7 @@ import {
   Memory, num, proteinTarget, sortByTime, targetCalories, tdee, toEntryDay
 } from './context';
 import { care } from './care';
-import { offered, thread } from './thread';
+import { complete, offered, thread } from './thread';
 import { habitsTold, healthOf, healthTold } from './health';
 import { ASKS, ASKS_LAST, INSIDE, Meal, Segment, When, findMeal, findWhen, segment } from './clauses';
 import { answerHistory, verdict, rangeOf, twoDays } from './history';
@@ -357,7 +357,7 @@ function rescue(message: string, ctx: CoachContext, guess: Guess): EngineResult 
 export function respond(message: string, ctx: CoachContext): EngineResult {
   // starší alebo ručne upravený záznam bez názvu sa nesmie ukázať ako „undefined“
   if (ctx.entries.food.some(e => !e.name)) ctx = { ...ctx, entries: { ...ctx.entries, food: ctx.entries.food.filter(e => e.name || num(e.calories)).map(e => e.name ? e : { ...e, name: 'Jedlo bez názvu' }) } };
-  const text = rephrase(fixTypos(message)), full = norm(text), known = profileDiets(ctx);
+  const text = complete(rephrase(fixTypos(message)), ctx), full = norm(text), known = profileDiets(ctx);
   // "už jem lepok", "už nie som vegán", alebo „vymaž to“ hneď po tom, čo si tréner niečo zapamätal
   const fresh = (ctx.memory?.diets || []).filter(d => known.includes(d)), back = fresh.length > 0 && TAKES_BACK.test(full);
   const gone = back ? fresh : dietsDropped(text, known);

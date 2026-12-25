@@ -294,7 +294,7 @@ export function safety(text: string, ctx: CoachContext, logging: boolean): Safet
         ? '🩺 Dávku inzulínu ani liekov ti nepoviem a neodhaduj ju ani podľa iných appiek. Pomer medzi sacharidmi a inzulínom má každý iný a chyba môže byť nebezpečná. Obráť sa na svojho **diabetológa** alebo ošetrujúceho lekára.\n\n' +
           'Pri cukrovke liečenej inzulínom alebo tabletkami sa **bez dohody s lekárom nepúšťaj do pôstu, vynechávania jedál ani veľkého deficitu**, hrozí hypoglykémia.\n\n' +
           'Čo viem urobiť ja: spočítať ti sacharidy v jedle, napríklad „koľko sacharidov má 100 g ryže?“, a viesť denník, ktorý mu môžeš ukázať.'
-        : '🩺 S liekmi a diagnózami neradím, toto patrí tvojmu **lekárovi** alebo lekárnikovi. Oni vedia, čo sa s čím znáša a aký pohyb či strava sú pre teba bezpečné.\n\n' +
+        : (has(/\b(?:prestat|vysadit|vynechat|znizit|zvysit|nebrat|prestanem|vynecham)\b/) ? '⛔ **Lieky sám ani sama nevysadzuj a nemeň si dávku**, vždy len po dohode s lekárom. Ak máš po nich ťažkosti, zavolaj mu ešte dnes.\n\n' : '') + '🩺 S liekmi a diagnózami neradím, toto patrí tvojmu **lekárovi** alebo lekárnikovi. Oni vedia, čo sa s čím znáša a aký pohyb či strava sú pre teba bezpečné.\n\n' +
           'Opýtaj sa ho konkrétne: či môžeš cvičiť, v akej záťaži a či ti neprekáža nižší príjem. Keď budeš vedieť jeho odporúčania, pomôžem ti ich dodržať a zapisovať.'
     };
   }
@@ -309,6 +309,7 @@ export function safety(text: string, ctx: CoachContext, logging: boolean): Safet
       return {
         id: 'pregnancy', text:
           (/\bkav|\bkofein/.test(text) ? '☕ Pri dojčení drž kofeín do **200 mg denne**, teda jednu až dve menšie kávy, najlepšie hneď po kojení.\n\n' : '') +
+          (/\b\d{4}\b|\bkolko\b.*\bkalori|\bmalo\b/.test(text) ? '🍼 Kým plne kojíš, telo potrebuje približne **500 kcal denne navyše** oproti udržiavaciemu príjmu. Cieľ na chudnutie z nastavení preto teraz neplatí, prepni si ho na udržanie a pridaj k nemu.\n\n' : '') +
           '🤱 **Prvých 6 až 8 týždňov po pôrode nechudni**, telo sa hojí a tvorí mlieko. Potom môže ísť váha dole pomaly, najviac pol kila týždenne, keď dieťa dobre priberá a tvoj lekár súhlasí.\n\n' +
           '  • **keto, pôst ani prísnu diétu nie**, vie to znížiť tvorbu mlieka a tebe vziať silu\n  • jedz pravidelne, ku každému jedlu bielkoviny, a pi podľa smädu\n  • začni chôdzou s kočíkom a cvikmi na panvové dno, ťažký tréning až po kontrole u **gynekológa**\n\n' +
           'Ak ti mlieka ubúda alebo si stále slabá, chudnutie zastav a jedz viac.'

@@ -333,6 +333,8 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
       if (n !== null) { used.add(k); takeSize(k - 1); }
       if (u.kind !== 'amount') count = n ?? 1;
       grams = resolve(n ?? 1, u);
+      // hrsť hrozna či malín váži viac než hrsť orechov
+      if (/^hrst/.test(toks[j].t) && !item.drink && item.kcal < 100 && item.carbs > 3) grams = Math.round(grams * 2.5);
       // "pohár mlieka 200 ml": presné číslo platí viac než pohár
       vessel = u.kind === 'amount' && !/^(?:g|gram|kg|kil|ml|mililitr|cl|dl|dcl|dkg|dag|dek|l|liter|litr)\w*$/.test(toks[j].t);
       weighed = u.kind === 'amount' && !vessel; pieces = !weighed;
@@ -465,7 +467,9 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
 
   // "pizzu sme si rozdelili na polovicu", "delili sme sa traja": moja je len časť
   const shared = /\b(?:rozdel|podel|del)il\w*\b[^;]*?(?:\b(?:na |v )?(tri|troch|traja|tretin\w*|styri|styroch|stvrtin\w*)\b)?|\b(?:napoly|na (?:pol|polovic\w*|polku) (?:s|so)|na polovicu|pol na pol)\b|\b(?:zjed\w*|dal\w*|mal\w*) (?:som |si |z toho |z nej |z neho )*(?:len |iba )?polovic\w*(?: z (?:nej|neho|toho|nich))?(?= *(?:$|;))/.exec(work);
-  if (shared && hits.length) {
+  // "set napoly s kolegyňou, ja som mal 8 ks": moje kusy sú už moje
+  const own = shared && /\bja som (?:si )?(?:mal|dal|zjed)\w* \d+ ?(?:ks|kus\w*)\b/.test(work.slice(shared.index));
+  if (shared && !own && hits.length) {
     const people = /\b(?:tri|troch|traja|tretin\w*)\b/.test(work) ? 3 : /\b(?:styri|styroch|stvrtin\w*)\b/.test(work) ? 4 : 2;
     const from = work.lastIndexOf(';', shared.index) + 1, next = work.indexOf(';', shared.index), to = next < 0 ? work.length : next;
     const inside = hits.filter(h => h.at >= from && h.at < to), mine = inside.length ? inside : hits.filter(h => h.at < from).slice(-1);

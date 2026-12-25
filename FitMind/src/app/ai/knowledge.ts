@@ -39,8 +39,12 @@ const BASE_TOPICS: Topic[] = [
   },
   {
     id: 'sad', first: true,
-    match: /\brozis\w* (?:som |sme )?sa\b|\bsa (?:som )?rozis\w*|\brozchod\w*|\brozviedl\w*|\brozvod(?:u|e|om|im\w*)?\b|\bplacem\b|\b(?:som |sa )?(?:plakal\w*|rozplakal\w*)\b|\brevem\b|\b(?:opustil|opustila|podviedol|podviedla) ma\b|\b(?:zomrel|umrel)\w*\b|\bpohreb\w*|\b(?:nahovno|na hovno|na nic|naprd|na prd) (?:den|tyzden)|\b(?:den|vsetko|zivot) (?:je |bol |mam )?(?:uplne )?(?:nahovno|na hovno|naprd|na prd)\b|\bsom (?:\w+ )?(?:osamel\w*|na dne|zlomen\w*)\b|\bje mi (?:\w+ )?(?:smutno|do placu|mizerne|clivo)\b/,
-    answer: () =>
+    match: /\brozis\w* (?:som |sme )?sa\b|\bsa (?:som )?rozis\w*|\brozchod\w*|\brozviedl\w*|\brozvod(?:u|e|om|im\w*)?\b|\bplacem\b|\bnic ma netesi\b|\bzla (?:mama|matka)\b|\b(?:som |sa )?(?:plakal\w*|rozplakal\w*)\b|\brevem\b|\b(?:opustil|opustila|podviedol|podviedla) ma\b|\b(?:zomrel|umrel)\w*\b|\bpohreb\w*|\b(?:nahovno|na hovno|na nic|naprd|na prd) (?:den|tyzden)|\b(?:den|vsetko|zivot) (?:je |bol |mam )?(?:uplne )?(?:nahovno|na hovno|naprd|na prd)\b|\bsom (?:\w+ )?(?:osamel\w*|na dne|zlomen\w*)\b|\bje mi (?:\w+ )?(?:smutno|do placu|mizerne|clivo)\b/,
+    answer: (_ctx, text) => /\btyzdn\w*|\bmesiac\w*|\bstale\b|\bkazdy den\b|\bzla (?:mama|matka)\b|\bnic ma net\w*/.test(text || '')
+      ? '💚 Mrzí ma, čím prechádzaš. Keď smútok trvá týždne a nič neteší, nie je to slabosť ani tvoja vina a **dá sa to liečiť**.\n\n  • **objednaj sa čo najskôr k svojmu lekárovi alebo psychológovi** a povedz mu presne to, čo si napísal mne\n' +
+        '  • po pôrode je to časté a volá sa to popôrodná depresia, pomôže aj gynekológ alebo pediater; neznamená to, že si zlá mama\n  • povedz to dnes jednému blízkemu človeku a popros ho o konkrétnu pomoc\n\n' +
+        'Linka dôvery Nezábudka **0800 800 566** je nonstop a zadarmo. Ak by ti napadlo ublížiť sebe alebo dieťaťu, volaj hneď **112**.\n\nJedlo a čísla teraz počkajú.'
+      :
       '💚 To ma veľmi mrzí. Znie to ako naozaj ťažký deň a je v poriadku, že to bolí aj že plačeš.\n\nDnes nemusíš plniť žiadny plán:\n  • zavolaj alebo napíš niekomu blízkemu, nemusíš to niesť sám či sama\n  • niečo si daj, aj keď nemáš chuť, stačí polievka alebo jogurt, a pi vodu\n' +
       '  • ak vládzeš, pomôže aj desať minút vonku\n\nAk to bude ťažké dlhšie alebo sa to nedá uniesť, na Linke dôvery Nezábudka **0800 800 566** je niekto nonstop a zadarmo.\n\nChceš si k dnešku zapísať náladu? Stačí číslo od 1 do 10, napríklad „nálada 3“.'
   },

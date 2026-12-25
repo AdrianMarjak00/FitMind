@@ -23,6 +23,8 @@ test('čísla na úvodnej stránke sedia s dátami', async () => {
   expect(page).toContain(`<dd class="t-stat">${count('public/data/foods.json').toLocaleString('sk-SK').replace(/\s/g, ' ')}</dd>`);
   expect(page).toContain(`<dd class="t-stat">${FOODS.length}</dd>`);
   expect(page).toContain(`<dd class="t-stat">${ACTIVITIES.length}</dd>`);
+  const { RECIPE_COUNT } = await import('../src/app/ai/meal-planner');
+  expect(page).toContain(`<dd class="t-stat">${RECIPE_COUNT}</dd>`);
   expect(count('public/data/codes.json')).toBeGreaterThan(21000);
 });
 

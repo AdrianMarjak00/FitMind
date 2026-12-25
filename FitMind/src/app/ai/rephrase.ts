@@ -25,6 +25,20 @@ export function rephrase(message: string): string {
     .replace(/(^|[^\p{L}\d.,])(\d{1,2})\s?[x×]\s?(0[.,]\d{1,2})(?:\s?(?:l|litra))?(?=\s)/giu, (_all, lead, n, l) => `${lead}${plain(+n * value(l))} l`)
     // "tá čokoláda je dobrá, dal som si celú tabuľku"
     .replace(/^(?:[^.;]*?[^\p{L}.;])?(?:čokolád|cokolad)\p{L}*[^.;]*?[,.;]\s*((?:dal|dala|zjedol|zjedla)[^.;]*?tabuľk\p{L}*)\s*[.!]?\s*$/iu, '$1 čokolády')
+    // "dopíš mi ešte pondelok, na olovrant …": deň platí pre celý zvyšok
+    .replace(/^\s*(?:dopíš|dopis|doplň|dopln)(?: mi)?(?: ešte| este)?(?: na| za| v| vo)? (pondelok|utorok|stredu|štvrtok|stvrtok|piatok|sobotu|nedeľu|nedelu|včera|vcera)\s*[,:]?\s*/iu, (_all, d) => /^v/i.test(d) ? `${d} ` : `${/^[šs]t/i.test(d) ? 'vo' : 'v'} ${d} `)
+    // "…na raňajky, v aute ako vždy": miesto na jedle dňa nič nemení
+    .replace(/,?\s+(?:(?:v|vo) (?:aute|práci|praci|vlaku|autobuse|škole|skole|posteli)|pri (?:linke|počítači|pocitaci|telke)|(?:po)?stojačky|postojacky|za pochodu)?\s*ako (?:vždy|vzdy|obvykle|zvyčajne|zvycajne)\s*[.!]?\s*$/iu, '')
+    // "20 minút jogy, kým malý spal" nie je môj spánok
+    .replace(/,?\s*k[ýy]m (?:(?!som )\p{L}+ ){0,2}(?:spal|spala|spali|spinkal|spinkala)(?! som)(?!\p{L})/giu, '')
+    // "v televízii bežali správy"
+    .replace(/((?:telev[íi]z|telk|r[áa]di|film|seri[áa]l|spr[áa]v|z[áa]pas|hudb)[^,.;]{0,30}?\s)be[žz]al[aoi]?(?! som)(?!\p{L})/giu, '$1boli')
+    .replace(/(^|[^\p{L}])be[žz]al[aoi]?(?= (?!som )(?:\p{L}+ ){0,2}(?:telev|film|seri[áa]l|spr[áa]vy|z[áa]pas|reklam|hudba))/giu, '$1boli')
+    .replace(/(^|[^\p{L}])(pol|štvrť|stvrt) ?hodink[yu]/giu, '$1$2 hodiny')
+    // "redbull 250 ml, normálny s cukrom": druh nápoja, nie lyžička cukru
+    .replace(/((?:red ?bull|monster|energe[ťt][áa]k|kol[auy]|col[auy]|pepsi|sprite|fant[auy])[^.;]*?)[, ]+(?:(?:norm[áa]ln|klasick|oby[čc]ajn)\p{L}* )?s cukrom(?!\p{L})/giu, '$1')
+    // "kroky dnes 11 200 podľa hodiniek"
+    .replace(/^\s*(dnes |včera |vcera )?kroky[: ]+(dnes |včera |vcera )?(\d{1,2})[ .]?(\d{3})(?!\d)(?: pod[ľl]a \p{L}+)?(?![^]*\?)/iu, (_all, a, b, n, k) => `${a || b || ''}som prešiel ${n}${k} krokov`)
     // "halušky plus žinčica"
     .replace(/(\p{L}) plus (?=\p{L})(?!(?:jed|dv|tri|štyri|styri|p[äa]ť?t?|šesť|sest|sedem|osem|dev[äa]ť?t?|des[aä]ť?t?|pol|k)(?:\p{L}{0,3}) )/giu, '$1 a ');
   // "mamina navarila kapustnicu, dala som si plný hlboký tanier": tanier je tej kapustnice

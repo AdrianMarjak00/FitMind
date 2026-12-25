@@ -20,6 +20,23 @@ import { norm, parseNumber } from './text';
 type Offered = NonNullable<Memory['meals']>[number];
 export const offered = (meals: PlannedMeal[]): Offered[] => meals.map(m => ({ name: m.name, type: m.type, kcal: m.calories, protein: m.protein, foods: m.ingredients.map(i => `${i.name} (${i.amount} ${i.unit})`) }));
 
+/** Krátke pokračovanie doplní o to, čoho sa týka, a ďalej ide ako bežná správa. */
+export function complete(message: string, ctx: CoachContext): string {
+  const full = norm(message), m = ctx.memory, words = full.split(' ').length;
+  if (!m || words > 9) return message;
+  const done = /\b(\d{1,3}) ?min\w*\b/.exec(full);
+  if (/^(?:muscle|plan|sets)$/.test(m.topic) && done && /\b(?:hotovo|odcvicene|trvalo|zvladl\w*|dokoncil\w*|mam to za sebou)\b/.test(full) && !findActivities(full).length) return `cvičil som ${done[1]} minút`;
+  if (m.query?.metric === 'protein' && /^(?:a |tak )?(?:cim|ako|z coho|s cim)\b.*\b(?:dohna\w*|dopln\w*|dostat|nabrat|zjest)\b/.test(full) && !findFoods(full).hits.length) return 'aké sú dobré zdroje bielkovín?';
+  const hits = findFoods(full).hits;
+  if (hits.length === 1 && m.foods?.length && /^(?:log|edit|nutrition|fits|compare|why)$/.test(m.topic) && /^a\b.*\b(?:lepsi\w*|zdravsi\w*|menej)\b/.test(full)) return `čo je lepšie, ${baseName(m.foods[0])} alebo ${hits[0].item.name}?`;
+  const fix = /^t(?:ych|oho|ej|ie|en|a|o) (\w+) (?:bol[aio]?) (?:skor|vlastne|asi|az|len|iba) (.+)$/.exec(full);
+  if (fix && m.foods?.some(f => norm(f).split(' ').some(w => w.slice(0, 4) === fix[1].slice(0, 4)))) {
+    const eaten = findFoods(`${fix[2]} ${fix[1]}`).hits[0], name = m.foods.find(f => norm(f).split(' ').some(w => w.slice(0, 4) === fix[1].slice(0, 4)))!;
+    if (eaten?.explicit) return `${baseName(name)} bolo ${eaten.grams} g`;
+  }
+  return message;
+}
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const say = (text: string, intent: string, memory?: Memory): EngineResult => ({ text, actions: [], intent, firm: true, ...(memory ? { memory } : {}) });
 const day = (ctx: CoachContext, ago: number) => { const d = new Date(ctx.now); d.setDate(d.getDate() - ago); return d; };
@@ -161,6 +178,16 @@ export function thread(full: string, message: string, ctx: CoachContext, questio
     return say(`🥞 Celá dávka (asi 6 malých lievancov) má približne 400 kcal, jeden teda okolo 65 kcal. Dnes ti ostáva ${left} kcal, takže sa zmestí ${portions >= 1 ? `aj **celá dávka** a ostane ti ${left - 400} kcal` : left > 60 ? `približne **${Math.floor(left / 65)} ks**` : 'už len ochutnávka'}. Med, sirup či orechové maslo navrch rátaj zvlášť, lyžica je 60 až 100 kcal.`, 'fits', memory);
   }
 
+  if (/\bplakal\w*\b/.test(full) && words <= 5) { const sad = TOPICS.find(t => t.id === 'sad'); if (sad) return say(sad.answer(ctx, full), 'topic:sad'); }
+  // „prečo je to tak veľa?“ po zápise či hodnotách jedla
+  if (memory?.foods?.length && !own.length && words <= 8 && /^(?:a )?(?:preco|z coho|cim)\b/.test(full) && /\b(?:vela|tolko|kaloricke)\b/.test(full) && /^(?:log|edit|nutrition|fits|compare)$/.test(topic)) {
+    const h = memory.foods.map(n => hitFromName(n, ctx)).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => b.item.kcal * b.grams - a.item.kcal * a.grams)[0];
+    if (h) {
+      const part = [['tuk', h.item.fats * 9, h.item.fats, 9], ['sacharidy', h.item.carbs * 4, h.item.carbs, 4], ['bielkoviny', h.item.protein * 4, h.item.protein, 4]].sort((a, b) => +b[1] - +a[1])[0];
+      return say(`🔎 ${h.item.name} má na 100 g približne ${Math.round(h.item.kcal)} kcal a najviac z toho robí **${part[0]}**: ${String(Math.round(+part[2])).replace('.', ',')} g po ${part[3]} kcal, spolu asi ${Math.round(+part[1])} kcal. Tuk má viac než dvojnásobok energie oproti cukru či bielkovinám.\n\nRátal som porciu ${h.grams} ${h.item.drink ? 'ml' : 'g'}. Ak jej bolo menej, napíš koľko a opravím to.`, 'why', memory);
+    }
+  }
+
   // ---- denník: porovnania a dôvody
   const list = (ago: number) => onDay(ctx.entries.food, day(ctx, ago)), kcal = (ago: number) => Math.round(dayTotals(ctx, day(ctx, ago)).calories);
   const top = (ago: number) => [...list(ago)].sort((a, b) => b.calories - a.calories).slice(0, 3).map(e => `  • ${e.name} – ${Math.round(e.calories)} kcal`).join('\n');
@@ -252,7 +279,7 @@ export function thread(full: string, message: string, ctx: CoachContext, questio
     return say(`${h < 5.5 ? `😴 **Po ${h} hodinách spánku radšej zľahka**: prechádzka, mobilita alebo polovičný tréning.` : `👍 **Áno, môžeš.** ${slept ? `${h} hodín spánku je v poriadku. ` : ''}${lift ? 'Po včerajšom posilňovaní daj iné svaly alebo kardio.' : 'Po včerajšom kardiu daj nohám oddych a precvič vrch tela.'}`}\n\n  • ${lift ? '30 až 40 minút chôdze, bicykla alebo ľahkého behu, prípadne partia, ktorá včera nerobila' : 'kliky, príťahy, tlaky nad hlavu a plank, 3 série po 8 až 12, spolu 30 až 40 minút'}\n  • ak ťa svaly výrazne bolia, stačí prechádzka a pretiahnutie\n  • ďalší tvrdý ${lift ? 'silový tréning tej istej partie' : 'beh'} až po 48 hodinách`, 'may-move');
   }
   // plány
-  const db = /\bjednoruc\w*|\bcink\w*/.test(full + ' ' + (topic === 'muscle' ? said : '')), n = /\b(\d)\s*(?:x|krat|dni|dny|den|trening\w*)/.exec(full);
+  const db = !/\bbez (?:\w+ )?(?:jednoruc|cin(?:ky|iek|ok)|nacin|vybav)\w*/.test(full) && /\bjednoruc\w*|\bcink\w*/.test(full + ' ' + (topic === 'muscle' ? said : '')), n = /\b(\d)\s*(?:x|krat|dni|dny|den|trening\w*)/.exec(full);
   if (/\bplan\w*|\btrening\w*/.test(full) && db && /\bdoma\b/.test(full) && !logging && !/\bchrb|\bruk[ya]|\bnoh/.test(full)) return say(homePlan(n ? Math.min(4, Math.max(2, +n[1])) : 3), 'plan');
   if (/\bplan\b/.test(full) && n && /\b(?:nabrat|naberat|pribrat|objem|svaly)\b/.test(full)) return say(workoutPlanText(buildWorkoutPlan({ ...ctx, profile: { ...(ctx.profile || {}), fitnessGoal: 'gain_muscle' } }, +n[1])), 'plan');
   const part = DUMBBELL.find(([re]) => re.test(full));

@@ -83,6 +83,7 @@ export function why(ctx: CoachContext, memory: Memory, said = ''): string {
   switch (memory.topic) {
     case 'meal': return 'Vyberal som jedlá, ktoré sa zmestia do kalórií, čo ti dnes ostávajú, a majú dosť bielkovín. Bielkoviny dobre zasýtia a chránia svaly. Ak ti niečo nesedí, napíš „bez rýb“ alebo „daj iné“.';
     case 'log': case 'edit': case 'nutrition': return 'Hodnoty beriem z tabuliek potravín na 100 g a násobím ich porciou. Keď množstvo nenapíšeš, rátam bežnú porciu. Najpresnejšie to bude, ak napíšeš gramy alebo číslo z obalu.';
+    case 'no-sleep': return 'Pri krátkom spánku je telo unavené: klesá sila aj sústredenie, technika sa rozsype a ľahšie sa zraníš. Svaly sa zotavujú hlavne v spánku, takže ťažký tréning by ti teraz viac vzal, než dal. Keď sa vyspíš, dobehneš to.';
     case 'plan': case 'muscle': return 'Každý sval potrebuje podnet približne dvakrát týždenne a medzi ťažkými tréningami deň až dva oddychu. Preto sa dni striedajú a počet tréningov sedí k tvojej aktivite z profilu.';
     case 'energy': case 'today': case 'data': case 'menu': case 'weekly': {
       const base = Math.round(tdee(ctx)), target = targetCalories(ctx);

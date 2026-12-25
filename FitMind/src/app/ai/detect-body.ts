@@ -296,8 +296,8 @@ export function detectExercise(p: Parse, ctx: CoachContext): void {
   const km = /\b(\d+(?:\.\d+)?|pol|jeden|dva|tri|styri|pat|sest|sedem|osem|devat|desat|jedenast|dvanast|patnast|dvadsat|tridsat)\s*(?:km|kilomet\w*|kilak\w*)\b(?!\/h| za hod)/g, steps = /(\d{3,6})\s*krok\w*/g;
   // "išla 5 km", "prešiel som 8 kilometrov" bez pomenovanej aktivity je chôdza
   if (!found.length) {
-    const walked = /\b(?:pre|na|za)?(?:siel|sla|isiel|isla|chodil|chodila|kracal|kracala|slapal|slapala)\b|\bprejst\b/.exec(text);
-    if (walked && (km.test(text) || steps.test(text) || (/\b(?:prejst|prechadz)/.test(text) && durations(text).length))) {
+    const walked = /\b(?:pre|na|za)?(?:siel|sla|isiel|isla|chodil|chodila|kracal|kracala|slapal|slapala)\b|\bprejst\b|\bpres(?:iel|la) (?:som )?sa\b|\bsa (?:\w+ )?pres(?:iel|la)\b/.exec(text);
+    if (walked && (km.test(text) || steps.test(text) || (/\b(?:prejst|prechadz)|\bpres(?:iel|la) (?:som )?sa\b|\bsa (?:\w+ )?pres(?:iel|la)\b/.test(text) && durations(text).length))) {
       found = [{ item: byName('Chôdza'), tok: toks.findIndex(t => t.i === walked.index), start: walked.index, end: walked.index + walked[0].length }];
     }
     km.lastIndex = 0; steps.lastIndex = 0;
