@@ -31,6 +31,7 @@ describe('text helpers', () => {
   it('reads thousands before kcal and mixed fractions', () => {
     for (const t of ['1 200 kcal', '1,200 kcal', '1.200 kcal', '1200kcal', '1\u00a0200 kcal']) expect(norm(t), t).toBe('1200 kcal');
     for (const t of ['12 500 kJ', '12.500 kJ', '12,500 kj']) expect(norm(t), t).toBe('12500 kj');
+    for (const t of ['120 000 kJ', '120.000 kJ', '120,000 kj']) expect(norm(t), t).toBe('120000 kj');
     expect(norm('ryža 150 200 kcal')).toBe('ryza 150 200 kcal');
     expect(norm('ryža 150 g 200 kcal')).toBe('ryza 150 g 200 kcal');
     expect(norm('1,5 kg')).toBe('1.5 kg');

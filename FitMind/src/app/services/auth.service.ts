@@ -151,6 +151,14 @@ export class AuthService {
       await reauthenticateWithPopup(user, apple ? this.appleProvider : this.googleProvider);
     }
     await deleteData(user.uid);
-    await deleteUser(user);
+    // údaje sú preč, krátky výpadok siete by nechal prázdny účet, preto to skúsi viackrát
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await deleteUser(user);
+      } catch (err: any) {
+        if (attempt === 3 || err?.code !== 'auth/network-request-failed') throw err;
+        await new Promise(done => setTimeout(done, attempt * 1500));
+      }
+    }
   }
 }

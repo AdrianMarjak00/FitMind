@@ -18,7 +18,8 @@ export function norm(input: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     // tisíce pri kalóriách: "1 200 kcal", "1,200 kcal" aj "1.200 kcal" je 1200, "12 500 kJ" je 12500
-    .replace(/(^|[^\d.,])([1-9]\d?)[.,\s](\d{3})(?=\s*(?:kcal|kal|cal|kj|krok))/g, '$1$2$3')
+    // (dve trojice s medzerou sú gramy a kalórie, "150 200 kcal", len "120 000 kJ" nie: číslo sa nulou nezačína)
+    .replace(/(^|[^\d.,])([1-9]\d?[.,\s]\d{3}|[1-9]\d\d[.,]\d{3}|[1-9]\d\d\s0\d\d)(?=\s*(?:kcal|kal|cal|kj|krok))/g, (_all, gap, n) => gap + n.replace(/\D/g, ''))
     // "15 tisíc krokov", "15k krokov"
     .replace(/(\d+(?:[.,]\d+)?)\s*(?:tisic\w*|tis\.?|k)(?=\s+krok)/g, (_all, n) => String(Math.round(parseFloat(n.replace(',', '.')) * 1000)))
     // rozsah: "2-3 kocky" je 2.5, "7–8 hodín" je 7.5; dátumy a výsledky ostávajú
