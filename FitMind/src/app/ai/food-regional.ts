@@ -14,8 +14,8 @@
 
 /** [názov, aliasy, kcal, bielkoviny, sacharidy, tuky, porcia g/ml, voľby] */
 export type RegionalRow = [string, string, number, number, number, number, number, RegionalOpts?];
-/** pc = kus v g, d = nápoj */
-export interface RegionalOpts { pc?: number; d?: boolean; }
+/** pc = kus v g, sl = plátok alebo kocka v g, sd = množstvo ako príloha, d = nápoj */
+export interface RegionalOpts { pc?: number; sl?: number; sd?: number; d?: boolean; }
 
 export const REGIONAL_FOODS: RegionalRow[] = [
   // --- Sladkosti a tyčinky zo slovenských a českých obchodov ---
@@ -97,7 +97,7 @@ export const REGIONAL_FOODS: RegionalRow[] = [
   ['Kyslé uhorky', 'kysle uhorky|sterilizovane uhorky|okurky|kysele okurky|ogorki kiszone|nakladane uhorky|cornichons', 15, 0.5, 2.5, 0.1, 80],
 
   // --- Z domácnosti: suroviny, nátierky, dochucovadlá ---
-  ['Múka', 'muka|mouka|maka|hladka muka|polohruba muka|celozrnna muka', 350, 10, 72, 1.5, 50],
+  ['Múka', 'muka|mouka|hladka muka|polohruba muka|celozrnna muka', 350, 10, 72, 1.5, 50],
   ['Strúhanka', 'struhanka|strouhanka|bulka tarta', 360, 12, 72, 2, 30],
   ['Rastlinný olej', 'olej|slnecnicovy olej|repkovy olej|rastlinny olej|olej rzepakowy|fritovaci olej', 884, 0, 0, 100, 10],
   ['Masť', 'mast|bravcova mast|sadlo|smalec|husacia mast', 900, 0, 0, 99.5, 10],

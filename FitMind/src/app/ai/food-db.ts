@@ -3,6 +3,7 @@
  * Hodnoty sú orientačné priemery na 100 g (pri nápojoch na 100 ml).
  */
 
+import { MORE_FOODS } from './food-more';
 import { EXTRA_ALIASES, REGIONAL_FOODS } from './food-regional';
 
 export interface FoodItem {
@@ -105,7 +106,7 @@ export const FOODS: FoodItem[] = [
   f('Slepačí vývar', 'vyvar|slepaci vyvar|slepacia polievka|rezancova polievka s masom', 35, 2.5, 4, 1, 350),
   f('Fazuľová polievka', 'fazulova polievka|fazulovica|sosovicova polievka|gulasova polievka', 80, 5, 10, 2.5, 350),
   f('Paradajková polievka', 'paradajkova polievka|zeleninova polievka', 45, 1.2, 7, 1.3, 350),
-  f('Pizza', 'pizza|pizze|pizzu', 265, 11, 33, 10, 350, { sl: 120 }),
+  f('Pizza', 'pizza|piza|pica|pizze|pizzu', 265, 11, 33, 10, 350, { sl: 120 }),
   f('Hamburger', 'hamburger|burger|cheeseburger', 250, 13, 25, 11, 220, { pc: 220 }),
   f('Kebab', 'kebab|doner|gyros', 220, 12, 20, 10, 350, { pc: 350 }),
   f('Hot dog', 'hot dog|hotdog', 250, 10, 22, 14, 150, { pc: 150 }),
@@ -313,8 +314,15 @@ export const FOODS: FoodItem[] = [
 
 // --- Regionálne jedlá (SK, CZ, PL, HU, AT) – food-regional.ts ---
 // Vkladajú sa na začiatok, aby pri rovnakom slove mali prednosť pred všeobecným jedlom.
-FOODS.unshift(...REGIONAL_FOODS.map(([name, aliases, kcal, protein, carbs, fats, portion, o]) =>
-  f(name, aliases, kcal, protein, carbs, fats, portion, { pc: o?.pc, d: o?.d })));
+// Konkrétne potraviny z food-more.ts sú ešte pred nimi.
+FOODS.unshift(...[...MORE_FOODS, ...REGIONAL_FOODS].map(([name, aliases, kcal, protein, carbs, fats, portion, o]) =>
+  f(name, aliases, kcal, protein, carbs, fats, portion, { pc: o?.pc, sl: o?.sl, sd: o?.sd, d: o?.d })));
+
+// rovnaký názov v základnej tabuľke: ostáva spresnená položka, prevezme jej ďalšie názvy
+for (const [name] of MORE_FOODS) {
+  const same = FOODS.filter(food => food.name === name);
+  same.slice(1).forEach(old => { same[0].aliases.push(...old.aliases); FOODS.splice(FOODS.indexOf(old), 1); });
+}
 
 for (const [name, aliases] of Object.entries(EXTRA_ALIASES)) {
   const item = FOODS.find(food => food.name === name);

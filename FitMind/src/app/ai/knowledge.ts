@@ -10,11 +10,75 @@ export interface Topic {
   id: string;
   match: RegExp;
   answer: (ctx: CoachContext) => string;
+  /** odpoveď na doplňujúce „prečo?“ */
+  why?: (ctx: CoachContext) => string;
+  /** má prednosť pred zápisom pohybu, návrhom jedla a plánom */
+  first?: boolean;
 }
 
 const w = (ctx: CoachContext) => currentWeight(ctx);
 
 export const TOPICS: Topic[] = [
+  {
+    id: 'weather', first: true,
+    match: /\bpocasi\w*|\bpredpoved\w*|\bbude (?:zajtra |dnes |vonku )?(?:prsat|snezit|mrznut|pekne|zima)\b|\bkolko (?:je|bude) stupnov/,
+    answer: () =>
+      '🌤️ Predpoveď počasia nevidím, pozri si ju prosím v aplikácii počasia.\n\nBehať či chodiť sa dá takmer vždy:\n  • v chlade si obleč vrstvy a prvé minúty začni pomaly\n  • v daždi a po zotmení mysli na šmykľavý povrch a reflexné prvky\n' +
+      '  • pri poľadovici, búrke, silnom mraze alebo smogu radšej cvič doma. Napíš „cvičenie doma na 20 minút“ a zostavím ti ho.'
+  },
+  {
+    id: 'privacy', first: true,
+    match: /\bkto (?:vsetko )?(?:to )?(?:vidi|cita|ma pristup)|\b(?:sukromi\w*|gdpr)\b|\b(?:ukladate|ukladas|zbierate|predavate|posielate|posielas|zdielate)\b|\bmoje (?:udaje|data)\b|\bje to (?:tu )?(?:anonymne|bezpecne)\b/,
+    answer: () =>
+      '🔒 Tvoju správu spracúvam priamo v tvojom zariadení, neposielam ju žiadnej cudzej umelej inteligencii.\n\n  • denník a rozhovory sa ukladajú do tvojho účtu v databáze Google Firebase, aby si ich mal na každom zariadení\n' +
+      '  • v aplikácii ich vidíš iba ty po prihlásení\n  • v ukážke bez prihlásenia ostáva všetko len v prehliadači\n  • účet aj so všetkými údajmi vymažeš v Nastaveniach\n\nPodrobnosti nájdeš na stránke Ochrana súkromia.'
+  },
+  {
+    id: 'delete-help', first: true,
+    match: /\bako\b.*\b(?:vymaz|zmaz|odstran|oprav|upravi|zmeni)\w*|\bda sa\b.*\b(?:vymazat|zmazat|opravit|vratit)\b/,
+    answer: ctx =>
+      '✏️ Stačí mi to napísať:\n\n  • „vymaž to“ zmaže posledný zápis' + (ctx.canUndo ? '' : ' z tohto rozhovoru') + '\n  • „vymaž ten rožok“ zmaže jednu položku\n  • „bolo to 200 g“ alebo „nie kura, morka“ zápis opraví\n' +
+      '  • „to bolo včera“ ho presunie na iný deň\n\nStaršie záznamy vymažeš v Prehľade ikonou koša pri zázname.'
+  },
+  {
+    id: 'run-start', first: true,
+    match: /(?=.*\b(?:beh\w*|bezat|bezec\w*)\b)(?=.*\b(?:zac(?:at|inam|nem|iatocni\w*|al|ala|iatok\w*)|nevladz\w*|nevydrz\w*|zadych\w*|dych\w*|ako na to|prvy ?krat)\b)/,
+    answer: () =>
+      '🏃 Nevládzeš preto, že na začiatku beží takmer každý prirýchlo. Funguje striedanie chôdze a behu:\n\n  • **1. – 2. týždeň:** 1 minúta pomalého behu, 2 minúty chôdze, 8×\n  • **3. – 4. týždeň:** 2 minúty behu, 2 minúty chôdze, 6×\n' +
+      '  • **5. – 6. týždeň:** 4 minúty behu, 1 minúta chôdze, 5×\n  • potom úseky behu postupne predlžuj, až zabehneš 20 – 30 minút v kuse\n\n' +
+      'Bež tak pomaly, aby si dokázal rozprávať celé vety. Stačí 3× týždenne s dňom voľna medzi tým. Ak ťa pri behu bolí na hrudi, točí sa ti hlava alebo máš srdcové ochorenie, najprv zájdi k lekárovi.'
+  },
+  {
+    id: 'back', first: true,
+    match: /(?=.*\b(?:chrbat\w*|chrbt\w*|kriz(?:e|och|ov)|krcn\w*|krk\w*|siji?\w*)\b)(?=.*\b(?:bol\w*|sed\w*|pocitac\w*|stuh\w*|strec\w*|natiahnut)\b)/,
+    answer: () =>
+      '🧍 Chrbát zo sedenia najčastejšie bolí preto, že sa dlho nehýbe. Skús raz denne 8 – 10 minút:\n\n  • mačka a krava na štyroch: 10×\n  • bird dog (protiľahlá ruka a noha): 8× na stranu\n  • mostík na zadok: 12×\n  • plank: 2× 20 – 30 sekúnd\n' +
+      '  • natiahnutie bokov vo výpade a hrudníka vo dverách: 30 sekúnd na stranu\n\nPri práci každých 30 – 45 minút vstaň aspoň na dve minúty, najlepšie sa prejdi.\n\n' +
+      '⚠️ Ak bolesť vystreľuje do nohy či ruky, tŕpneš, slabneš, máš horúčku, ťažkosti s močením alebo to prišlo po úraze, choď k lekárovi. Rovnako, keď to po dvoch až troch týždňoch nepovolí.'
+  },
+  {
+    id: 'vitamin-d', first: true,
+    match: /\bvitamin\w* ?d\b|\bdecko\b|\bd ?3\b/,
+    why: () => 'Vitamín D si koža vyrába zo slnka a od októbra do marca je u nás slnko prinízko. Z jedla ho väčšina ľudí nezje dosť.',
+    answer: () =>
+      '☀️ Dospelému podľa Európskeho úradu pre bezpečnosť potravín stačí **15 mikrogramov (600 IU) denne**, keď má málo slnka. Nemecká výživová spoločnosť odporúča 20 mikrogramov (800 IU).\n\n  • ber ho s jedlom, v ktorom je trochu tuku\n  • nad 4000 IU (100 mikrogramov) denne nechoď bez lekára, dá sa ním predávkovať\n' +
+      '  • v jedle je hlavne v lososovi, sleďoch, vajciach a obohatených potravinách\n\nPresnú dávku ti povie krvný test. Ak berieš lieky, si tehotná alebo máš ochorenie obličiek, porad sa s lekárom.'
+  },
+  {
+    id: 'no-sleep', first: true,
+    match: /\bnezazmur\w*|\bprebden\w*|\bnespal\w* som (?:cel|vobec|ani)|\bcel\w* noc (?:som )?(?:nespal\w*|hore|bdel\w*)|\bvobec som nespal\w*/,
+    answer: () =>
+      '😴 To je ťažké, dnes si choď po ľahšej ceste.\n\n  • ak sa dá, zdriemni si 20 minút, najneskôr do tretej poobede\n  • kávu len do obeda, inak ti pokazí aj ďalšiu noc\n  • ťažký tréning vynechaj, stačí prechádzka na svetle\n  • pri únave rastie chuť na sladké, daj si radšej jedlo s bielkovinami\n' +
+      '  • večer si ľahni v bežnom čase, aby sa rytmus vrátil\n\nAk si veľmi ospalý, nešoféruj. Keď sa také noci opakujú viac týždňov, porozprávaj sa s lekárom.'
+  },
+  {
+    id: 'soreness', first: true,
+    match: /\bsvalov(?:k|ic)\w*/,
+    why: () => 'Pri nezvyklej záťaži vznikajú vo svaloch drobné poškodenia. Pri oprave sval zosilnie, preto nabudúce bolí menej.',
+    answer: () =>
+      '🛌 Áno, hýbať sa môžeš, len tie boľavé svaly dnes nezaťažuj naplno.\n\n  • najlepšie pomôže ľahký pohyb: chôdza, bicykel, plávanie\n  • posilňovať môžeš inú partiu, tej boľavej nechaj približne 48 hodín\n  • teplá sprcha, jemný strečing, dosť bielkovín a spánku\n\n' +
+      'Svalovica do 2 – 4 dní sama odíde. Ak je bolesť ostrá, v kĺbe, alebo sval opuchne či stmavne moč, cvičenie vynechaj a choď k lekárovi.'
+  },
   {
     id: 'injury',
     match: /boli ma|bolest|zranen|zranil|natiahnut|natrhnut|vyvrtnut|opuch|pichanie|zavrat|omdl|tlak na hrudi|zle sa mi dycha/,
@@ -24,6 +88,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'protein',
+    why: () => 'Bielkoviny dlhšie zasýtia, takže ľahšie vydržíš v kalorickom deficite. Pri chudnutí zároveň chránia svaly, aby telo bralo hlavne z tuku, a po tréningu ich opravujú a budujú.',
     match: /bielkovin|protein(?!ov[ay] tycink)/,
     answer: ctx => {
       const target = proteinTarget(ctx);
@@ -35,6 +100,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'lose',
+    why: () => 'Telo siaha do zásob len vtedy, keď dostane menej energie, než spáli. Mierny deficit stačí: pri prísnej diéte strácaš aj svaly, rastie hlad a väčšina ľudí to nevydrží.',
     match: /schudn|chudn|zhodit|zhadzov|spalit tuk|spalovanie tuk|dieta|dietu|redukci|kalorick\w* deficit/,
     answer: ctx => {
       const target = targetCalories(ctx);
@@ -59,6 +125,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'gain',
+    why: () => 'Sval rastie, keď dostane podnet (tréning) a má z čoho stavať (kalórie a bielkoviny). Bez nadbytku energie telo na nový sval šetrí a bez spánku ho nestihne postaviť.',
     match: /nabrat|naberan|svalov\w* hmot|objem|pribrat|zosilniet|rast svalov|budovan\w* sval/,
     answer: ctx => {
       const maintenance = Math.round(tdee(ctx));
@@ -71,6 +138,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'water',
+    why: () => 'Už mierna dehydratácia zhorší výkon, sústredenie aj trávenie a smäd si mozog ľahko pomýli s hladom.',
     match: /vod[ayu]\b.*(pit|vypit|denne)|kolko (vody|tekutin)|pitny rezim|hydrat|dehydrat/,
     answer: ctx => {
       const kg = w(ctx);
@@ -81,7 +149,8 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'sleep',
-    match: /spanok|spanku|spat\b|zaspat|nespavost|nevyspat|unaven|unava|budim sa/,
+    why: () => 'Pri nedostatku spánku rastie hormón hladu (ghrelín), klesá ten, ktorý hlási sýtosť, a telo horšie opravuje svaly. Preto po zlej noci chutí všetko sladké.',
+    match: /spanok|spanku|spat\b(?! (?:do|to|z)\b)|zaspat|nespavost|nevyspat|unaven|unava|budim sa/,
     answer: () =>
       '😴 **Spánok je polovica výsledku.** Dospelý potrebuje 7–9 hodín; pri nedostatku rastie hlad, klesá výkon aj regenerácia.\n\n  • choď spať a vstávaj v rovnakom čase, aj cez víkend\n  • hodinu pred spaním odlož mobil a stlm svetlo\n  • kofeín naposledy 8 hodín pred spaním\n  • v spálni chladno (17–19 °C) a tma\n  • ťažké jedlo a alkohol večer spánok zhoršujú\n\nSpánok mi môžeš zapisovať, napríklad „spal som 7 hodín“, a budem sledovať tvoj priemer.'
   },
@@ -93,6 +162,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'creatine',
+    why: () => 'Kreatín dopĺňa v svaloch rýchlu energiu, takže zvládneš o opakovanie či dve viac. Práve tie navyše časom urobia rozdiel.',
     match: /kreatin/,
     answer: () =>
       '⚡ **Kreatín monohydrát** je najlepšie preskúmaný doplnok na silu a svaly.\n\n  • dávka 3–5 g denne, každý deň, kedykoľvek počas dňa\n  • nasycovacia fáza nie je nutná\n  • účinok príde po 2–4 týždňoch\n  • prvé týždne môžeš pribrať 1–2 kg vody vo svaloch, to je normálne\n  • pi dosť vody\n\nPre zdravých ľudí je bezpečný. Ak máš ochorenie obličiek, poraď sa najprv s lekárom.'
@@ -111,43 +181,49 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'cardio-vs-strength',
+    why: () => 'Každé robí niečo iné: kardio spáli viac za tú istú hodinu, silový tréning udrží svaly. Preto spolu fungujú lepšie než jedno samotné.',
     match: /kardio (alebo|ci|vs)|(alebo|ci|vs) kardio|silovy alebo|co je lepsie na chudnutie|kolko kardia/,
     answer: () =>
       '🏃 vs 🏋️ Najlepšia je kombinácia:\n\n  • **silový tréning** udrží a buduje svaly, vďaka nim pália viac aj v pokoji\n  • **kardio** spáli kalórie hneď a zlepší kondíciu a srdce\n\nPri chudnutí: 2–3× silový tréning, 2× kardio a čo najviac chôdze. Pri naberaní svalov: 3–5× sila a kardio len ľahko 1–2× týždenne.'
   },
   {
     id: 'evening-carbs',
+    why: () => 'Telo nepozná hodiny, počíta celý deň. Kto prestane jesť po šiestej, chudne preto, že vynechá večerné maškrtenie, nie kvôli času.',
     match: /sacharidy vecer|jest vecer|po 18|po osemnast|po siestej|vecer nejest|neskoro vecer|jest v noci|v noci jest|pred spanim jest|jest pred spanim/,
     answer: () =>
       '🌙 To, že sa po šiestej večer nemá jesť, je mýtus. Rozhoduje celkový denný príjem, nie hodina.\n\nVečera ti neuškodí, ak sa zmestí do tvojho kalorického cieľa. Len ťažké jedlo tesne pred spaním môže zhoršiť spánok – ideálne dojedz 2–3 hodiny pred spaním.'
   },
   {
     id: 'fasting',
+    why: () => 'V kratšom okne väčšina ľudí zje menej, a to je celý trik. Keď sa kalórie vyrovnajú, výsledky sú podobné ako pri bežnom jedení.',
     match: /prerusovan\w* post|post\b|hladovk|16 8|16\/8|intermittent|fasting/,
     answer: () =>
       '⏱️ **Prerušovaný pôst** (napr. 16/8) je len spôsob, ako si rozvrhnúť jedlo. Chudne sa pri ňom preto, že ľudia zjedia menej, nie kvôli samotnému oknu.\n\nAk ti vyhovuje jesť v kratšom okne, pokojne ho používaj. Ak ti je z neho zle alebo sa potom prejedáš, nič nestratíš, keď budeš jesť pravidelne. Nie je vhodný v tehotenstve, pri cukrovke na liekoch a pri poruchách príjmu potravy.'
   },
   {
     id: 'sugar',
+    why: () => 'Po sladkom cukor v krvi rýchlo stúpne a klesne, a s ním sa vráti hlad. Bielkoviny a vláknina ten výkyv zmiernia.',
     match: /sladk|cukor|chut na|chute na|maskrt|prejed|vlci hlad|zraloci hlad/,
     answer: () =>
       '🍫 Chute na sladké najčastejšie spúšťa hlad, únava a stres.\n\n  • jedz pravidelne a v každom jedle maj bielkoviny\n  • vyspi sa – pri nevyspatí rastie chuť na sladké\n  • sladké si nezakazuj úplne, zaraď malú porciu po jedle\n  • vymeň: ovocie, grécky jogurt s medom, horká čokoláda\n  • nedrž doma to, čo nevieš jesť s mierou\n\nJedno prejedenie nič nepokazí, rozhoduje dlhodobý priemer.'
   },
   {
     id: 'alcohol',
+    why: () => 'Alkohol telo spracuje prednostne, lebo ho nevie uložiť. Kým to trvá, tuky čakajú. K tomu zhorší spánok a chuť na slané jedlo.',
     match: /alkohol|pivo a|opica|opity|chlast/,
     answer: () =>
       '🍺 Alkohol má 7 kcal na gram a telo ho spracúva prednostne, takže spaľovanie tukov ide bokom. Zhoršuje aj spánok a regeneráciu.\n\nOrientačne: veľké pivo ~215 kcal, 2 dcl vína ~165 kcal, poldeci tvrdého ~90 kcal.\n\nAk si dáš, zapíš mi to, pi k tomu vodu a v ten deň uber inde. Občasný pohárik pokrok nezničí, pravidelné pitie áno.'
   },
   {
-    id: 'soreness',
-    match: /svalovic|regenerac|pretren|boli\w* sval|stuhnut/,
+    id: 'recovery',
+    why: () => 'Vznikajú drobné poškodenia svalových vlákien pri nezvyklej záťaži. Pri oprave sval zosilnie, preto nabudúce bolí menej.',
+    match: /regenerac|pretren|boli\w* sval|stuhnut/,
     answer: () =>
       '🛌 Svalovica je normálna reakcia na novú záťaž a do 2–4 dní sama odíde.\n\n  • ľahký pohyb (chôdza, bicykel) ju zmierni viac než ležanie\n  • dosť bielkovín a spánku\n  • teplá sprcha alebo sauna, jemný strečing\n  • tú istú partiu trénuj znova až o 48 hodín\n\nPri ďalších tréningoch bude slabšia. Ostrá, bodavá bolesť nie je svalovica – tú nechaj vyšetriť.'
   },
   {
     id: 'motivation',
-    match: /motivac|nechce sa mi|nemam chut cvicit|lenivy|leniv|vzdavam|nebavi ma|demotiv|nema to zmysel|nevladzem|nemam silu/,
+    match: /motivac|nechce sa mi|(?:mi|sa) (?:mi )?(?:vobec |uz |fakt |dnes )*nechce|nakopnut|prinutit sa|sa prinutit|neviem sa (?:donutit|odhodlat|dokopat)|dokopat|odkladam to|nemam chut cvicit|lenivy|leniv|vzdavam|nebavi ma|demotiv|nema to zmysel|nevladzem|nemam silu/,
     answer: ctx => {
       const name = (ctx.profile?.firstName || '').trim();
       return `💚 ${name ? name + ', to' : 'To'} pozná každý, kto niekedy začal. Motivácia kolíše, výsledky robí zvyk.\n\n  • dohodni sa so sebou len na 10 minútach – väčšinou potom pokračuješ\n  • priprav si veci na tréning večer vopred\n  • sleduj, čo už máš za sebou, nie len to, čo chýba\n  • vynechaný deň nevadí, len nevynechaj dva po sebe\n\nNapíš mi, čo ťa dnes brzdí, a nájdeme najmenší krok, ktorý zvládneš.`;
@@ -155,6 +231,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'steps',
+    why: () => 'Chôdza spáli viac, než sa zdá, neunaví a dá sa robiť každý deň. Práve bežný pohyb mimo tréningu tvorí veľkú časť dennej spotreby.',
     match: /krok/,
     answer: () =>
       '👣 Dobrý cieľ je **7 000 – 10 000 krokov denne**. Prínos pre zdravie rastie zhruba do 8 000 – 10 000, ďalšie kroky už pridávajú menej.\n\n' +
@@ -195,6 +272,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'plateau',
+    why: () => 'Ľahšie telo spáli menej, takže deficit, ktorý na začiatku stačil, sa časom vytratí. K tomu voda v tele vie zakryť aj týždeň poctivej práce.',
     match: /stagn|vaha stoji|vaha sa nehybe|nechudnem|plato|plateau|neklesa|zasekl/,
     answer: () =>
       '📉 Stagnácia váhy je bežná. Skôr než čokoľvek zmeníš:\n\n  • sleduj priemer aspoň za 2–3 týždne, voda v tele výkyvy maskuje\n  • poctivo si týždeň zapisuj všetko vrátane nápojov, olejov a „ochutnávok“\n  • s nižšou váhou klesla aj tvoja spotreba – uber ďalších 100–150 kcal alebo pridaj 2–3 tisíc krokov\n  • meraj aj pás, nielen váhu\n  • po dlhom deficite pomôže 1–2 týždne na udržiavacom príjme'
@@ -207,18 +285,21 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'frequency',
+    why: () => 'Sval po tréningu rastie približne dva dni. Častejší tréning tej istej partie mu nedá čas a menej častý už nedá dosť podnetov.',
     match: /kolkokrat\w* (tyzdenne |do tyzdna )?(cvicit|trenovat|behat)|ako casto (cvicit|trenovat|behat)|kolko krat .*(cvicit|trenovat)/,
     answer: () =>
       '📅 Začiatočníkovi stačia 3 tréningy celého tela týždenne. Pokročilejší zvládnu 4–5 tréningov s rozdelením partií.\n\n  • každú svalovú partiu trénuj 2× týždenne\n  • medzi ťažkými tréningami tej istej partie nechaj 48 hodín\n  • aspoň 1–2 dni v týždni oddychuj\n  • minimum pre zdravie je 150 minút mierneho pohybu týždenne'
   },
   {
     id: 'warmup',
+    why: () => 'Zahriate svaly a kĺby pracujú vo väčšom rozsahu, zvládnu viac a ľahšie sa vyhneš natiahnutiu.',
     match: /rozcvick|zahriat|strecing|strecov|natahova/,
     answer: () =>
       '🤸 Pred tréningom 5–10 minút: ľahké kardio a dynamické pohyby (krúženie, výpady, drepy bez záťaže) a pred ťažkými cvikmi 1–2 ľahšie série.\n\nStatický strečing (výdrže 20–30 s) si nechaj až na koniec tréningu alebo na samostatnú chvíľu, pred silovým výkonom ho nepotrebuješ.'
   },
   {
     id: 'fats',
+    why: () => 'Telo si niektoré tuky nevie vyrobiť samo a potrebuje ich na hormóny aj na vstrebanie vitamínov A, D, E a K. Sú však kalorické, preto stačí s mierou.',
     match: /zdrave tuky|tuky v strave|kolko tukov|nasyten|omega/,
     answer: ctx => {
       const kg = w(ctx);
@@ -229,20 +310,22 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'carbs',
+    why: () => 'Sacharidy sú najrýchlejšie palivo pre svaly aj mozog. Bez nich tréning ide ťažšie a rýchly úbytok na začiatku diéty je hlavne voda.',
     match: /sacharid|cukry|low carb|keto|ketodiet|bez prilohy/,
     answer: () =>
       '🍚 Sacharidy nie sú nepriateľ – sú hlavným palivom pre tréning a mozog. Priberá sa z nadbytku kalórií, nie z ryže.\n\nSiahaj po zemiakoch, ryži, ovsených vločkách, celozrnnom pečive, strukovinách a ovocí. Keto a low-carb fungujú len preto, že pri nich ľudia zjedia menej; ak ti vyhovujú, sú v poriadku, no nutné nie sú.'
   },
   {
     id: 'fiber',
+    why: () => 'Vláknina spomalí trávenie, takže dlhšie zasýti, a živí dobré baktérie v čreve.',
     match: /vlaknin|zapch|traven/,
     answer: () =>
       '🥦 Vlákniny potrebuješ okolo 25–35 g denne – zasýti, pomáha tráveniu a drží stabilnú hladinu cukru.\n\nNajviac jej je v strukovinách, celozrnných obilninách, zelenine, ovocí, orechoch a semienkach. Pridávaj ju postupne a pi k tomu dosť vody.'
   }
 ];
 
-export function findTopic(text: string): Topic | null {
-  return TOPICS.find(t => t.match.test(text)) || null;
+export function findTopic(text: string, first = false): Topic | null {
+  return TOPICS.find(t => (!first || t.first) && t.match.test(text)) || null;
 }
 
 export const CAPABILITIES =

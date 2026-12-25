@@ -1,0 +1,127 @@
+import { askedNutrient, compareFoods, mealSuggestion, nutritionLookup } from './answers';
+import { todayLine } from './coach';
+import { CoachContext, Memory, targetCalories, tdee } from './context';
+import { MEAL_SK, EngineResult, mealByHour, parseMealType } from './parse';
+import { TOPICS } from './knowledge';
+import { FOODS } from './food-db';
+import {
+  EAT_VERB, FoodHit, LOG_VERB, baseName, catalogFind, catalogHit, customIndex, findFoods, foodEntry, isContentWord
+} from './food-text';
+import { findActivities } from './detect-body';
+import { norm, tokens } from './text';
+
+/** Nadväzovanie na predošlú odpoveď: „prečo?“, „a ryža?“, „daj iné“, „neviem“ na otázku o kalóriách. */
+
+/** Jedlo z denníkového názvu: "Ryža (varená) (180 g)" → ryža, 180 g. */
+export function hitFromName(name: string, ctx: CoachContext): FoodHit | null {
+  const base = baseName(name), size = /\((\d+(?:[.,]\d+)?) (?:g|ml)\)$/.exec(name);
+  const own = FOODS.find(f => f.name === base);
+  const custom = own ? undefined : findFoods(norm(base), customIndex(ctx.customFoods)).hits.find(h => h.item.custom);
+  if (custom) return custom;
+  const item = own || catalogFind(tokens(norm(base)));
+  return item ? catalogHit(item, 1, size ? parseFloat(size[1].replace(',', '.')) : undefined) : null;
+}
+export const nameOf = (h: FoodHit) => h.item.custom ? h.item.name : `${h.item.name} (${h.grams} ${h.item.drink ? 'ml' : 'g'})`;
+
+const KCAL_REPLY = /^(?:(?:asi|cca|okolo|priblizne|tak|myslim|malo|mala|mal|ma|je|to|bolo|podla|obalu|na|obale|pise|tam|jeden|kus|kazdy|presne|zhruba|no|hm) )*(\d{1,4})(?: ?(kcal|kalori\w*|kal|kj))?(?: (?:na |za )?(?:kus|ks|jeden|jednu|porci\w*))?$/;
+const DUNNO = /^(?:(?:a|ja|to|no|hm+|fakt|naozaj|vobec|ani|ale|prepac|bohuzial) )*(?:neviem|netusim|nemam tusenie|nemam sajnu|ani ja|tazko povedat|to ti nepoviem|nepoznam)\b.{0,30}$/;
+
+/** Odpoveď na „koľko to má kalórií?“: číslo, „neviem“ alebo prirovnanie k známemu jedlu. */
+export function answerPending(full: string, ctx: CoachContext): EngineResult | null {
+  const { name, count, meal, date } = ctx.pending!;
+  const type = meal || mealByHour(ctx.now.getHours());
+  const label = count === 1 ? name : `${name} ×${String(count).replace('.', ',')}`;
+  const save = (data: any, tail: string[], learn?: number): EngineResult => ({
+    text: ['✅ Zapísané do denníka:', `  • 🍽️ ${data.name} – ${data.calories} kcal`, '',
+      ...(date ? [] : [...todayLine(ctx, { calories: data.calories, protein: Math.round(data.protein), burned: 0 }), '']), ...tail].join('\n'),
+    actions: [{ kind: 'save', type: 'food', data, label: data.name }, ...(learn ? [{ kind: 'learn' as const, food: { name, calories: learn } }] : [])],
+    intent: 'log'
+  });
+  const kcal = KCAL_REPLY.exec(full);
+  if (kcal && +kcal[1] >= 5) {
+    const one = kcal[2] === 'kj' ? Math.round(+kcal[1] / 4.184) : +kcal[1];
+    return save({ name: label, calories: Math.round(one * count), protein: 0, carbs: 0, fats: 0, mealType: type, category: 'food', date },
+      [`Zapamätal som si: ${name} = ${one} kcal. Nabudúce stačí napísať názov.`], one);
+  }
+  if (DUNNO.test(full)) {
+    const guess = count > 1 ? 150 * count : type === 'lunch' || type === 'dinner' ? 550 : 250;
+    return save({ name: `${label} (odhad)`, calories: guess, protein: Math.round(guess * 0.04), carbs: Math.round(guess * 0.11), fats: Math.round(guess * 0.04), mealType: type, category: 'food', date },
+      [`Nevadí, zapísal som bežnú porciu na ${MEAL_SK[type]}. Je to len hrubý odhad. Ak si spomenieš, čomu sa to podobalo, napíš napríklad „bolo to ako guláš, 400 g“.`]);
+  }
+  if (EAT_VERB.test(full) || LOG_VERB.test(full) || /\bkolko\b/.test(full) || tokens(full).length > 12) return null;
+  const like = likeFood(full, ctx);
+  if (!like) return null;
+  if (!like.explicit && count > 1) like.grams = Math.round((like.item.piece ?? like.item.portion) * count);
+  const entry = foodEntry(like, type, date);
+  return save({ ...entry, name: `${name} (${like.grams} ${like.item.drink ? 'ml' : 'g'})` },
+    [`Rátal som to ako ${like.item.name.toLowerCase()}. Ak poznáš presné číslo z obalu, napíš ho a opravím to.`], Math.round(entry.calories / count));
+}
+
+/** "bolo to skoro ako guláš, asi 400 g", "taká tyčinka, 45 g" */
+function likeFood(text: string, ctx: CoachContext): FoodHit | null {
+  const hits = findFoods(text, customIndex(ctx.customFoods)).hits;
+  return hits.length === 1 || (hits.length && /\bako\b|\bpodobn/.test(text)) ? hits[0] : null;
+}
+
+const WHY = /^(?:(?:a|ale|no|aha|hm+|ok|dobre) )*(?:preco|naco|z akeho dovodu|aky je dovod|a dovod|z coho|na zaklade coho|ako si na to prisiel|ako to vies|odkial to mas)(?: (?:to|tak|je|prave|tolko|tolko|vela|vlastne|akoze|by|som|mal\w*|vies|mas|si|zobral|prisiel|to je|toto|asi|by to|malo|byt))*$/;
+
+function why(ctx: CoachContext, memory: Memory): string {
+  const topic = TOPICS.find(t => t.id === memory.topic);
+  if (topic?.why) return topic.why(ctx);
+  switch (memory.topic) {
+    case 'meal': return 'Vyberal som jedlá, ktoré sa zmestia do kalórií, čo ti dnes ostávajú, a majú dosť bielkovín. Bielkoviny dobre zasýtia a chránia svaly. Ak ti niečo nesedí, napíš „bez rýb“ alebo „daj iné“.';
+    case 'log': case 'edit': case 'nutrition': return 'Hodnoty beriem z tabuliek potravín na 100 g a násobím ich porciou. Keď množstvo nenapíšeš, rátam bežnú porciu. Najpresnejšie to bude, ak napíšeš gramy alebo číslo z obalu.';
+    case 'plan': case 'muscle': return 'Každý sval potrebuje podnet približne dvakrát týždenne a medzi ťažkými tréningami deň až dva oddychu. Preto sa dni striedajú a počet tréningov sedí k tvojej aktivite z profilu.';
+    case 'energy': case 'today': case 'data': case 'menu': case 'weekly': {
+      const base = Math.round(tdee(ctx)), target = targetCalories(ctx);
+      if (base && target) return `Z veku, výšky, váhy a aktivity mi vychádza, že denne spáliš približne ${base} kcal. Tvoj cieľ ${target} kcal je ${target < base - 50 ? 'o niečo nižší, aby si pomaly chudol a nestrácal svaly' : target > base + 50 ? 'o niečo vyšší, aby mali svaly z čoho rásť' : 'rovnaký, aby si si váhu držal'}. Je to odhad; ak sa váha 2 až 3 týždne nehýbe, uprav príjem o 100 až 200 kcal.`;
+      return 'Rátam to z toho, čo máš v denníku, a z údajov v profile. Čím viac toho zapíšeš, tým presnejšie to bude.';
+    }
+    default: return 'Vychádzam z bežných odporúčaní pre zdravých dospelých a z toho, čo mám v tvojom profile a denníku. Napíš mi, čo presne ťa zaujíma, a rozoberieme to.';
+  }
+}
+
+const NOTHING = /^(?:(?:hm+|no|ok|okej|dobre|tak|a|ale|aha) )*(?:nic|nechaj (?:to )?tak|nechajme to(?: tak)?|to je jedno|netreba|neva|nevadi|zabudni(?: na to)?|kasli na to|ok|okej|okay|dobre|jasne|aha|fajn|super|top|hej|ano|nie|rozumiem|chapem|dik|jj|ano dobre)(?: (?:nechaj(?: to)? tak|to je v poriadku|v pohode|to staci|to nechaj|dobre|to je vsetko))*$/;
+
+export function followUp(message: string, full: string, ctx: CoachContext, question: boolean): EngineResult | null {
+  const memory = ctx.memory, count = tokens(full).length;
+  const names = memory?.foods?.length ? memory.foods : (ctx.lastBatch || []).filter(r => r.type === 'food').map(r => String(r.data.name));
+
+  if (memory && WHY.test(full)) return { text: why(ctx, memory), actions: [], intent: 'why', memory };
+  if (NOTHING.test(full) && !question) return { text: 'V poriadku, nechávam to tak. Keď budeš chcieť niečo zapísať alebo poradiť, napíš mi.', actions: [], intent: 'ok', memory };
+
+  // --- iný návrh jedla: "ryby neznášam, daj mi niečo iné", "a na obed?", "niečo ľahšie" ---
+  if (memory?.ask && count <= 14 && !EAT_VERB.test(full) && !LOG_VERB.test(full) &&
+    (/\b(?:ine|iny|inu|inak|dalsi\w*|bez|okrem|neznasam|nejem|nemam|nechcem|nemusim|nechut\w*|radsej|lahs\w*|rychl\w*|lacn\w*|sladk\w*|slan\w*|tepl\w*|studen\w*|vegetarian\w*|vegan\w*|bezmasit\w*|viac bielkovin|este nieco|este daco)\b/.test(full) ||
+      (parseMealType(full) && /^(?:a|aj|co|este)\b/.test(full)))) {
+    const s = mealSuggestion(ctx, `${full} ; ${memory.ask}`, memory.seen);
+    return { text: s.text, actions: [], intent: 'meal', memory: { topic: 'meal', ask: `${full} ; ${memory.ask}`, seen: s.seen } };
+  }
+
+  // --- otázka na jedlo, o ktorom je reč: "koľko to má kalórií?", "a bielkovín?", "čo je lepšie?" ---
+  if (names.length && count <= 9 && !memory?.query) {
+    const own = findFoods(full, customIndex(ctx.customFoods)).hits;
+    const hits = names.map(n => hitFromName(n, ctx)).filter((h): h is FoodHit => !!h);
+    const result = (list: FoodHit[], text: string): EngineResult => ({ text, actions: [], intent: 'nutrition', memory: { topic: 'nutrition', foods: list.map(nameOf) } });
+    if (hits.length && !own.length && !findActivities(full).length) {
+      if (hits.length > 1 && /\b(?:lepsi\w*|vhodnejsi\w*|zdravsi\w*|menej|viac|ktor\w*|rozdiel|vyhrava)\b/.test(full) && question) return result(hits, compareFoods(hits, full));
+      const nutrient = /kalori|\bkcal\b|bielkovin|protein|sacharid|cukr|\btuk|hodnot|zivin/.test(full);
+      if (nutrient && (/\b(?:to|ma|maju|mal[aoi]?|v tom|je v)\b/.test(full) && /\bkolko|\bake|\baka|\baky/.test(full) || /^(?:(?:a|aj|co|kolko|ake|no) )*(?:kalori\w*|kcal|bielkovin\w*|protein\w*|sacharid\w*|cukr\w*|tuk\w*)$/.test(full)) &&
+        !/\b(?:dnes|denne|mam|mozem|vcera|ostava|zostava|chyba|potrebujem|som)\b/.test(full)) return result(hits, nutritionLookup(hits, askedNutrient(full), memory?.topic === 'nutrition'));
+    }
+    // "a ryža?" po otázke na zemiaky: rovnaké množstvo, nech sa to dá porovnať
+    if (memory?.topic === 'nutrition' && own.length && question && /^(?:a|aj|co|no)\b/.test(full) && !EAT_VERB.test(full) && !/\b(?:je|su|mam|mozem)\b/.test(full)) {
+      const last = hits[hits.length - 1];
+      for (const h of own) if (!h.explicit && !h.sized && last && last.grams === 100) h.grams = 100;
+      return { ...result([...hits.filter(h => !own.some(o => o.item === h.item)), ...own].slice(-4), nutritionLookup(own, askedNutrient(full))) };
+    }
+    // "zapíš to" po otázke na potravinu
+    if (memory?.topic === 'nutrition' && hits.length && !own.length && /^(?:(?:a|ano|tak|dobre|prosim|ok|hej) )*(?:zapis|pridaj|uloz|daj)\w*(?: (?:mi|si|to|ich|ho|ju|tam|do dennika|prosim))*$/.test(full)) {
+      return { text: '', actions: [], intent: 'repeat', memory: { topic: 'nutrition', foods: hits.map(nameOf) } };
+    }
+  }
+  return null;
+}
+
+/** Slová, ktoré v krátkej odpovedi niečo znamenajú (na rozoznanie "a k tomu pivo"). */
+export const hasContent = (full: string) => tokens(full).some(isContentWord);

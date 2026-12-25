@@ -125,6 +125,8 @@ export interface MenuOptions {
   highProtein?: boolean;
   /** Rovnaké semienko = rovnaký jedálniček (aby sedel aj nákupný zoznam). */
   seed?: number;
+  /** recepty, ktoré už tréner navrhol */
+  avoid?: string[];
 }
 
 // ------------------------------------------------------------
@@ -309,6 +311,8 @@ export function buildWeekPlan(ctx: CoachContext, opts: MenuOptions = {}): WeekPl
 /** Návrhy jedného jedla do daného rozpočtu (pre "čo si mám dať na večeru"). */
 export function suggestMeals(ctx: CoachContext, type: MealType, budget: number, count = 3, opts: MenuOptions = {}): PlannedMeal[] {
   let pool = allowed(ctx, opts).filter(rec => rec.type === type);
+  const fresh = pool.filter(rec => !(opts.avoid || []).includes(rec.name));
+  if (fresh.length) pool = fresh;
   if (!pool.length) pool = RECIPES.filter(rec => rec.type === type);
   const wantProtein = ['lose_weight', 'gain_muscle'].includes(ctx.profile?.fitnessGoal);
   return pool

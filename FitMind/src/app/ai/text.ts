@@ -11,12 +11,21 @@ export function norm(input: string): string {
   return (input || '')
     .toLowerCase()
     .replace(/[½¼¾⅓⅔]/g, c => ` ${FRACTIONS[c]} `)
+    // hodiny a minúty ako desatinné číslo: "6:30" je 6.5, "27:30" min je 27.5
+    .replace(/(^|[^\d:])(\d{1,2}):([0-5]\d)(?![\d:])/g, (_all, gap, h, m) => `${gap}${round(+h + +m / 60, 2)}`)
     // písmená, ktoré NFD nerozloží (poľské ł, nemecké ß)
     .replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/ø/g, 'o')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     // tisíce pri kalóriách: "1 200 kcal", "1,200 kcal" aj "1.200 kcal" je 1200, "12 500 kJ" je 12500
-    .replace(/(^|[^\d.,])([1-9]\d?)[.,\s](\d{3})(?=\s*(?:kcal|kal|cal|kj))/g, '$1$2$3')
+    .replace(/(^|[^\d.,])([1-9]\d?)[.,\s](\d{3})(?=\s*(?:kcal|kal|cal|kj|krok))/g, '$1$2$3')
+    // "15 tisíc krokov", "15k krokov"
+    .replace(/(\d+(?:[.,]\d+)?)\s*(?:tisic\w*|tis\.?|k)(?=\s+krok)/g, (_all, n) => String(Math.round(parseFloat(n.replace(',', '.')) * 1000)))
+    // rozsah: "2-3 kocky" je 2.5, "7–8 hodín" je 7.5; dátumy a výsledky ostávajú
+    .replace(/(^|[\s(~])(\d{1,4}(?:[.,]\d+)?)\s?[-–]\s?(\d{1,4}(?:[.,]\d+)?)(?=\s?[a-z%]|\s*$)/g, (all, gap, a, b) => {
+      const x = parseFloat(a.replace(',', '.')), y = parseFloat(b.replace(',', '.'));
+      return x > 0 && x < y && y <= x * 4 ? `${gap}${round((x + y) / 2, 2)}` : all;
+    })
     .replace(/(\d),(\d)/g, '$1.$2')
     .replace(/(\d)\s*x\b/g, '$1 x ')
     .replace(/(\d)([a-z])/g, '$1 $2')
@@ -30,7 +39,7 @@ export function norm(input: string): string {
 }
 
 const SUFFIXES = [
-  'ami', 'ach', 'och', 'ovi', 'ych', 'ich', 'ymi', 'imi', 'eho', 'emu',
+  'iach', 'iam', 'ami', 'ach', 'och', 'ovi', 'ych', 'ich', 'ymi', 'imi', 'eho', 'emu',
   'ou', 'om', 'am', 'ov', 'ie', 'ia', 'iu', 'ej', 'ym', 'im', 'mi',
   'a', 'e', 'i', 'o', 'u', 'y'
 ];

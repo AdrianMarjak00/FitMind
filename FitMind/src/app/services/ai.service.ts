@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, BehaviorSubject, from } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
-import { CoachContext, CustomFood, EMPTY_ENTRIES, EntryType } from '../ai/context';
+import { CoachContext, CustomFood, EMPTY_ENTRIES, EntryType, Memory, PendingFood } from '../ai/context';
 import { goalProgress, recommendations, weeklyReport } from '../ai/coach';
 import { EngineResult, respond } from '../ai/engine';
 import { toDate } from '../ai/text';
@@ -91,7 +91,9 @@ export class AiService {
   private customFoods: CustomFood[] | null = null;
   private customFoodsUser = '';
   /** Neznáme jedlo, na ktorého kalórie sa tréner naposledy pýtal. */
-  private pending: { name: string; count: number } | undefined;
+  private pending: PendingFood | undefined;
+  /** O čom bola reč v predošlej odpovedi, aby sa dalo nadviazať („a včera?“). */
+  private memory: Memory | undefined;
 
   constructor(private data: FitDataService, private llm: LlmService, private lookup: FoodLookupService) { }
 
@@ -116,6 +118,7 @@ export class AiService {
       profile, entries, now: new Date(),
       customFoods: this.customFoods,
       pending: this.pending,
+      memory: this.memory,
       canUndo: this.savedStack.length > 0,
       lastBatch: last?.map(e => ({ type: e.type, data: e.data }))
     };
@@ -130,6 +133,7 @@ export class AiService {
       const ctx = await this.loadContext(userId);
       const result: EngineResult = respond(message, ctx);
       this.pending = result.pending;
+      this.memory = result.memory;
       let text = result.text;
       let source: 'engine' | 'llm' = 'engine';
       const saved: string[] = [];
@@ -151,6 +155,8 @@ export class AiService {
           const key = action.food.name.toLowerCase();
           this.customFoods = [...(this.customFoods || []).filter(f => f.name.toLowerCase() !== key), action.food];
           this.data.saveCustomFood(userId, action.food).catch(err => console.warn('[AI] jedlo sa nepodarilo zapamätať', err));
+        } else if (action.kind === 'remove') {
+          await this.data.deleteEntry(userId, action.type, action.id);
         } else if (action.kind === 'undo') {
           const last = this.savedStack.pop() || [];
           await Promise.all(last.map(e => this.data.deleteEntry(userId, e.type, e.id).catch(() => undefined)));
@@ -204,6 +210,13 @@ export class AiService {
     return clean.length > 40 ? clean.slice(0, 40) + '…' : clean || 'Nová konverzácia';
   }
 
+  /** Nový rozhovor: tréner nenadväzuje na starý. */
+  private forget(): void {
+    this.savedStack = [];
+    this.pending = undefined;
+    this.memory = undefined;
+  }
+
   clearChat(): void {
     this.messagesSubject.next([]);
   }
@@ -245,7 +258,7 @@ export class AiService {
       tap(response => {
         this.activeConversationIdSubject.next(response.conversation_id);
         this.messagesSubject.next([]);
-        this.savedStack = [];
+        this.forget();
         this.refreshConversations(userId).catch(() => undefined);
       })
     );
@@ -265,7 +278,7 @@ export class AiService {
 
   switchConversation(userId: string, conversationId: string): void {
     this.activeConversationIdSubject.next(conversationId);
-    this.savedStack = [];
+    this.forget();
     this.loadConversationMessages(userId, conversationId);
   }
 

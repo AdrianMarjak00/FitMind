@@ -34,12 +34,13 @@ const PROFILE = { firstName: '', age: 31, gender: 'male', height: 183, currentWe
 const batches: Row[][] = [];
 let foods: CustomFood[] = [];
 let pending: CoachContext['pending'];
+let memory: CoachContext['memory'];
 
 function context(): CoachContext {
   const entries: CoachEntries = { food: [], exercise: [], weight: [], mood: [], sleep: [], stress: [] };
-  rows.forEach(r => entries[r.type].push(r.data));
+  rows.forEach(r => entries[r.type].push({ ...r.data, id: String(r.id) }));
   const last = batches[batches.length - 1];
-  return { profile: PROFILE, entries, now: new Date(), customFoods: foods, pending, canUndo: batches.length > 0, lastBatch: last?.map(r => ({ type: r.type, data: r.data })) };
+  return { profile: PROFILE, entries, now: new Date(), customFoods: foods, pending, memory, canUndo: batches.length > 0, lastBatch: last?.map(r => ({ type: r.type, data: r.data })) };
 }
 
 // --- Vzhľad ------------------------------------------------------------------
@@ -113,10 +114,12 @@ async function send(text: string): Promise<void> {
 
   const res = respond(text, context());
   pending = res.pending;
+  memory = res.memory;
   const fresh: Row[] = [];
   for (const a of res.actions) {
     if (a.kind === 'save') fresh.push({ type: a.type, data: { timestamp: new Date().toISOString(), ...a.data }, id: seq++, label: a.label });
     else if (a.kind === 'learn') foods = [...foods.filter(f => f.name !== a.food.name), a.food];
+    else if (a.kind === 'remove') { const i = rows.findIndex(r => String(r.id) === a.id); if (i >= 0) rows.splice(i, 1); }
     else { const gone = batches.pop() || []; gone.forEach(g => rows.splice(rows.indexOf(g), 1)); }
   }
   if (fresh.length) { rows.unshift(...fresh); batches.push(fresh); }

@@ -23,6 +23,33 @@ export interface CoachEntries {
   stress: any[];
 }
 
+/** Krátka pamäť rozhovoru: na čo sa dá nadviazať ďalšou vetou. */
+export interface Memory {
+  /** druh poslednej odpovede: "nutrition", "data", "meal"… */
+  topic: string;
+  /** jedlá, o ktorých bola reč, ako text, ktorý sa dá znova prečítať */
+  foods?: string[];
+  /** ktorý údaj používateľa zaujímal: kcal, protein, carbs, fats, exercise, weight, sleep, mood, stress */
+  metric?: string;
+  /** posledná otázka na denník, aby sa dala zopakovať s iným dňom alebo jedlom */
+  query?: Query;
+  /** predošlá žiadosť o návrh jedla, aby sa dala zúžiť („ryby neznášam, daj niečo iné“) */
+  ask?: string;
+  /** jedlá, ktoré už navrhol, aby sa neopakovali */
+  seen?: string[];
+  /** záznamy vymazané v predošlej správe, aby sa dali vrátiť */
+  removed?: Array<{ type: EntryType; data: any }>;
+}
+
+/** Otázka na vlastný denník. */
+export interface Query {
+  metric: 'kcal' | 'protein' | 'carbs' | 'fats' | 'items' | 'exercise' | 'burned' | 'sleep' | 'mood' | 'stress' | 'weight' | 'summary';
+  mode: 'day' | 'average' | 'total' | 'max' | 'min';
+  daysAgo?: number;
+  range?: { from: number; to: number; label: string };
+  meal?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+}
+
 /** Všetko, čo engine o používateľovi vie v momente odpovede. */
 export interface CoachContext {
   profile: any | null;
@@ -32,11 +59,16 @@ export interface CoachContext {
   canUndo?: boolean;
   /** Posledný zápis z tohto chatu – aby sa dal prepočítať ("bola to veľká porcia"). */
   lastBatch?: Array<{ type: EntryType; data: any }>;
+  /** O čom bola reč v predošlej odpovedi. */
+  memory?: Memory;
   /** Jedlá, ktoré sa tréner naučil od tohto používateľa. */
   customFoods?: CustomFood[];
   /** Neznáme jedlo z predošlej správy, pri ktorom čakáme na kalórie. */
-  pending?: { name: string; count: number };
+  pending?: PendingFood;
 }
+
+/** Jedlo, ktoré tréner nepoznal a opýtal sa naň. */
+export interface PendingFood { name: string; count: number; meal?: 'breakfast' | 'lunch' | 'dinner' | 'snack'; date?: string; }
 
 export const EMPTY_ENTRIES: CoachEntries = {
   food: [], exercise: [], weight: [], mood: [], sleep: [], stress: []
@@ -116,6 +148,14 @@ export function sortByTime(entries: any[]): any[] {
   return [...(entries || [])].sort(
     (x, y) => (toDate(x.timestamp)?.getTime() || 0) - (toDate(y.timestamp)?.getTime() || 0)
   );
+}
+
+/** Pred koľkými dňami záznam vznikol; bez dátumu je dnešný. */
+export function toEntryDay(data: any, now: Date): number {
+  const d = toDate(data?.date || data?.timestamp);
+  if (!d) return 0;
+  const start = (x: Date) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
+  return Math.round((start(now) - start(d)) / 86400000);
 }
 
 export function onDay(entries: any[], day: Date): any[] {

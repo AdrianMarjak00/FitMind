@@ -18,20 +18,20 @@ function a(name: string, aliases: string, met: number, defaultMin: number, speed
 }
 
 export const ACTIVITIES: ActivityItem[] = [
-  a('Beh', 'beh|behat|behal|behala|bezal|bezala|bezat|zabehal|zabehala|zabehol|zabehla|prebehol|prebehla|odbehal|odbehala|odbehol|odbehla|jogging|bezecky pas|behanie|bezkal', 9.8, 30, 10),
-  a('Chôdza', 'chodza|prechadzka|prechadzal|prechadzala|kracal|kracala|isiel pesi|pesi|krokov|venčenie|venceni', 3.5, 40, 5),
+  a('Beh', 'bezel|bezela|bezeli|bezali|behali|zabehali|beham|behavam|bezecky|joggoval|beh|behat|behal|behala|bezal|bezala|bezat|zabehal|zabehala|zabehol|zabehla|prebehol|prebehla|odbehal|odbehala|odbehol|odbehla|jogging|bezecky pas|behanie|bezkal', 9.8, 30, 10),
+  a('Chôdza', 'chodza|chodze|prejst sa|vychadzka|vychadzke|prochazka|prochazku|prochazce|spacir|spacirovat|spaciroval|spacirovala|korzovat|peso|pesky|vencil|vencila|vencit|presiel sa|presla sa|poprechadzal|poprechadzala|prechadzka|prechadzal|prechadzala|kracal|kracala|isiel pesi|pesi|krokov|venčenie|venceni', 3.5, 40, 5),
   a('Turistika', 'turistika|tura|turu|vystup|vylet do hor', 6, 120, 4),
   a('Bicykel', 'bicykel|bicykloval|bicyklovala|bajk|cyklistika|bicyklovanie|na bicykli', 7.5, 45, 20),
   a('Rotopéd', 'rotoped|stacionarny bicykel|spinning', 7, 30, 22),
-  a('Plávanie', 'plavanie|plaval|plavala|plavat|bazen|plavaren', 7, 40),
+  a('Plávanie', 'plavanie|plavali|zaplaval|zaplavala|zaplavat|odplaval|odplavala|plaval|plavala|plavat|bazen|plavaren', 7, 40),
   a('Silový tréning', 'posilnovna|posilka|posilnoval|posilnovala|posilnovanie|fitko|fitnes|fitness|gym|silovy trening|cinky|cinkami|trening|cvicil|cvicila|odcvicil|odcvicila|cvicenie|workout', 5, 60),
   a('Kalistenika', 'kliky|klikov|drepy|drepov|brusaky|brusakov|zhyby|zhybov|plank|kalistenika|cvicenie s vlastnou vahou|angličáky|anglicaky', 5, 20),
-  a('HIIT', 'hiit|intervalovy trening|kruhovy trening|tabata|kruhac', 9, 25),
+  a('HIIT', 'hiit|intervalovy trening|intervaly|kruhovy trening|tabata|kruhac|kruhacik', 9, 25),
   a('CrossFit', 'crossfit|krosfit', 9, 45),
   a('Joga', 'joga|jogu|jogy|yoga', 2.8, 45),
   a('Pilates', 'pilates', 3, 45),
   a('Strečing', 'strecing|stretching|natahovanie|rozcvicka|mobilita', 2.3, 15),
-  a('Futbal', 'futbal|futbale|fotbal|futsal', 8, 60),
+  a('Futbal', 'zahral futbal|kopal|futbal|futbale|fotbal|futsal', 8, 60),
   a('Basketbal', 'basketbal|basket', 7, 60),
   a('Volejbal', 'volejbal', 4, 60),
   a('Hokej', 'hokej|florbal|hokejbal', 8, 60),
@@ -47,5 +47,14 @@ export const ACTIVITIES: ActivityItem[] = [
   a('Veslovanie', 'veslovanie|veslar|trenazer veslovaci', 7, 20),
   a('Eliptický trenažér', 'eliptical|orbitrek|elipticky trenazer|stepper', 6, 30),
   a('Lezenie', 'lezenie|lezecka stena|boulder|bouldering', 8, 60),
-  a('Práca v záhrade', 'zahrada|kosenie|rylovanie|upratovanie|upratoval|upratovala', 3.8, 60)
+  a('Odhŕňanie snehu', 'odhadzoval|odhadzovala|odhadzovanie snehu|odhadzovanie|odhrnal|odhrnala|odhrnanie snehu|odhrnovanie|odpratal sneh|odpratavanie snehu|lopatoval|lopatovala', 5.3, 30),
+  a('Upratovanie', 'upratovanie|upratovala|upratoval|poupratoval|poupratovala|vysaval|vysavala|vysavanie|umyval|umyvala okna|umyvanie okien|domace prace', 3.3, 45),
+  a('Rúbanie dreva', 'rubal|rubala|rubanie|rubanie dreva|stiepal|stiepanie dreva', 6, 45),
+  a('Sťahovanie', 'stahoval nabytok|stahovanie|nosil nabytok|prenasanie nabytku', 5.5, 60),
+  a('Schody', 'schody|chodenie po schodoch|vybehol schody', 7, 10),
+  a('Aqua aerobik', 'aquaaerobik|aqua aerobik|akvaaerobik', 5, 45),
+  a('Golf', 'golf|golfe', 4.5, 120),
+  a('Jazda na koni', 'jazda na koni|jazdenie na koni', 5.5, 60),
+  a('Paddleboard', 'paddleboard|padlbord|kajak|kanoe|splav', 5, 60),
+  a('Práca v záhrade', 'zahrada|zahradke|zahrade|kosenie|kosil|kosila|rylovanie|ryloval|okopaval|okopavala|okopavanie|hrabal|hrabala|sadil|sadila', 4.3, 60)
 ];
