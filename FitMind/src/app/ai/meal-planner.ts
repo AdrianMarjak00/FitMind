@@ -1,4 +1,4 @@
-import { CoachContext, proteinTarget, targetCalories, tdee } from './context';
+import { CoachContext, careful, leastCalories, proteinTarget, targetCalories, tdee } from './context';
 import { dietsHere, fitsDiets, profileDiets } from './diet';
 import { FOODS, FoodItem } from './food-db';
 import { norm } from './text';
@@ -248,7 +248,9 @@ function sumDay(target: number, meals: PlannedMeal[], day?: string): DayPlan {
 }
 
 export function menuTarget(ctx: CoachContext, opts: MenuOptions = {}): number {
-  return Math.round(opts.calories || targetCalories(ctx) || 2000);
+  const own = targetCalories(ctx) || 2000;
+  // do 18 rokov, v tehotenstve a pri podváhe sa jedálniček pod potrebu neskladá, inak nikdy pod spodnú hranicu
+  return Math.round(Math.max(opts.calories || own, careful(ctx) ? own : leastCalories(ctx)));
 }
 
 // ------------------------------------------------------------

@@ -1,3 +1,4 @@
+import { healthOf } from './health';
 import { dayKey, round, toDate } from './text';
 
 export type EntryType = 'food' | 'exercise' | 'mood' | 'stress' | 'sleep' | 'weight';
@@ -41,6 +42,8 @@ export interface Memory {
   removed?: Array<{ type: EntryType; data: any }>;
   /** obmedzenia zapamätané v predošlej správe, aby ich „vymaž to“ zrušilo */
   diets?: string[];
+  /** zdravotné okolnosti povedané v tomto rozhovore (health.ts), platia aj pre ďalšie odpovede */
+  health?: string[];
 }
 
 /** Otázka na vlastný denník. */
@@ -65,6 +68,8 @@ export interface CoachContext {
   lastBatch?: Array<{ type: EntryType; data: any }>;
   /** O čom bola reč v predošlej odpovedi. */
   memory?: Memory;
+  /** Zdravotné okolnosti z tohto rozhovoru vrátane práve písanej správy. */
+  health?: string[];
   /** Jedlá, ktoré sa tréner naučil od tohto používateľa. */
   customFoods?: CustomFood[];
   /** Neznáme jedlo z predošlej správy, pri ktorom čakáme na kalórie. */
@@ -120,12 +125,27 @@ export function tdee(ctx: CoachContext): number {
 
 /** Denný kalorický cieľ – z profilu, inak Mifflin-St Jeor + úprava podľa cieľa. */
 export function targetCalories(ctx: CoachContext): number {
-  const fromProfile = num(ctx.profile?.targetCalories);
-  if (fromProfile) return Math.round(fromProfile);
-  const t = tdee(ctx);
-  if (!t) return 0;
-  const floor = ctx.profile?.gender === 'female' ? 1200 : 1500;
-  return Math.max(floor, Math.round(t + (GOAL_ADJUST[ctx.profile?.fitnessGoal] || 0)));
+  const fromProfile = num(ctx.profile?.targetCalories), t = tdee(ctx), spared = careful(ctx) || thinGoal(ctx);
+  if (!fromProfile && !t) return 0;
+  const target = Math.max(leastCalories(ctx), Math.round(fromProfile || t + (GOAL_ADJUST[ctx.profile?.fitnessGoal] || 0)));
+  // do 18 rokov, v tehotenstve a pri podváhe sa z jedla neuberá
+  return spared && target < t * 0.95 ? Math.round(t) : target;
+}
+
+/** Menej na deň tréner nikdy neodporučí, ani keď si to človek nastaví. */
+export const leastCalories = (ctx: CoachContext): number => ctx.profile?.gender === 'male' ? 1500 : 1200;
+
+/** Prečo sa tomuto človeku nemá počítať deficit; null, keď môže. */
+export type Careful = 'pregnant' | 'nursing' | 'eating' | 'minor' | 'thin';
+export function careful(ctx: CoachContext): Careful | null {
+  const health = healthOf(ctx.profile, ctx.health || ctx.memory?.health), age = num(ctx.profile?.age), b = bmi(ctx);
+  return health.has('pregnant') ? 'pregnant' : health.has('nursing') ? 'nursing' : health.has('eating') ? 'eating' : age && age < 18 ? 'minor' : b && b < 18.5 ? 'thin' : null;
+}
+
+/** Cieľová váha z profilu, pri ktorej by bola podváha. */
+export function thinGoal(ctx: CoachContext): boolean {
+  const goal = num(ctx.profile?.targetWeight), h = num(ctx.profile?.height) / 100;
+  return !!goal && !!h && goal / (h * h) < 18.5 && goal < currentWeight(ctx);
 }
 
 export function proteinTarget(ctx: CoachContext): number {

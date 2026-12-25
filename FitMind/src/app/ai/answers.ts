@@ -96,6 +96,17 @@ export function fitsToday(ctx: CoachContext, hits: FoodHit[]): string {
   return `🤏 Celé sa to nezmestí. ${cap(names)} má približne ${kcal} kcal. ${lots}` +
     (left > 80 ? ` Zmestí sa ti približne ${Math.max(10, Math.round(left / kcal * 10) * 10)} % z toho.` : '') + ' Ak máš na to veľkú chuť, daj si a zajtra jedz normálne, jeden deň nič nepokazí.' + tail;
 }
+/** "Na obed 600 kcal stačí?": porovná jedno jedlo s denným cieľom. */
+export function mealSize(ctx: CoachContext, text: string): string | null {
+  const m = /\b(?:na|k) (ranajky|obed|veceru|desiatu|olovrant)\b.*?\b(\d{2,4}) ?(?:kcal|kalori\w*|kal)\b|\b(\d{2,4}) ?(?:kcal|kalori\w*|kal)\b.*?\b(?:na|k) (ranajky|obed|veceru|desiatu|olovrant)\b/.exec(text);
+  if (!m || !/\b(?:staci|stacilo|vela|malo|dost|ok|primeran\w*|v poriadku|akurat|privela|prilis)\b/.test(text)) return null;
+  const meal = m[1] || m[4], kcal = +(m[2] || m[3]), target = targetCalories(ctx) || 2000;
+  const [low, high] = meal === 'ranajky' ? [0.2, 0.3] : meal === 'obed' ? [0.3, 0.4] : meal === 'veceru' ? [0.22, 0.32] : [0.05, 0.13];
+  const name = ({ ranajky: 'raňajky', obed: 'obed', veceru: 'večeru', desiatu: 'desiatu', olovrant: 'olovrant' } as Record<string, string>)[meal];
+  const from = Math.round(target * low / 10) * 10, to = Math.round(target * high / 10) * 10;
+  return (kcal < from * 0.85 ? `🤏 Na ${name} je ${kcal} kcal skôr málo, môžeš byť skoro hladný.` : kcal > to * 1.15 ? `🍽️ ${kcal} kcal je na ${name} viac. Nevadí to, len ti ostane menej na zvyšok dňa.` : kcal < from ? `👍 Áno, ${kcal} kcal na ${name} stačí, je to len ľahšia porcia.` : `👍 Áno, ${kcal} kcal je na ${name} akurát.`) +
+    ` Pri tvojom cieli ${target} kcal vychádza na ${name} približne ${from} – ${to} kcal.\n\nNajdlhšie zasýtia bielkoviny a zelenina. Presné rozdelenie je na tebe, počíta sa celý deň.`;
+}
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** "Ako dlho musím behať, aby som spálil pizzu?" */

@@ -1,5 +1,5 @@
 import {
-  CoachContext, currentWeight, num, proteinTarget, targetCalories, tdee
+  CoachContext, currentWeight, leastCalories, num, proteinTarget, targetCalories, tdee
 } from './context';
 import { MORE_TOPICS } from './knowledge-more';
 
@@ -105,7 +105,7 @@ const BASE_TOPICS: Topic[] = [
     why: () => 'Kofeín blokuje látku, ktorá ti hovorí, že si unavený. Z tela odchádza pomaly, po piatich až šiestich hodinách je v ňom ešte asi polovica.',
     answer: () =>
       '☕ Kofeín v tele vydrží dlho, po 5 – 6 hodinách je v ňom ešte asi polovica. Preto si poslednú kávu daj približne 8 hodín pred spaním, najneskôr okolo druhej či tretej poobede. Káva o piatej ti môže spánok skrátiť, aj keď zaspíš.\n\n' +
-      '  • zdravému dospelému stačí najviac 400 mg kofeínu denne, teda 3 – 4 kávy, v tehotenstve 200 mg\n  • poobede skús bezkofeínovú, vodu alebo krátku prechádzku\n  • čierna káva nemá takmer žiadne kalórie, latte alebo cukor áno'
+      '  • zdravému dospelému stačí najviac 400 mg kofeínu denne (3 – 4 kávy) a naraz najviac 200 mg, v tehotenstve 200 mg za deň\n  • do 18 rokov asi 3 mg na kilogram váhy, energetické nápoje radšej vôbec\n  • poobede skús bezkofeínovú, vodu alebo krátku prechádzku\n  • čierna káva nemá takmer žiadne kalórie, latte alebo cukor áno'
   },
   {
     id: 'headache', first: true,
@@ -174,7 +174,10 @@ const BASE_TOPICS: Topic[] = [
       const cw = w(ctx);
       const lines = ['🔥 **Chudnutie stojí na miernom kalorickom deficite**, nie na hladovaní.', ''];
       if (maintenance && target) {
-        lines.push(`Tvoj udržiavací príjem je približne ${maintenance} kcal, na chudnutie mier na **${Math.min(target, maintenance - 300)} kcal denne**.`);
+        const least = leastCalories(ctx), aim = Math.max(least, Math.min(target, maintenance - 300));
+        lines.push(maintenance - aim < 200
+          ? `Tvoj udržiavací príjem je približne ${maintenance} kcal, preto z jedla veľa uberať nemôžeš: **pod ${least} kcal denne nechoď**. Radšej pridaj pohyb, 30 až 45 minút svižnej chôdze denne spraví viac než ďalšie škrtanie v jedle.`
+          : `Tvoj udržiavací príjem je približne ${maintenance} kcal, na chudnutie mier na **${aim} kcal denne**.`);
       } else {
         lines.push('Mier na deficit 300–500 kcal oproti tvojmu udržiavaciemu príjmu.');
       }
@@ -209,7 +212,7 @@ const BASE_TOPICS: Topic[] = [
       const kg = w(ctx);
       const liters = kg ? (kg * 0.035).toFixed(1) : null;
       return (liters ? `💧 Pri váhe ${kg} kg ti vychádza približne **${liters} litra tekutín denne**` : '💧 Orientačne potrebuješ 30–40 ml tekutín na kg váhy denne (zvyčajne 2–3 litre)') +
-        ', v teple a pri tréningu o 0,5–1 liter viac.\n\n  • začni deň pohárom vody\n  • maj fľašu stále na očiach\n  • svetložltý moč je znak dobrej hydratácie\n\nPočíta sa voda, nesladený čaj aj minerálka. Kávu a alkohol do pitného režimu neráta.';
+        ', v teple a pri tréningu o 0,5–1 liter viac.\n\n  • začni deň pohárom vody\n  • maj fľašu stále na očiach\n  • svetložltý moč je znak dobrej hydratácie\n\nPočíta sa voda, minerálka, nesladený čaj aj káva, v bežnom množstve (3 – 4 šálky) neodvodňuje. Alkohol sa neráta.';
     }
   },
   {
@@ -230,13 +233,13 @@ const BASE_TOPICS: Topic[] = [
     why: () => 'Kreatín dopĺňa v svaloch rýchlu energiu, takže zvládneš o opakovanie či dve viac. Práve tie navyše časom urobia rozdiel.',
     match: /kreatin/,
     answer: () =>
-      '⚡ **Kreatín monohydrát** je najlepšie preskúmaný doplnok na silu a svaly.\n\n  • dávka 3–5 g denne, každý deň, kedykoľvek počas dňa\n  • nasycovacia fáza nie je nutná\n  • účinok príde po 2–4 týždňoch\n  • prvé týždne môžeš pribrať 1–2 kg vody vo svaloch, to je normálne\n  • pi dosť vody\n\nPre zdravých ľudí je bezpečný. Ak máš ochorenie obličiek, poraď sa najprv s lekárom.'
+      '⚡ **Kreatín monohydrát** je najlepšie preskúmaný doplnok na silu a svaly.\n\n  • dávka 3–5 g denne, každý deň, kedykoľvek počas dňa\n  • nasycovacia fáza nie je nutná\n  • účinok príde po 2–4 týždňoch\n  • prvé týždne môžeš pribrať 1–2 kg vody vo svaloch, to je normálne\n  • pi dosť vody\n\nPre zdravých dospelých je bezpečný. Do 18 rokov, v tehotenstve a pri ochorení obličiek len po dohode s lekárom.'
   },
   {
     id: 'supplements',
     match: /suplement|doplnk|doplnok|vitamin|bcaa|spalovac|predtreningov|omega|horcik|magnez/,
     answer: () =>
-      '💊 Doplnky sú len bonus k strave, spánku a tréningu. Zmysel majú najmä:\n\n  • **proteínový nápoj** – ak nestíhaš bielkoviny z jedla\n  • **kreatín** – 3–5 g denne pre silu a svaly\n  • **vitamín D** – najmä od jesene do jari\n  • **omega-3** – ak neješ ryby aspoň 2× týždenne\n  • **horčík** – pri kŕčoch a horšom spánku\n\nBCAA ani spaľovače tukov za svoje peniaze veľa neurobia. Pri liekoch alebo zdravotných ťažkostiach sa poraď s lekárom.'
+      '💊 Doplnky sú len bonus k strave, spánku a tréningu. Zmysel majú najmä:\n\n  • **proteínový nápoj** – ak nestíhaš bielkoviny z jedla\n  • **kreatín** – 3–5 g denne pre silu a svaly\n  • **vitamín D** – najmä od jesene do jari\n  • **omega-3** – ak neješ ryby aspoň 2× týždenne\n  • **horčík** – len ak ho máš málo z jedla (orechy, strukoviny, celozrnné, mak); na svalové kŕče podľa štúdií väčšinou nepomáha\n\nBCAA ani spaľovače tukov za svoje peniaze veľa neurobia. Pri liekoch alebo zdravotných ťažkostiach sa poraď s lekárom.'
   },
   {
     id: 'belly',
@@ -263,7 +266,7 @@ const BASE_TOPICS: Topic[] = [
     why: () => 'V kratšom okne väčšina ľudí zje menej, a to je celý trik. Keď sa kalórie vyrovnajú, výsledky sú podobné ako pri bežnom jedení.',
     match: /prerusovan\w* post|post\b|hladovk|16 8|16\/8|intermittent|fasting/,
     answer: () =>
-      '⏱️ **Prerušovaný pôst** (napr. 16/8) je len spôsob, ako si rozvrhnúť jedlo. Chudne sa pri ňom preto, že ľudia zjedia menej kalórií, nie kvôli samotnému oknu. Pri rovnakom celkovom príjme vychádza podobne ako bežné jedenie.\n\nAk ti vyhovuje jesť v kratšom okne, pokojne ho používaj. Ak ti je z neho zle alebo sa potom prejedáš, nič nestratíš, keď budeš jesť pravidelne. Nie je vhodný v tehotenstve, pri cukrovke na liekoch a pri poruchách príjmu potravy.'
+      '⏱️ **Prerušovaný pôst** (napr. 16/8) je len spôsob, ako si rozvrhnúť jedlo. Chudne sa pri ňom preto, že ľudia zjedia menej kalórií, nie kvôli samotnému oknu. Pri rovnakom celkovom príjme vychádza podobne ako bežné jedenie.\n\nAk ti vyhovuje jesť v kratšom okne, pokojne ho používaj. Ak ti je z neho zle alebo sa potom prejedáš, nič nestratíš, keď budeš jesť pravidelne. Nie je vhodný do 18 rokov, v tehotenstve a pri dojčení, pri podváhe, pri cukrovke na liekoch ani pri poruche príjmu potravy, aj keď je už za tebou.'
   },
   {
     id: 'sugar',
@@ -340,8 +343,9 @@ const BASE_TOPICS: Topic[] = [
     id: 'plateau',
     why: () => 'Ľahšie telo spáli menej, takže deficit, ktorý na začiatku stačil, sa časom vytratí. K tomu voda v tele vie zakryť aj týždeň poctivej práce.',
     match: /stagn|vaha stoji|vaha sa nehybe|nechudnem|plato|plateau|neklesa|zasekl/,
-    answer: () =>
-      '📉 Stagnácia váhy je bežná. Skôr než čokoľvek zmeníš:\n\n  • sleduj priemer aspoň za 2–3 týždne, voda v tele výkyvy maskuje\n  • poctivo si týždeň zapisuj všetko vrátane nápojov, olejov a „ochutnávok“\n  • s nižšou váhou klesla aj tvoja spotreba – uber ďalších 100–150 kcal alebo pridaj 2–3 tisíc krokov\n  • meraj aj pás, nielen váhu\n  • po dlhom deficite pomôže 1–2 týždne na udržiavacom príjme'
+    answer: ctx =>
+      '📉 Stagnácia váhy je bežná. Skôr než čokoľvek zmeníš:\n\n  • sleduj priemer aspoň za 2–3 týždne, voda v tele výkyvy maskuje\n  • poctivo si týždeň zapisuj všetko vrátane nápojov, olejov a „ochutnávok“\n  • s nižšou váhou klesla aj tvoja spotreba – ' +
+      (targetCalories(ctx) && targetCalories(ctx) < leastCalories(ctx) + 150 ? `z jedla už neuberaj, ${leastCalories(ctx)} kcal je spodná hranica; radšej pridaj 2–3 tisíc krokov` : `pridaj 2–3 tisíc krokov alebo uber 100–150 kcal, nikdy však nie pod ${leastCalories(ctx)} kcal`) + '\n  • meraj aj pás, nielen váhu\n  • po dlhom deficite pomôže 1–2 týždne na udržiavacom príjme'
   },
   {
     id: 'breakfast',

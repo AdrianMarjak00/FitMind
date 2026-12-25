@@ -57,6 +57,33 @@ const COOK: Array<[RegExp, string]> = [
 const pick = <T extends [RegExp, ...any[]]>(list: T[], text: string): T | undefined => list.filter(x => x[0].test(text)).sort((a, b) => text.search(a[0]) - text.search(b[0]))[0];
 
 export const MORE_TOPICS: Topic[] = [
+  // --- vety, ktoré len znejú vážne ---
+  {
+    id: 'room-temp', first: true,
+    match: /\bteplot\w* (?:\w+ )?(?:v|vo|na) (?:\w+ )?(?:izb|byt|miestnost|telocvicn|fitk|gym|spaln|von)\w*|\b(?:v izbe|v byte|v telocvicni|v spalni|vonku) (?:\w+ ){0,3}?\d+ stupn/,
+    answer: (_ctx, text = '') => {
+      const c = +(/(\d{1,2})(?:\.\d+)? ?(?:stupn|c\b)/.exec(text)?.[1] || /\b([1-3]\d)\b/.exec(text)?.[1] || 0);
+      return (!c ? '🌡️ Na cvičenie je najpríjemnejších 16 až 20 °C.' : c < 10 ? `🌡️ ${c} °C je na cvičenie v poriadku, len sa dlhšie rozcvič a obleč si vrstvu, ktorú potom zložíš.` : c <= 22 ? `👍 ${c} °C je na cvičenie príjemná teplota, pokojne cvič.`
+        : c <= 27 ? `🌡️ Pri ${c} °C sa cvičiť dá, len uber z tempa, vetraj a pi viac.` : `🥵 Pri ${c} °C radšej cvič skoro ráno alebo večer, kratšie a ľahšie. Pi po dúškoch a pri závrate prestaň.`) +
+        '\n\nNa spanie je lepší chlad, okolo 18 °C.';
+    }
+  },
+  {
+    id: 'nosebleed', first: true, match: /\bkrv\w* (?:mi )?(?:\w+ )?(?:z|zo) nos\w*|\btecie mi z nosa krv/,
+    answer: () => '🩸 Pri krvácaní z nosa si sadni, **predkloň hlavu** a 10 až 15 minút stláčaj mäkkú časť nosa. Dýchaj ústami a hlavu nezakláňaj.\n\n  • cvičiť môžeš až vtedy, keď to úplne prestalo, a dnes len ľahko\n  • ak to trvá viac než 20 minút, krvi je veľa alebo to prišlo po údere do hlavy, choď na pohotovosť\n  • ak sa to opakuje alebo berieš lieky na riedenie krvi, povedz to lekárovi'
+  },
+  {
+    id: 'laugh', first: true, match: /^(?!.*\d).*\bod (?:toho )?smiech\w*/,
+    answer: () => '😄 Smiech je dobrý tréning brucha a nálady, len sa do kalórií nepočíta. Keď budeš chcieť niečo zapísať alebo poradiť, napíš mi.'
+  },
+  {
+    id: 'wistful', first: true, match: /\b(?:boli|puka|trha)(?: ma| mi)? (?:pri tom |z toho )?srdce (?:ze|ked|za|z toho)\b/,
+    answer: () => '💛 Rozumiem, niektoré veci zamrzia. Skús si dnes dopriať niečo príjemné, prechádzku, dobré jedlo alebo telefonát s niekým blízkym. Keby ťa srdce bolelo naozaj, na hrudi alebo do ruky, volaj **155**.'
+  },
+  {
+    id: 'no-sweets', first: true, match: /\bhladovk\w* od (?:\w+ )?(?:slad|cukr|cokol|alkohol|cips|fast)\w*|\b(?:nejem|nejedol som|nejedla som|som nejedol|som nejedla) (?:uz )?(?:\w+ ){0,3}?(?:sladk\w*|cuk(?:or|ry|riky)|cokolad\w*|cips\w*|fast ?food\w*)$|\b(?:nejem|nejedol som|nejedla som|som nejedol|som nejedla) (?:uz )?(?:\w+ ){0,3}?(?:sladk\w*|cuk(?:or|ry|riky)|cokolad\w*|cips\w*|fast ?food\w*)(?=.*\b(?:hrd|pysn|drz|den|dni|tyzd|mesiac|od )\w*)/,
+    answer: () => '👏 Pekné, vydržať pri tom býva najťažšie prvé dni.\n\n  • maj pripravenú náhradu: ovocie, grécky jogurt, pár orechov alebo kocku horkej čokolády\n  • jedz pravidelne a s bielkovinami, chute potom prídu menej často\n  • keď si niekedy niečo dáš, nič sa nepokazí a nezačínaš od nuly\n\nÚplný zákaz nie je nutný, dlhodobo skôr vydrží malá porcia občas.'
+  },
   // --- Appka ---
   {
     id: 'price', first: true,
@@ -102,7 +129,7 @@ export const MORE_TOPICS: Topic[] = [
     answer: () => '🩸 Počas menštruácie cvičiť môžeš a ľahší pohyb kŕče často zmierni. Riaď sa tým, ako sa cítiš:\n\n' +
       '  • prvé dva dni pokojne uber: chôdza, joga, ľahšie váhy a menej sérií\n  • keď máš energiu, trénuj normálne, nič tým nepokazíš\n  • chute pred ňou sú bežné, pomôžu poriadne raňajky, bielkoviny a kúsok horkej čokolády bez výčitiek\n' +
       '  • váha vtedy vyskočí aj o 1–2 kg, je to voda, tuk nie\n  • pri silnom krvácaní jedz viac železa: červené mäso, strukoviny, špenát\n\n' +
-      '⚠️ Ak ťa bolesť každý mesiac zloží, krvácaš veľmi silno alebo menštruácia vynechala tri mesiace, choď ku **gynekológovi**. Vynechanie pri diéte znamená, že ješ príliš málo.'
+      '⚠️ Ak ťa bolesť každý mesiac zloží, krvácaš veľmi silno alebo menštruácia vynechala tri mesiace, choď ku **gynekológovi**. Pri diéte alebo častom tréningu to často znamená, že ješ príliš málo.'
   },
   {
     id: 'menopause', first: true,

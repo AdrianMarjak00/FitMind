@@ -1,5 +1,5 @@
 import { Segment } from './clauses';
-import { CoachContext, currentWeight, num } from './context';
+import { CoachContext, currentWeight, num, thinGoal } from './context';
 import { ACTIVITIES, ActivityItem } from './exercise-db';
 import { ACTIVITY_INDEX, UNITS, blank, findFoods, matchAt, tokenize } from './food-text';
 import { Parse, entryDate, note } from './parse';
@@ -35,6 +35,8 @@ export function detectWeight(p: Parse, ctx: CoachContext): void {
   while ((m = re.exec(t))) {
     let value = parseFloat(m[1]);
     if (value < 30 || value > 300) continue;
+    // "vážim 95 kg a mám 185 cm": výška nie je váha
+    if (!m[2] && (/^ ?(?:cm|centim)/.test(t.slice(m.index + m[1].length)) || /\b(?:vysk[auy]|meriam|vysok[ay]) (?:\w+ )?$/.test(t.slice(0, m.index)))) continue;
     const next = tokenize(t.slice(m.index + m[1].length))[0];
     if (!m[2] && next && (UNITS.has(next.s) || /^(?:min|h$|hod|km|krok|kcal|kalor|%|x$|\/\d)/.test(next.t))) continue;
     if (m[3]) value += /^pol/.test(m[3]) ? 0.5 : parseFloat(m[3]) / (/d/.test(m[3].replace(/\d/g, '')) ? 100 : 1000);
@@ -65,8 +67,11 @@ export function detectWeight(p: Parse, ctx: CoachContext): void {
     line += ` (${diff > 0 ? '+' : ''}${diff} kg oproti poslednému údaju)`;
   }
   note(p, line);
-  const target = num(ctx.profile?.targetWeight);
-  if (target) {
+  const target = num(ctx.profile?.targetWeight), tall = num(ctx.profile?.height) / 100;
+  if (previous && Math.abs(previous - value) / previous > 0.15) p.tips.push(`🤔 Oproti ${previous} kg je to veľký rozdiel. Ak je to preklep, napíš „vymaž to“.`);
+  if (tall && value / (tall * tall) < 18.5) {
+    p.tips.push('💚 Pri tvojej výške je to **podváha**, ďalej už nechudni. Ak váha klesla rýchlo alebo sama od seba, objednaj sa k **lekárovi**; keby ťa jedlo alebo váha trápili, **Chuť žiť 0800 221 080** poradí zadarmo a anonymne.');
+  } else if (target && !thinGoal(ctx)) {
     const left = round(value - target, 1);
     p.tips.push(Math.abs(left) < 0.5
       ? `🎯 Si na svojej cieľovej váhe ${target} kg. Výborne!`

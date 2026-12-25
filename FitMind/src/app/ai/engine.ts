@@ -1,5 +1,5 @@
 import { ActivityItem } from './exercise-db';
-import { askedFoods, askedNutrient, burnFood, burnLookup, compareFoods, excludedFoods, fitsToday, fromPantry, homeSession, mealSuggestion, nutritionLookup } from './answers';
+import { askedFoods, askedNutrient, burnFood, burnLookup, compareFoods, excludedFoods, fitsToday, fromPantry, homeSession, mealSize, mealSuggestion, nutritionLookup } from './answers';
 import { answerPending, followUp, hitFromName, nameOf, why } from './follow';
 import { CAPABILITIES, TOPICS, findTopic } from './knowledge';
 import { MUSCLE_EXERCISES, buildWorkoutPlan, workoutPlanText } from './planner';
@@ -12,16 +12,17 @@ import { EngineAction, EngineResult, MEAL_SK, Parse, entryDate, mealByHour, note
 import { FOODS } from './food-db';
 import { DRY } from './food-world';
 import {
-  CoachContext, bmi, bmiLabel, bmr, currentWeight, dayTotals, firstName,
+  CoachContext, bmi, bmiLabel, bmr, careful, currentWeight, dayTotals, firstName, leastCalories,
   Memory, num, proteinTarget, sortByTime, targetCalories, tdee, toEntryDay
 } from './context';
+import { healthOf, healthTold } from './health';
 import { ASKS, ASKS_LAST, INSIDE, Meal, Segment, When, findMeal, findWhen, segment } from './clauses';
 import { answerHistory, verdict, rangeOf, twoDays } from './history';
 import { Guess, classify } from './intent-model';
 import { SAFETY, VALUES, aboutOf, agrees, rescueFor } from './rescue';
 import { fillIn } from './resolve';
 import { TAKES_BACK, clashes, conflicts, dietDenied, dietsDropped, dietsHere, dietsTold, howToDrop, isAllergy, profileDiets, same, savedDiets, withoutTold } from './diet';
-import { safety, carefulTraining } from './safety';
+import { safety, carefulTraining, literal } from './safety';
 import {
   baseName, EAT_VERB, FoodHit, LOG_VERB, LOOKUP_WORDS, catalogFind, catalogHit, customIndex, findFoods, foodEntry, isContentWord, originalWord
 } from './food-text';
@@ -166,6 +167,7 @@ function energyNeeds(ctx: CoachContext): string {
     `  • udržiavací príjem: približne ${maintenance} kcal denne`,
     `  • tvoj denný cieľ: **${target} kcal**`
   ];
+  if (num(ctx.profile?.targetCalories) && num(ctx.profile?.targetCalories) < leastCalories(ctx)) lines.push(`  • v profile máš ${num(ctx.profile?.targetCalories)} kcal, to je príliš málo, preto počítam s vyšším číslom`);
   if (protein) lines.push(`  • bielkoviny: okolo ${protein} g denne`);
   lines.push('', 'Čísla sú odhad (rovnica Mifflin-St Jeor). Ak sa ti váha 2–3 týždne nehýbe želaným smerom, uprav príjem o 100–200 kcal.');
   return lines.join('\n');
@@ -248,13 +250,14 @@ function decide(message: string, first: EngineResult, ctx: CoachContext): Engine
   const guess = classify(message);
   if (!guess) return first;
   const danger = !!SAFETY[guess.id] || /^too-/.test(guess.id), saves = first.actions.some(a => a.kind === 'save' || a.kind === 'remove');
+  // "odpadla som od smiechu", "teplota v izbe": slová znejú vážne, veta nie
+  if (danger && literal(norm(message)) !== norm(message) || guess.id === 'crisis' && carefulTraining(norm(message))) return first;
   if (first.fallback) return (guess.p >= 0.3 ? rescue(message, ctx, guess) : guess.p >= 0.12 ? unsure(message, ctx, guess) : null) || either(first, guess);
   // "práve som dopil pollitrovú kofolu": jedlo rozpoznal, len nie to, že ho mal
   if (first.weak && guess.id === 'log_food' && guess.p >= 0.6) return rescue(message, ctx, guess) || first;
   if (first.intent.startsWith('safety:') || agrees(first.intent, guess.id)) return first;
   // jedlo niekoho iného sa nezapisuje, ani keď je vymenované ako zápis
   if (first.intent === 'other' && /^log_/.test(guess.id)) return first;
-  if (guess.id === 'crisis' && carefulTraining(norm(message))) return first;
   if (danger && guess.p >= (saves || first.firm ? 0.65 : 0.45)) return rescue(message, ctx, guess) || first;
   const full = norm(message);
   // "a stres?", "a na večeru?" nadväzuje na predošlú otázku, sama osebe nič neznamená
@@ -358,6 +361,10 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
   // z oznámenia sa nestane zápis ani otázka na hodnoty: "som alergická na vajcia"
   const allergy = heard.ids.some(isAllergy), rest = heard.ids.length ? withoutTold(text, heard) : text;
   const say = rest && heard.ids.length && (!heard.ids.some(d => /^veg/.test(d)) || EAT_VERB.test(norm(rest)) || HAD_MEAL.test(norm(rest))) ? rest : text;
+  // tehotenstvo, cukrovka či choré srdce platia aj o pár správ neskôr
+  const over = /\bnie som (?:uz )?tehotn|\buz som porodil/.test(full) ? 'pregnant' : /\buz nedojcim|\buz nekojim/.test(full) ? 'nursing' : '';
+  const health = [...(ctx.memory?.health || []), ...healthTold(full)].filter((h, i, all) => h !== over && all.indexOf(h) === i);
+  if (health.length) ctx = { ...ctx, health };
   const first = answer(say, ctx);
   let { firm: _firm, weak: _weak, ...result } = decide(say, first, ctx);
   const swells = heard.ids.length > 0 && /\bopuch|\bosypem|\bzihlavk|\bvyrazk/.test(full);
@@ -378,9 +385,30 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
     result.text += `\n\n🔖 Zapamätal som si: **${told.join(', ')}**. Jedlá aj jedálničky ti odteraz vyberám podľa toho. Keď to prestane platiť, napíš mi „${howToDrop(told[0])}“.`;
     if (!result.actions.some(a => a.kind === 'save')) result.memory = { ...(result.memory || remember(result, message, ctx) || { topic: 'diet' }), diets: told };
   }
+  const note = healthNote(result.intent, ctx);
+  if (note) result.text += `\n\n${note}`;
   result.memory = result.memory || remember(result, message, ctx);
+  if (result.intent === 'safety:eating-disorder' && !health.includes('eating')) health.push('eating');
+  if (health.length || result.memory?.health) result.memory = { ...(result.memory || { topic: 'health' }), health };
   // po slovensky sa píše 24,3 – bodky v dátumoch (8.12.) ostávajú
   return { ...result, text: result.text.replace(/(\d)\.(\d{1,2})(?![\d.])/g, '$1,$2') };
+}
+
+/** Prečo sú čísla v jedálničku či pláne iné, keď treba dávať pozor. */
+function healthNote(intent: string, ctx: CoachContext): string {
+  const food = /^(?:menu(?:-week)?|energy|topic:(?:gain|lose|protein))$/.test(intent), sport = /^(?:plan|home|muscle|topic:(?:sets|strength-goal|gain))$/.test(intent);
+  if (!food && !sport) return '';
+  const have = healthOf(ctx.profile, ctx.health), why = careful(ctx), out: string[] = [];
+  if (food && why) {
+    out.push(why === 'minor' ? '💚 Do 18 rokov ti z jedla neuberám, čísla sú na udržanie váhy a zdravý rast.' : why === 'thin' ? '💚 Tvoja váha je pod zdravým pásmom, preto ti z jedla neuberám. Ak klesá sama od seba, choď k **lekárovi**.'
+      : why === 'pregnant' ? '🤰 V tehotenstve ti deficit nepočítam, čísla sú na udržanie váhy. V druhej a tretej tretine býva treba o niečo viac, povie ti to **gynekológ**.' : why === 'nursing' ? '🤱 Pri dojčení ti deficit nepočítam. Telo vtedy potrebuje skôr viac, zhruba o 300 až 400 kcal denne.'
+        : '💚 Čísla ber len ako rámec, deficit ti nepočítam. Keby ťa jedlo trápilo, **Chuť žiť 0800 221 080** poradí zadarmo.');
+  }
+  if (have.has('kidney') && food) out.push('🫘 Pri chorých obličkách si množstvo bielkovín daj určiť **nefrológom**, čísla odo mňa preň neplatia.');
+  if (have.has('diabetes') && food) out.push('🩺 Pri cukrovke si zmenu jedálnička najprv dohodni s **diabetológom**, môže meniť dávky liekov.');
+  if (sport && (have.has('heart') || have.has('pressure'))) out.push(`🩺 ${have.has('heart') ? 'S chorým srdcom' : 'S vysokým tlakom'} si najprv nechaj povoliť záťaž **lekárom**. Začni ľahšími váhami, nezadržiavaj dych a pri bolesti na hrudi či závrate prestaň a volaj **155**.`);
+  if (sport && why === 'pregnant') out.push('🤰 V tehotenstve cvič len to, čo ti povolil **gynekológ**: žiadne ležanie na bruchu, ťažké váhy, skoky ani nárazy.');
+  return out.join('\n');
 }
 
 /** Na čo sa dá nadviazať ďalšou vetou. */
@@ -465,6 +493,8 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   // zdravie a bezpečie majú prednosť pred číslami
   const danger = safety(full, ctx, !question && tells && EAT_VERB.test(full));
   if (danger) return { text: danger.text, actions: [], intent: `safety:${danger.id}` };
+  const share = question || !tells ? mealSize(ctx, full) : null;
+  if (share) return { text: share, actions: [], intent: 'needs', firm: true };
 
   // odpoveď na otázku "koľko to má kalórií?" – stačí samotné číslo
   if (ctx.pending) {
