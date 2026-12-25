@@ -12,6 +12,7 @@ export function norm(input: string): string {
     .toLowerCase()
     .replace(/[½¼¾⅓⅔]/g, c => ` ${FRACTIONS[c]} `)
     // hodiny a minúty ako desatinné číslo: "6:30" je 6.5, "27:30" min je 27.5
+    .replace(/(^|[^\d:])(\d{1,2}):([0-5]\d):[0-5]\d(?![\d:])/g, '$1$2:$3')
     .replace(/(^|[^\d:])(\d{1,2}):([0-5]\d)(?![\d:])/g, (_all, gap, h, m) => `${gap}${round(+h + +m / 60, 2)}`)
     // písmená, ktoré NFD nerozloží (poľské ł, nemecké ß)
     .replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/ø/g, 'o')
@@ -36,8 +37,18 @@ export function norm(input: string): string {
     .replace(/\s+/g, ' ')
     // zmiešané číslo: "1 1/2 pohára" je 1.5
     .replace(/(^| )(\d+) (\d)\/([2-9])(?![\d/])/g, (all, gap, whole, a, b) => +a < +b ? gap + round(+whole + a / b, 2) : all)
+    // "dvadsaťpäť", "stopäťdesiat", "dvesto" číslicami; hodiny "štvrť na dvanásť" ostávajú
+    .replace(SPELLED, (all, h, t, u, teen, only, at, whole) => /\b(?:stvrt|tristvrte) na $/.test(whole.slice(0, at)) ? all
+      : String((HUNDREDS[h || only] || 0) + (TENS[t] || 0) + (UNIT_WORDS[u] || 0) + (TEENS[teen] || 0)))
     .trim();
 }
+
+const HUNDREDS: Record<string, number> = { sto: 100, dvesto: 200, tristo: 300, styristo: 400, patsto: 500, seststo: 600, sedemsto: 700, osemsto: 800, devatsto: 900 };
+const TENS: Record<string, number> = { dvadsat: 20, tridsat: 30, styridsat: 40, patdesiat: 50, sestdesiat: 60, sedemdesiat: 70, osemdesiat: 80, devatdesiat: 90 };
+const UNIT_WORDS: Record<string, number> = { jeden: 1, jedna: 1, dva: 2, dve: 2, tri: 3, styri: 4, pat: 5, sest: 6, sedem: 7, osem: 8, devat: 9 };
+const TEENS: Record<string, number> = { jedenast: 11, dvanast: 12, trinast: 13, strnast: 14, patnast: 15, sestnast: 16, sedemnast: 17, osemnast: 18, devatnast: 19 };
+const any = (o: Record<string, number>) => Object.keys(o).join('|');
+const SPELLED = new RegExp(`\\b(?:(${any(HUNDREDS)}) ?)?(?:(${any(TENS)})(?: ?(${any(UNIT_WORDS)}))?|(${any(TEENS)}))\\b|\\b(${any(HUNDREDS)})\\b`, 'g');
 
 const SUFFIXES = [
   'iach', 'iam', 'ami', 'ach', 'och', 'ovi', 'ych', 'ich', 'ymi', 'imi', 'eho', 'emu',
@@ -58,6 +69,33 @@ export function stem(word: string): string {
     }
   }
   return word;
+}
+
+/** Slová, na ktorých stojí význam vety. Preklep v nich by zmenil celú odpoveď. */
+const KEY_WORDS = ['bielkoviny', 'bielkovin', 'sacharidy', 'sacharidov', 'kalorie', 'kalorii', 'naladu', 'nalada', 'ranajky', 'spanok', 'trening', 'cvicenie', 'prechadzka', 'prechadzku', 'zjedol', 'zjedla', 'jedalnicek', 'hmotnost', 'predvcerom'];
+const NOT_TYPO = /^(?:stanok|stanku|naklad\w*|nahlad\w*|treting|zjedal\w*|spanom|spanek)$/;
+
+/** Jeden preklep v dlhšom slove: "bielkovyn" → "bielkovin", "naldu" → "naladu". */
+export function fixTypos(message: string): string {
+  return message.replace(/[\p{L}]{5,}/gu, word => {
+    const w = norm(word), s = stem(w);
+    if (NOT_TYPO.test(w) || KEY_WORDS.some(k => stem(k) === s)) return word;
+    return KEY_WORDS.find(k => k[0] === w[0] && withinOneEdit(w, k)) || word;
+  });
+}
+
+export function withinOneEdit(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (a.length < b.length) j++;
+    else if (a[i + 1] === b[j] && a[i] === b[j + 1]) { i += 2; j += 2; }   // prehodené písmená
+    else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
 }
 
 export function tokens(normalized: string): string[] {

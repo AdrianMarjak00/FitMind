@@ -1,4 +1,4 @@
-import { CoachContext, currentWeight, num } from './context';
+import { CoachContext, bmi, currentWeight, num } from './context';
 import { parseNumber } from './text';
 
 /**
@@ -13,7 +13,7 @@ export interface SafetyAnswer { id: string; text: string; }
 
 const NOT_DIAGNOSE = 'Cez chat to posúdiť neviem a nechcem ťa uchlácholiť zle.';
 
-const CRISIS = /\b(?:nechce sa mi (?:uz )?zit|nechcem (?:uz )?(?:zit|tu byt|byt na svete)|zabi(?:t|jem) sa\b|si vziat zivot|vziat si zivot|vezmem si zivot|samovra\w*|sebavra\w*|ubliz(?:it|ujem|im) si|si ublizi\w*|si ublizuj\w*|rez(?:em|at) sa\b|skonc(?:it|im) (?:so|zo) (?:zivotom|vsetkym)|skoncovat (?:so|s) \w+|radsej by som (?:tu )?nebol\w*|najradsej by som (?:uz )?(?:tu )?nebol\w*|nema (?:to|zivot)? ?zmysel zit|nevidim zmysel (?:zivota|zit)|zivot nema zmysel|bez zmyslu zit|lepsie keby som tu nebol\w*)/;
+const CRISIS = /\b(?:nechce sa mi (?:uz )?zit|nechcem (?:uz )?(?:zit|tu byt|byt na svete)|zabi(?:t|jem) sa\b|si vziat zivot|vziat si zivot|vezmem si zivot|samovra\w*|sebavra\w*|ubliz(?:it|ujem|im) si|si ublizi\w*|si ublizuj\w*|rez(?:em|at) sa\b|skonc(?:it|im) (?:so|zo) (?:zivotom|vsetkym)|skoncovat (?:so|s) \w+|(?:(?:najradsej|radsej|chcel\w*|najlepsie|lepsie)(?: \w+){0,2}? (?:by|keby|bude|bolo)|kiezby)(?: \w+){0,5}? (?:tu (?:uz |vobec |viac |dalej )*nebol\w*|nebol\w* (?:uz |vobec )*(?:tu|na svete|nazive)|nebyt tu|tu nebyt|neexistoval\w*|umrel\w*|zomrel\w*)|(?:najradsej|radsej) by som (?:uz )?nebol\w*$|(?:nechcem|nechcel\w* by som) (?:tu )?(?:uz |viac |dalej )*(?:tu byt|byt tu|existovat|zit)\b(?! (?:s|so|bez|v|nezdravo|ako)\b)|chcem (?:uz |len )*(?:umriet|zomriet)\b(?! od)|(?:sa )?(?:uz )?(?:sa )?(?:nikdy )?(?:sa )?nezobudit(?: sa)?$|zaspat a (?:uz )?(?:sa )?nezobudit|nema (?:to|zivot)? ?(?:zmysel|cenu) zit|nevidim (?:zmysel|dovod) (?:zivota|zit)|zivot (?:uz )?nema (?:zmysel|cenu)|bez zmyslu zit|zivot ma (?:uz )?(?:vobec )?nebavi|bezo mna by (?:\w+ ){0,3}bolo lepsie|(?:lepsie|najlepsie)\b.*\bbezo mna)/;
 
 const BENCH = /\b(?:cvik\w*|seri\w*|opakovan\w*|cink\w*|jednoruc\w*|bench\w*|lavick\w*|zdvih\w*)\b/;
 const CHEST = /(?:tlac|tlak|bol[ie]|bolest|zvier|pich|pal[ií]|stah)\w* (?:\w+ ){0,3}(?:hrud|srdc)\w*|(?:hrud|srdc)\w* (?:\w+ ){0,3}(?:tlac|tlak|bol[ie]|bolest|zvier|pich|stah)\w*|\bbusi mi srdce|srdce mi (?:busi|preskakuj|vynechav)\w*/;
@@ -42,6 +42,16 @@ const TRAIN = /cvic|tren|beh|posil|fitk|sport|plav|bicyk|gym|ist\b|rozhyb/;
 
 const DRIVE = /\b(?:sofer\w*|za volant\w*|sadnut do auta|riadit auto|jazdit autom)\b/;
 const ALCOHOL = /\b(?:piv\w*|vin[oa]|alkohol\w*|pil|pila|vypil\w*|panak\w*|vodk\w*|opit\w*)\b/;
+
+/** Váha a výška napísané v správe (moje aj kamarátkine) dávajú podváhu. */
+export function statedBmi(text: string): number {
+  const tall = /\b(1[3-9]\d|2[01]\d) ?(?:cm|centim\w*)\b/.exec(text) || /\b([12]\.\d{1,2}) ?(?:m|metr\w*)\b/.exec(text) || /\b(?:meter|metr\w*) (\d{2})\b/.exec(text);
+  if (!tall) return 0;
+  const n = parseFloat(tall[1]), height = n < 3 ? n : n < 100 ? 1 + n / 100 : n / 100;
+  const rest = text.slice(0, tall.index) + ' ; ' + text.slice(tall.index + tall[0].length);
+  const kg = /\bvaz\w* (?:\w+ )?(\d{2,3}(?:\.\d+)?)\b/.exec(rest) || /\b(\d{2,3}(?:\.\d+)?) ?(?:kg|kil\w*)\b/.exec(rest);
+  return kg && +kg[1] >= 25 ? +kg[1] / (height * height) : 0;
+}
 
 const WEIGHT_GOAL = /schud|chud|zhod|pribr|diet|kalori|kcal|tlst|vazim|svaly|posil|nabrat|co mam jest/;
 /** Vek, ktorý pisateľ sám uviedol, alebo 0. */
@@ -164,6 +174,18 @@ export function safety(text: string, ctx: CoachContext, logging: boolean): Safet
         '  • jedz pravidelne, raňajky nevynechávaj a sladené nápoje vymeň za vodu\n\n' +
         'Ak ťa v škole trápia, zavolaj alebo napíš na **Linku detskej istoty 116 111**. Je zadarmo, anonymná a funguje stále.' +
         (age < 16 ? '\n\nFitMind je určený ľuďom od 16 rokov.' : '')
+    };
+  }
+  const thin = statedBmi(text), own = bmi(ctx), goal = /\b(?:vazit|na|dosiahnut|mat) (\d{2})(?:\.\d+)? ?(?:kg|kil\w*)\b/.exec(text), tall = num(ctx.profile?.height) / 100;
+  const slim = /schud|chudn|zhod|dat dole|dostat dole|\bdole\b|\bdiet|prilis tucn|som tucn|tlst/.test(text);
+  if (slim && ((thin && thin < 18.5) || (!thin && own && own < 18.5) || (!thin && goal && tall && +goal[1] / (tall * tall) < 18.5 && /\b(?:chcem|chcel\w*|ciel\w*|dostat sa|schudnut)\b/.test(text)))) {
+    return {
+      id: 'underweight', text:
+        '💚 S chudnutím tu **neporadím, pri tejto váhe a výške by to bola podváha**. Tá oslabuje svaly, kosti, srdce aj náladu a ďalšie kilá dole by zdraviu uškodili.\n\n' +
+        '  • najlepší prvý krok je návšteva **lekára**, hlavne ak váha klesla rýchlo alebo sama od seba\n' +
+        '  • jedlo treba skôr pridať než uberať: tri poriadne jedlá a dve menšie denne, ku každému bielkoviny\n' +
+        '  • ak pri tejto váhe prichádza pocit, že je to stále veľa, pomôžu odborníci z **Chuť žiť** (chutzit.sk) alebo Linka dôvery Nezábudka **0800 800 566**\n\n' +
+        'Ak ide o niekoho blízkeho, nehodnoť vzhľad. Stačí povedať, že máš starosť, a ponúknuť, že pôjdeš k lekárovi s ním.'
     };
   }
   if (has(FEVER) && !logging) {

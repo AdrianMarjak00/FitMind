@@ -2,7 +2,7 @@ import { CoachContext, currentWeight, dayTotals, targetCalories } from './contex
 import { ActivityItem } from './exercise-db';
 import { FoodHit, FoodIndex, customIndex, findFoods } from './food-text';
 import { foodGroup } from './history';
-import { MEAL_SK_ACC, MealType, ingredientText, parseMenuOptions, suggestMeals } from './meal-planner';
+import { MEAL_SK_ACC, MealType, cookFrom, ingredientText, parseMenuOptions, suggestMeals } from './meal-planner';
 import { mealByHour, parseMealType } from './parse';
 import { norm, round } from './text';
 import { durations } from './time-text';
@@ -74,6 +74,50 @@ export function burnLookup(ctx: CoachContext, item: ActivityItem, text: string):
   const minutes = durations(text)[0]?.minutes ?? (km && item.speed ? parseFloat(km[1]) / item.speed * 60 : 30);
   const burned = Math.round(item.met * weight * (minutes / 60));
   return `🔥 ${item.name}, ${Math.round(minutes)} min pri váhe ${weight} kg: približne **${burned} kcal**.\n\nJe to odhad, skutočná hodnota závisí od tempa a kondície.`;
+}
+
+/** "Zmestí sa mi ešte pizza?", "keby som si dal dve pivá, koľko by ostalo?" */
+export function fitsToday(ctx: CoachContext, hits: FoodHit[]): string {
+  const kcal = Math.round(hits.reduce((s, h) => s + h.item.kcal * h.grams / 100 * h.factor, 0));
+  const names = hits.map(h => `${h.item.name.toLowerCase()} (${h.item.custom ? '1 ks' : `${h.grams} ${isDrink(h)}`})`).join(' a ');
+  const target = targetCalories(ctx), left = target - dayTotals(ctx).calories, after = left - kcal;
+  if (!target) return `${cap(names)}: približne ${kcal} kcal. Či sa to zmestí, poviem, keď si v Nastaveniach doplníš vek, výšku a váhu.`;
+  const tail = '\n\nZatiaľ som nič nezapísal. Keď si to dáš, napíš „zapíš to“.';
+  if (after >= 0) return `✅ Áno, zmestí sa. ${cap(names)} má približne ${kcal} kcal a dnes ti ostáva ${left} kcal, potom by ti zostalo **${after} kcal**.` + tail;
+  const lots = left > 0 ? `Dnes ti ostáva ${left} kcal, takže by si bol ${-after} kcal nad cieľom.` : `Dnešný cieľ už máš naplnený, takže by to bolo ${kcal} kcal navyše.`;
+  return `🤏 Celé sa to nezmestí. ${cap(names)} má približne ${kcal} kcal. ${lots}` +
+    (left > 80 ? ` Zmestí sa ti približne ${Math.max(10, Math.round(left / kcal * 10) * 10)} % z toho.` : '') + ' Ak máš na to veľkú chuť, daj si a zajtra jedz normálne, jeden deň nič nepokazí.' + tail;
+}
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** "Ako dlho musím behať, aby som spálil pizzu?" */
+export function burnFood(ctx: CoachContext, item: ActivityItem, hits: FoodHit[]): string {
+  const weight = currentWeight(ctx) || 75, kcal = Math.round(hits.reduce((s, h) => s + h.item.kcal * h.grams / 100 * h.factor, 0));
+  const minutes = Math.round(kcal / (item.met * weight / 60)), h = Math.floor(minutes / 60), m = minutes % 60;
+  const names = hits.map(x => `${x.item.name.toLowerCase()} (${x.grams} ${isDrink(x)})`).join(' a ');
+  return `🔥 ${cap(names)} má približne ${kcal} kcal. ${item.name} by pri tvojej váhe ${weight} kg trval${/a$/.test(item.name) ? 'a' : /ie$/.test(item.name) ? 'o' : ''} približne **${minutes} min**${h ? ` (${h} h ${m} min)` : ''}.\n\nJedlo si však netreba „odbehať“. Počíta sa celý deň a týždeň, takže to stačí zarátať a pokračovať normálne.`;
+}
+
+/** Čo sa dá spraviť z toho, čo má doma. */
+export function fromPantry(ctx: CoachContext, hits: FoodHit[]): string {
+  const names = Array.from(new Set(hits.map(h => h.item.name))), all = norm(names.join(' '));
+  const target = targetCalories(ctx), left = target ? target - dayTotals(ctx).calories : 600;
+  const quick: string[] = [];
+  if (/vajc/.test(all)) {
+    const extra = [/cibul/.test(all) ? 'cibuľou' : '', /paradaj/.test(all) ? 'paradajkami' : '', /papri/.test(all) ? 'paprikou' : '', /sunk/.test(all) ? 'šunkou' : '', /syr/.test(all) ? 'syrom' : ''].filter(Boolean);
+    quick.push(`**Praženica${extra.length ? ' s ' + extra.join(' a ') : ''}**: 3 vajcia, približne 280 kcal a 20 g bielkovín${/chlieb/.test(all) ? ', k tomu krajec chleba +125 kcal' : ''}`);
+    if (/chlieb/.test(all)) quick.push('**Chlieb vo vajci**: 2 krajce a 2 vajcia na lyžičke oleja, približne 480 kcal a 21 g bielkovín');
+    else quick.push('**Omeleta alebo vajcia na tvrdo**: 3 vajcia, približne 240 kcal a 21 g bielkovín');
+  }
+  if (/kurac|morc/.test(all) && /ryz|zemiak|cestov/.test(all)) quick.push('**Všetko z jednej panvice**: mäso nakrájaj, opeč na lyžici oleja, pridaj zeleninu a podávaj s prílohou. Na porciu rátaj 150 g mäsa a 200 g hotovej prílohy, približne 500 kcal');
+  if (/tuniak/.test(all)) quick.push('**Tuniakový šalát**: tuniak, zelenina a lyžica jogurtu alebo oleja, približne 300 kcal a 30 g bielkovín');
+  const recipes = cookFrom(ctx, names, Math.max(300, Math.min(700, left)));
+  const lines = ['🍳 **Z toho, čo máš doma**', '', ...quick.slice(0, 3).map(q => `  • ${q}`),
+    ...recipes.slice(0, 3 - Math.min(2, quick.length)).map(r => `  • **${r.meal.name}** – ${r.meal.calories} kcal, bielkoviny ${r.meal.protein} g${r.missing.length ? ` (ešte treba: ${r.missing.map(m => m.toLowerCase()).join(', ')})` : ''}`)];
+  if (lines.length === 2) lines.push('  • Najjednoduchšie je zohriať to na panvici s lyžicou oleja a pridať niečo s bielkovinami: vajce, tvaroh, syr, mäso alebo strukoviny.');
+  if (target) lines.push('', left > 0 ? `Dnes ti ostáva ${left} kcal.` : 'Dnešný cieľ už máš naplnený, daj si radšej menšiu porciu.');
+  lines.push('Nič som nezapísal. Keď to zješ, napíš mi, koľko toho bolo.');
+  return lines.join('\n');
 }
 
 /** Suroviny, ktoré používateľ nechce: "bez rýb", "nemám rád tvaroh", "ryby neznášam", "okrem vajec". */

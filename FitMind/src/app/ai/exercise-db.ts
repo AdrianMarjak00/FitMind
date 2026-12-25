@@ -18,11 +18,12 @@ function a(name: string, aliases: string, met: number, defaultMin: number, speed
 }
 
 export const ACTIVITIES: ActivityItem[] = [
-  a('Beh', 'bezel|bezela|bezeli|bezali|behali|zabehali|beham|behavam|bezecky|joggoval|beh|behat|behal|behala|bezal|bezala|bezat|zabehal|zabehala|zabehol|zabehla|prebehol|prebehla|odbehal|odbehala|odbehol|odbehla|jogging|bezecky pas|behanie|bezkal', 9.8, 30, 10),
+  a('Beh', 'bezel|bezela|bezeli|bezali|behali|zabehali|beham|behavam|bezecky|joggoval|beh|behat|behal|behala|bezal|bezala|bezat|zabehal|zabehala|zabehol|zabehla|prebehol|prebehla|odbehal|odbehala|odbehol|odbehla|jogging|bezecky pas|behanie|bezkal|polmaraton|maraton|polmaratone|maratone', 9.8, 30, 10),
   a('Chôdza', 'chodza|chodze|prejst sa|vychadzka|vychadzke|prochazka|prochazku|prochazce|spacir|spacirovat|spaciroval|spacirovala|korzovat|peso|pesky|vencil|vencila|vencit|presiel sa|presla sa|poprechadzal|poprechadzala|prechadzka|prechadzal|prechadzala|kracal|kracala|isiel pesi|pesi|krokov|venčenie|venceni', 3.5, 40, 5),
   a('Turistika', 'turistika|tura|turu|vystup|vylet do hor', 6, 120, 4),
   a('Bicykel', 'bicykel|bicykloval|bicyklovala|bajk|cyklistika|bicyklovanie|na bicykli', 7.5, 45, 20),
-  a('Rotopéd', 'rotoped|stacionarny bicykel|spinning', 7, 30, 22),
+  a('Rotopéd', 'rotoped|stacionarny bicykel', 7, 30, 22),
+  a('Spinning', 'spinning|spining|spinningu|spin bike|indoor cycling', 8.5, 45),
   a('Plávanie', 'plavanie|plavali|zaplaval|zaplavala|zaplavat|odplaval|odplavala|plaval|plavala|plavat|bazen|plavaren', 7, 40),
   a('Silový tréning', 'posilnovna|posilka|posilnoval|posilnovala|posilnovanie|fitko|fitnes|fitness|gym|silovy trening|cinky|cinkami|trening|cvicil|cvicila|odcvicil|odcvicila|cvicenie|workout', 5, 60),
   a('Kalistenika', 'kliky|klikov|drepy|drepov|brusaky|brusakov|zhyby|zhybov|plank|kalistenika|cvicenie s vlastnou vahou|angličáky|anglicaky', 5, 20),
@@ -44,8 +45,9 @@ export const ACTIVITIES: ActivityItem[] = [
   a('Švihadlo', 'svihadlo|skakanie cez svihadlo', 11, 10),
   a('Korčuľovanie', 'korculovanie|korculoval|korculovala|korcule|inline', 7, 45, 14),
   a('Lyžovanie', 'lyzovanie|lyzoval|lyzovala|lyzovacka|snowboard|bezky', 6, 120),
-  a('Veslovanie', 'veslovanie|veslar|trenazer veslovaci', 7, 20),
-  a('Eliptický trenažér', 'eliptical|orbitrek|elipticky trenazer|stepper', 6, 30),
+  a('Veslovanie', 'veslovanie|veslar|trenazer veslovaci|veslovaci trenazer|veslo|vesle|vesloval|veslovala', 7, 20),
+  a('Eliptický trenažér', 'eliptical|orbitrek|elipticky trenazer|elipsa|elipse', 6, 30),
+  a('Stepper', 'stepper|steper|stepovanie|schodiskovy trenazer', 6, 20),
   a('Lezenie', 'lezenie|lezecka stena|boulder|bouldering', 8, 60),
   a('Odhŕňanie snehu', 'odhadzoval|odhadzovala|odhadzovanie snehu|odhadzovanie|odhrnal|odhrnala|odhrnanie snehu|odhrnovanie|odpratal sneh|odpratavanie snehu|lopatoval|lopatovala', 5.3, 30),
   a('Upratovanie', 'upratovanie|upratovala|upratoval|poupratoval|poupratovala|vysaval|vysavala|vysavanie|umyval|umyvala okna|umyvanie okien|domace prace', 3.3, 45),

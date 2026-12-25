@@ -1,9 +1,9 @@
 import { Segment } from './clauses';
 import { CoachContext, currentWeight, num } from './context';
 import { ACTIVITIES, ActivityItem } from './exercise-db';
-import { ACTIVITY_INDEX, UNITS, blank, findFoods, matchAt, tokenize, withinOneEdit } from './food-text';
+import { ACTIVITY_INDEX, UNITS, blank, findFoods, matchAt, tokenize } from './food-text';
 import { Parse, entryDate, note } from './parse';
-import { norm, round, stem } from './text';
+import { norm, round, stem, withinOneEdit } from './text';
 import { durations, sleepSpan } from './time-text';
 
 /** Číta z vety váhu, spánok, náladu, stres a pohyb. */
@@ -15,6 +15,10 @@ import { durations, sleepSpan } from './time-text';
 const LIFT = /\b(?:bench\w*|benci|drep\w*|mrtv\w* tah\w*|cink\w*|jednoruc\w*|zavaz\w*|zdvih\w*|kotuc\w*|osk\w*|seri\w*|opakovan\w*|tlak\w* na|legpress\w*|kettlebel\w*)\b/;
 
 export function detectWeight(p: Parse, ctx: CoachContext): void {
+  // americká váha: 182 libier je 82,6 kg
+  if (/\b(?:va[hz]\w*|navazil\w*|mam)\b/.test(p.work)) {
+    p.work = p.work.replace(/\b(\d{2,3}(?:\.\d+)?) ?(?:lbs?|libier|libr\w*|libie|funt\w*|pound\w*)\b/g, (_all, n) => `${round(parseFloat(n) * 0.45359, 1)} kg`);
+  }
   const t = p.work;
   if (/cielov|chcem vazit|chcel\w* by som vazit|\bvazim si\b/.test(t) || LIFT.test(t)) return;
   const previous = currentWeight(ctx);
@@ -221,13 +225,32 @@ export function findActivities(text: string): ActivityHit[] {
 
 const DID = /\b((bol|bola) som( si)?|som (bol|bola|si dal\w*|dal\w*|mal|mala|absolvoval\w*|prisiel|prisla|sa bol|sa bola)|jsem (byl|byla)|(isiel|isla|siel|sla) som|som (sa |si )?(isiel|isla|siel|sla)|(dal|dala) som si|absolvoval\w*|mam za sebou|odcvicil\w*|zabehol|zabehla|odtrenoval\w*|stihol som|stihla som|mal\w* som|prave som|ja)\b/;
 
+/** Trvanie z kilometrov: podľa času ("za 27:30"), tempa ("v tempe 5:30"), rýchlosti, inak bežným tempom. */
+function paced(text: string, distance: number, item: ActivityItem): number {
+  const usual = item.speed || 8;
+  const total = /\b(?:za|cas|case|casom) (?:asi |cca |presne |necelych )*(\d{1,3}(?:\.\d+)?)\b(?! ?(?:km|kg|g\b|min|h\b|hod|eur|kcal|dn|den|tyz|mes|sek))/.exec(text);
+  if (total) {
+    // 2:05 môžu byť hodiny aj minúty: platí to, čo dáva zmysel pri tejto vzdialenosti
+    for (const minutes of [+total[1], +total[1] * 60]) {
+      const speed = distance / minutes * 60;
+      if (speed >= usual * 0.35 && speed <= usual * 2.3) return minutes;
+    }
+  }
+  const speed = /(\d{1,2}(?:\.\d+)?) ?(?:km\/h|km za hod\w*)/.exec(text);
+  if (speed && +speed[1] >= 2) return distance / +speed[1] * 60;
+  const pace = /\b(?:temp\w*|po) (?:okolo |asi |priemerne |bolo |mal\w* som )*(\d{1,2}(?:\.\d+)?)\b(?! ?(?:min|km|h\b))/.exec(text) || /\b(\d{1,2}(?:\.\d+)?) ?(?:min\w*)? ?(?:\/|na) ?(?:1 )?(?:km|kilometer)\b/.exec(text);
+  if (pace && +pace[1] >= 2.5 && +pace[1] <= 20 && usual <= 10) return distance * +pace[1];
+  return distance / usual * 60;
+}
+
 interface Measure { index: number; length: number; minutes: number; rank: number; }
 
 export function detectExercise(p: Parse, ctx: CoachContext): void {
   if (p.future) return;
-  const text = p.work, toks = tokenize(text);
+  // "autobus meškal 30 minút": čakanie nie je pohyb
+  const text = p.work.replace(/\b(?:meska\w*|caka\w*|zdrza\w*)(?: \w+){0,3}? (?:\d+(?:\.\d+)?|pol|par) ?(?:min|hod)\w*/g, w => ' '.repeat(w.length)), toks = tokenize(text);
   let found = findActivities(text);
-  const km = /(\d+(?:\.\d+)?)\s*(?:km|kilomet\w*|kilak\w*)\b/g, steps = /(\d{3,6})\s*krok\w*/g;
+  const km = /(\d+(?:\.\d+)?)\s*(?:km|kilomet\w*|kilak\w*)\b(?!\/h| za hod)/g, steps = /(\d{3,6})\s*krok\w*/g;
   // "išla 5 km", "prešiel som 8 kilometrov" bez pomenovanej aktivity je chôdza
   if (!found.length) {
     const walked = /\b(?:pre|na|za)?(?:siel|sla|isiel|isla|chodil|chodila|kracal|kracala|slapal|slapala)\b|\bprejst\b/.exec(text);
@@ -239,6 +262,11 @@ export function detectExercise(p: Parse, ctx: CoachContext): void {
   if (!found.length) return;
   // "silový tréning vo fitku", "bola som sa prejsť na prechádzke" je jedna aktivita
   found = found.filter((f, i) => !found.some((g, j) => j < i && g.item === f.item && !/;| a |\d/.test(text.slice(g.end, f.start))));
+  // drepy so 100 kg alebo kliky v posilňovni sú jeden silový tréning, nie ďalší pohyb
+  if (found.some(f => f.item.name === 'Silový tréning') || (LIFT.test(text) && /\d ?kg\b/.test(text))) {
+    const gym = byName('Silový tréning');
+    found = found.map(f => f.item.name === 'Kalistenika' ? { ...f, item: gym } : f);
+  }
   // všeobecné "cvičil som" pri konkrétnej aktivite nič nepridáva
   const special = found.filter(f => f.item.name !== 'Silový tréning');
   if (special.length) found = found.filter(f => f.item.name !== 'Silový tréning' || !/^(?:trening\w*|cvic\w*|odcvic\w*|workout\w*)$/.test(text.slice(f.start, f.end)) || /\d/.test(text.slice(f.end, f.end + 12)));
@@ -246,6 +274,10 @@ export function detectExercise(p: Parse, ctx: CoachContext): void {
   const measures: Measure[] = durations(text).map(d => ({ ...d, rank: 0 }));
   let m: RegExpExecArray | null;
   while ((m = km.exec(text))) measures.push({ index: m.index, length: m[0].length, minutes: -parseFloat(m[1]), rank: 1 });
+  const race = /\b(pol)?maraton\w*/.exec(text);
+  if (race && !/serial|film|netflix/.test(text)) measures.push({ index: race.index, length: race[0].length, minutes: race[1] ? -21.1 : -42.2, rank: 1 });
+  const took = /\b(?:trval\w*|zabral\w*) (?:(?:mi|nam|to|asi|len|iba|cca|okolo|presne) )*(\d{1,3})(?= *(?:$|;| a ))/.exec(text);
+  if (took) measures.push({ index: took.index, length: took[0].length, minutes: +took[1], rank: 0 });
   while ((m = steps.exec(text))) measures.push({ index: m.index, length: m[0].length, minutes: parseFloat(m[1]) / 100, rank: 2 });
 
   const weight = currentWeight(ctx) || 75;
@@ -288,10 +320,15 @@ export function detectExercise(p: Parse, ctx: CoachContext): void {
       const bare = /^ (?:som |si |sa |dnes |asi |cca |tak |len |iba |okolo )*(\d{1,3})(?= *(?:$|;| a ))/.exec(text.slice(f.end));
       if (bare && +bare[1] >= 5 && +bare[1] <= 300) hit = { index: f.end, length: bare[0].length, minutes: +bare[1], rank: 0 };
     }
+    // "dvadsať minút stepper a potom dvadsaťpäť veslo": druhé číslo sú tiež minúty
+    if (!hit && !pastVerb) {
+      const lead = /(?:^|; ?|a |potom )(\d{1,3}) $/.exec(text.slice(0, f.start));
+      if (lead && +lead[1] >= 5 && +lead[1] <= 180 && (p.actions.some(a => a.kind === 'save' && a.type === 'exercise') || measures.some(x => x.rank === 0))) hit = { index: f.start - lead[1].length - 1, length: lead[1].length, minutes: +lead[1], rank: 0 };
+    }
     if (p.question && !pastVerb && !did) return;
     if (!hit && !pastVerb && !did) return;
 
-    let minutes = hit ? hit.minutes < 0 ? -hit.minutes / (f.item.speed || 8) * 60 : hit.minutes : f.item.defaultMin;
+    let minutes = hit ? hit.minutes < 0 ? paced(text, -hit.minutes, f.item) : hit.minutes : f.item.defaultMin;
     minutes = Math.round(minutes);
     if (minutes <= 0 || minutes > 900) return;
     own[idx].forEach(x => { p.work = blank(p.work, x.index, x.length); });

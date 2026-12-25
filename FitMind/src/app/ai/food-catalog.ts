@@ -148,7 +148,8 @@ function sameWord(query: string, words: Set<string>): boolean {
  */
 export function refineByBrand(extra: string[], food: FoodItem, foodWord: string): FoodItem | null {
   const near = (item: FoodItem | null) => item && !!item.drink === !!food.drink && item.kcal <= food.kcal * 2.2 + 15 && item.kcal >= food.kcal / 2.2 - 15 ? item : null;
-  const word = extra.find(w => w.length >= 4 && !NOISE.has(stem(w)));
+  // "kakaové termixy", "ovocný jogurt": prídavné meno je príchuť, nie značka
+  const word = extra.find(w => w.length >= 4 && !NOISE.has(stem(w)) && !/(?:ov|sk|ck|n)(?:y|a|e|u|ej|eho|ych|ymi|ou)$/.test(w));
   if (!word) return null;
   const both = near(searchCatalog([word, foodWord]));
   if (both && entries.some(e => e.item === both && e.brandStems.has(stem(word)))) return both;

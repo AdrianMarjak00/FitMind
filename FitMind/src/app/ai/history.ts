@@ -62,6 +62,7 @@ function metricOf(t: string): Metric | null {
   if (/\bcvic\w*|\btrening\w*|\btrenov\w*|\bpohyb\w*|\bsport\w*|\baktivit\w*|\bodcvic\w*/.test(t)) return 'exercise';
   if (/\b(?:zjedol|zjedla|jedol|jedla|prijal\w*|najedol|najedla)\b/.test(t)) return /\b(?:co|ake|aky)\b/.test(t) ? 'items' : 'kcal';
   if (/\b(?:co|cim)\b.*\b(?:mal|mala|jedlo|raňajkoval|ranajkoval\w*|obedoval\w*|veceral\w*|pil|pila|vypil\w*)\b/.test(t)) return 'items';
+  if (/\bco\b.*\bzapisan\w*|\bzapisan\w*.*\bco\b|\b(?:vypis|ukaz)\w* (?:mi )?(?:\w+ )?(?:dnes\w*|vcera\w*|zaznam\w*|dennik\w*)/.test(t)) return 'summary';
   // "koľko mám teda dnes spolu?"
   if (/\bkolko\b.*\b(?:som|mam)\b/.test(t) && /\b(?:mal|mala|mam|spolu|dokopy|celkovo)\b/.test(t) && !/\b(?:rokov|cas\w*|krokov|vody|zaplat|stoj|eur)\b/.test(t)) return 'kcal';
   return null;
@@ -363,6 +364,15 @@ function result(text: string, q: Query): EngineResult {
   return { text, actions: [], intent: today ? 'today' : 'data', memory: { topic: 'data', query: q } };
 }
 
+/** Koľko dní denníka treba načítať, aby sa dalo odpovedať. Bežne stačí týždeň. */
+export function historyDays(message: string, before?: Query): number {
+  const t = norm(message), range = rangeOf(t, new Date()) || before?.range;
+  if (range && range.from > 6) return Math.min(range.from + 1, 60);
+  if (before?.last) return 31;
+  if (/\bnaposled\w*|\bkedy som\b|\bmesiac\w*|\bpred \w+ (?:dnami|tyzdn\w*)|\brekord\w*|\b\d{1,2}\. ?\d{1,2}\b/.test(t)) return 31;
+  return /\bminul\w*|\bpredminul\w*|\b(?:dva|tri|2|3) tyzdn\w*/.test(t) ? 21 : 7;
+}
+
 /** Odpoveď na otázku o vlastných záznamoch, alebo null, keď sa správa netýka denníka. */
 export function answerHistory(message: string, ctx: CoachContext, question: boolean): EngineResult | null {
   const t = norm(message);
@@ -372,9 +382,21 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
   // --- "a v pondelok?", "a stres?", "a na večeru?", "a čo som mal vtedy na obed?" ---
   const short = tokens(t).length <= 9;
   const states = !question && (findFoods(t).hits.length > 0 || /\b(?:som|zapis|pridaj)\b/.test(t));
+  if (before?.last && short && !states && /^(?:a|aj|no)\b/.test(t)) {
+    const text = lastTime(ctx, t);
+    if (text) return result(text, before);
+  }
+  // --- "to je málo, nie?", "je to v poriadku?" ---
+  if (before && short && !when && !meal && !findFoods(t).hits.length && /^(?:(?:a|no|hm+|ale) )*(?:to|je to|nie je to|je|neni)\b.*\b(?:malo|vela|privela|pomal\w*|rychl\w*|dobr\w*|zle|v poriadku|normaln\w*|ok|okej|dost|fajn|super|slabe)\b/.test(t)) {
+    const text = verdict(ctx, before);
+    if (text) return result(text, before);
+  }
   if (before && short && !states && /^(?:a|aj|ale|no|dobre|ok|hej|este|potom|co|kolko|vcera|dnes|v|vo|na)\b/.test(t) && !ADVICE.test(t) && !/\b(?:zjedol|zjedla|vypil|vypila) som\b(?!.*\?)/.test(t) || (before && /\bvtedy\b|\bten den\b/.test(t))) {
     const sameDay = /\bvtedy\b|\bten den\b|\bv ten\b/.test(t);
     const changed = when || meal || metric || range || sameDay;
+    // "a čo teda na večeru?" po "koľko mi chýba" sa pýta na radu, nie na zápis
+    const advice = meal && !when && !metric && !sameDay && !before.daysAgo && !before.meal && !before.range && /\bco\b/.test(t) && !/\b(?:som|bol[aoi]?)\b/.test(t) && !entriesOn(ctx, 'food', 0).some(e => e.mealType === meal);
+    if (advice) return null;
     if (changed && !(findFoods(t).hits.length && !metric && !when && !meal)) {
       const q: Query = { ...before, ...(metric ? { metric } : {}) };
       if (when) { q.daysAgo = when.daysAgo; delete q.range; if (!meal && !/\b(?:obed|vecer|ranaj)/.test(t)) q.meal = before.meal && !/\bden\b/.test(t) ? before.meal : undefined; q.mode = 'day'; }
@@ -401,18 +423,32 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
     return result(weightTrend(ctx, range?.from ?? 30), { metric: 'weight', mode: 'day' });
   }
 
+  // --- "koľko mi ešte chýba bielkovín?", "mám už dosť bielkovín?" ---
+  if (metric && ['protein', 'carbs', 'fats', 'kcal'].includes(metric) && (!when || !when.daysAgo) && !range && !findFoods(t).hits.length &&
+    (/\b(?:chyba|ostava|zostava|zvysuje|treba (?:este )?doplnit)\b/.test(t) && /\bmi\b|\bmam\b|\beste\b/.test(t) && metric !== 'kcal' || /\bmam (?:\w+ ){0,3}(?:dost|malo|vela|splnen\w*)\b/.test(t))) {
+    const q: Query = { metric, mode: 'day', daysAgo: 0 }, goal = metric === 'protein' ? proteinTarget(ctx) : metric === 'kcal' ? targetCalories(ctx) : 0;
+    const have = Math.round(num(dayTotals(ctx, ctx.now)[KEY[metric]!]));
+    const lead = goal && /\bdost\b|\bsplnen/.test(t) ? (have >= goal ? 'Áno. ' : 'Ešte nie. ') : '';
+    return result(lead + dayAnswer(ctx, q), q);
+  }
+
   if (ADVICE.test(t) && !/\bv denniku\b|\bzapisan/.test(t)) return null;
   if (!SELF.test(t)) return null;
 
   // --- naposledy ---
   if (/\bnaposled\w*|\bkedy som\b/.test(t) && !/\bktory den\b/.test(t)) {
     const text = lastTime(ctx, t);
-    if (text) return result(text, { metric: metric || 'items', mode: 'day' });
+    if (text) return result(text, { metric: metric || 'items', mode: 'day', last: true });
   }
 
   const past = /\b(?:som|sme)\b/.test(t) && /\b\w+(?:l|la|li|lo)\b/.test(t) || /\bv denniku\b|\bzapisan\w*|\bmam (?:dnes|vcera|za)\b/.test(t);
   // --- dva dni proti sebe ---
   const pair = /\b(?:viac|menej|lepsi\w*|horsi\w*|rozdiel|porovna\w*|oproti)\b/.test(t) ? twoDays(message, ctx.now) : null;
+  const wanted = ([['mood', /\bnalad/], ['stress', /\bstres/], ['sleep', /\bspan|\bspal/], ['protein', /bielkovin/], ['kcal', /kalori|\bkcal/], ['exercise', /\bpohyb|\bcvic|\btrening/]] as Array<[Metric, RegExp]>).filter(([, re]) => re.test(t)).map(([m]) => m);
+  if (pair && wanted.length > 1) {
+    const names: Partial<Record<Metric, string>> = { mood: '😊 Nálada', stress: '😰 Stres', sleep: '😴 Spánok', protein: '🥩 Bielkoviny', kcal: '🍽️ Kalórie', exercise: '🏃 Pohyb' };
+    return result(wanted.map(m => `${names[m]}: ${compare(ctx, m, pair[0], pair[1])}`).join('\n'), { metric: wanted[0], mode: 'day', daysAgo: pair[0].daysAgo });
+  }
   if (pair) return result(compare(ctx, metric || 'kcal', pair[0], pair[1]), { metric: metric || 'kcal', mode: 'day', daysAgo: pair[0].daysAgo });
 
   // --- najviac, najmenej ---
@@ -428,6 +464,7 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
   }
 
   // --- zhrnutie dňa ---
+  if (metric === 'summary') return result(daySummary(ctx, when?.daysAgo ?? 0), { metric: 'summary', mode: 'day', daysAgo: when?.daysAgo ?? 0 });
   if (when && /\bzhrn\w*|\bsumar\w*|\bprehlad\w*|\bako (?:som|to|sa mi)\b.*\b(?:dopadl\w*|dopadol|obstal\w*|bol|bola|dari\w*|isl\w*|vyzeral\w*)|\bvyhodnot\w*/.test(t)) {
     return result(daySummary(ctx, when.daysAgo), { metric: 'summary', mode: 'day', daysAgo: when.daysAgo });
   }
@@ -464,6 +501,32 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
     if (/\b(?:malo|strasne malo|nizk\w*|vela|privela|prilis|v poriadku|ok|dost|normalne)\b/.test(t) && metric === 'kcal' && entriesOn(ctx, 'food', q.daysAgo ?? 0).length) text += '\n' + judge(ctx, q.daysAgo ?? 0);
     return result(text, q);
   }
+  return null;
+}
+
+/** "To je málo, nie?" po odpovedi z denníka. */
+function verdict(ctx: CoachContext, q: Query): string | null {
+  const ago = q.daysAgo ?? 0;
+  if (q.metric === 'weight') {
+    const list = sortByTime(ctx.entries.weight), first = list[0], last = list[list.length - 1];
+    if (list.length < 2) return 'Na to potrebujem aspoň dve merania s odstupom týždňa. Zdravé tempo je 0,5 až 1 kg týždenne.';
+    const span = Math.max(1, ((toDate(last.timestamp)?.getTime() || 0) - (toDate(first.timestamp)?.getTime() || 0)) / 86400000);
+    const week = (num(last.weight) - num(first.weight)) / span * 7, pace = kg(round(Math.abs(week), 1));
+    if (span < 5 || Math.abs(week) < 0.15) return 'Váha teraz viac-menej stojí. Zdravé tempo chudnutia je 0,5 až 1 kg týždenne, ak ho chceš, uber 100 až 200 kcal denne alebo pridaj 2000 krokov.';
+    if (week > 0) return `Priberáš približne ${pace} kg týždenne. Pri naberaní svalov je primerané 0,2 až 0,5 kg týždenne; ak chceš chudnúť, uber 300 až 500 kcal denne.`;
+    return week < -1.1 ? `Je to skôr rýchle: približne ${pace} kg týždenne. Bezpečnejšie je 0,5 až 1 kg, inak mizne aj sval. Pridaj trochu jedla, hlavne bielkoviny.`
+      : `Nie, je to dobré a zdravé tempo: približne ${pace} kg týždenne. Odporúča sa 0,5 až 1 kg týždenne, vtedy ide dole hlavne tuk a výsledok sa ľahšie udrží.`;
+  }
+  if (q.metric === 'sleep') return 'Dospelý potrebuje 7 až 9 hodín spánku. Pod 6 hodín rastie hlad a klesá výkon, takže ak si pod tým, skús ísť spať o pol hodiny skôr.';
+  if (q.metric === 'exercise' || q.metric === 'burned') {
+    const min = Math.round(ctx.entries.exercise.filter(e => toEntryDay({ timestamp: e.timestamp }, ctx.now) < 7).reduce((s, e) => s + num(e.duration), 0));
+    return `Za posledných 7 dní máš ${min} minút pohybu. Odporúča sa aspoň 150 minút týždenne a k tomu dvakrát posilňovanie, ${min >= 150 ? 'takže si na tom dobre.' : `takže ti chýba ešte ${150 - min} minút.`}`;
+  }
+  if (q.metric === 'protein') {
+    const goal = proteinTarget(ctx), have = dayTotals(ctx, dateOf(ago, ctx.now)).protein;
+    return goal ? have >= goal * 0.9 ? `Je to dobré: ${have} g z cieľa ${goal} g.` : `Je to menej, než by sa hodilo: ${have} g z cieľa ${goal} g. Pomôže tvaroh, vajcia, mäso, ryby alebo strukoviny.` : null;
+  }
+  if (q.metric === 'kcal' || q.metric === 'items' || q.metric === 'summary') return ago || ctx.now.getHours() >= 21 ? judge(ctx, ago) : 'Deň ešte neskončil, takže to neber ako hotové číslo. Dojedz normálne, hlavne niečo s bielkovinami.';
   return null;
 }
 

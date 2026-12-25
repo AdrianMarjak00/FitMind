@@ -1,11 +1,11 @@
 import { ActivityItem } from './exercise-db';
-import { askedFoods, askedNutrient, burnLookup, compareFoods, excludedFoods, homeSession, mealSuggestion, nutritionLookup } from './answers';
+import { askedFoods, askedNutrient, burnFood, burnLookup, compareFoods, excludedFoods, fitsToday, fromPantry, homeSession, mealSuggestion, nutritionLookup } from './answers';
 import { answerPending, followUp, hitFromName, nameOf } from './follow';
 import { CAPABILITIES, findTopic } from './knowledge';
 import { MUSCLE_EXERCISES, buildWorkoutPlan, workoutPlanText } from './planner';
 import { dayPlanText, parseMenuOptions, shoppingListText, weekPlanText, weekSeed } from './meal-planner';
 import { todayLine, weeklyReportText } from './coach';
-import { continueDialog } from './dialog';
+import { add, continueDialog, rowText } from './dialog';
 import { detectExercise, detectMood, detectNight, detectSleep, detectStress, detectWeight, findActivities } from './detect-body';
 import { askCalories, detectFood } from './detect-food';
 import { EngineAction, EngineResult, MEAL_SK, Parse, mealByHour, note } from './parse';
@@ -13,13 +13,13 @@ import {
   CoachContext, bmi, bmiLabel, bmr, currentWeight, dayTotals, firstName,
   Memory, num, proteinTarget, sortByTime, targetCalories, tdee, toEntryDay
 } from './context';
-import { Segment, segment } from './clauses';
+import { ASKS, Segment, segment } from './clauses';
 import { answerHistory } from './history';
 import { safety } from './safety';
 import {
   EAT_VERB, FoodHit, LOG_VERB, LOOKUP_WORDS, catalogFind, catalogHit, customIndex, findFoods, foodEntry, isContentWord, originalWord
 } from './food-text';
-import { norm, pick, round, tokens } from './text';
+import { fixTypos, norm, pick, round, tokens } from './text';
 import { durations } from './time-text';
 
 export type { EngineAction, EngineResult } from './parse';
@@ -192,10 +192,17 @@ const FALLBACK =
 // Hlavná funkcia
 // ------------------------------------------------------------
 
+const PAIN = /\b(?:bol(?:i|ia|ieva|elo|ela|el)|bolest\w*|pich\w*|zranen\w*|opuch\w*|vyvrt\w*|natrh\w*)\b/;
+const BODY = /\b(?:kolen\w*|stehn\w*|krk\w*|rebr\w*|lytk\w*|pecen\w*|jazyk\w*|srdc\w*|zaludo?k\w*|bok\w*)\b/g;
+
+const PLACED = /\b(?:cestou (?:domov|do|z|zo|na)|po ceste|v (?:praci|skole|aute|vlaku|meste|kine|restaur\w*|kaviarn\w*|jedaln\w*)|vo vlaku|na (?:stanici|pumpe|benzinke|parkovisku|oslave|svadbe|grilovacke|navsteve)|u (?:mamy|babky|rodicov|kamarat\w*|svokry)|z (?:bufetu|automatu|stanku|donasky)|bez [a-z]{3,})\b/;
+
 /** Zapíše z jednej časti správy všetko, čo v nej je. */
 function detectAll(p: Parse, part: Segment, planning: boolean, ctx: CoachContext): void {
   if (part.skip) return;
-  Object.assign(p, { work: part.text, full: part.text, meal: part.meal, when: part.when, dated: part.dated, question: part.question, future: part.future || planning });
+  // "od nedele ma bolí koleno": koleno tu nie je jedlo
+  const text = PAIN.test(part.text) && !EAT_VERB.test(part.text) ? part.text.replace(BODY, w => ' '.repeat(w.length)) : part.text;
+  Object.assign(p, { work: text, full: text, meal: part.meal, when: part.when, dated: part.dated, question: part.question, future: part.future || planning });
   detectWeight(p, ctx);
   detectSleep(p, ctx);
   detectMood(p, ctx);
@@ -205,7 +212,7 @@ function detectAll(p: Parse, part: Segment, planning: boolean, ctx: CoachContext
 }
 
 export function respond(message: string, ctx: CoachContext): EngineResult {
-  const result = answer(message, ctx);
+  const result = answer(fixTypos(message), ctx);
   result.memory = result.memory || remember(result, message, ctx);
   // po slovensky sa píše 24,3 – bodky v dátumoch (8.12.) ostávajú
   return { ...result, text: result.text.replace(/(\d)\.(\d{1,2})(?![\d.])/g, '$1,$2') };
@@ -224,7 +231,7 @@ function remember(result: EngineResult, message: string, ctx: CoachContext): Mem
 }
 
 /** "dala som si…", "na večeru som mal…" – jedlo aj bez slovesa jesť */
-const HAD_MEAL = /\b(?:dal|dala) (?:som|sme) si\b|\b(?:som|sme) si (?:dal|dala|dali)\b|\bna (?:ranajky|obed|veceru|desiatu|olovrant) (?:som |sme |bol[aoi]? |mal[aoi]? |dal[aoi]? )|\b(?:mal|mala|mali) (?:som |sme )?na (?:ranajky|obed|veceru|desiatu|olovrant)\b/;
+const HAD_MEAL = /\b(?:dal|dala) (?:som|sme) si\b|\b(?:som|sme) si (?:dal|dala|dali)\b|\bna (?:ranajky|obed|veceru|desiatu|olovrant) (?:som |sme |bol[aoi]? |mal[aoi]? |dal[aoi]? )|\b(?:mal|mala|mali) (?:som |sme )?na (?:ranajky|obed|veceru|desiatu|olovrant)\b|\b(?:mal|mala|mali) (?:som|sme) (?:(?:dnes|vcera|rano|vecer|si) )*(?:v|vo|na) (?:kaviarn|restaur|jedaln|cukrarn|bufet|krcm|bistr|mekac|kantin|pizzeri|stanku)/;
 
 /** "zapíš to" po otázke na potravinu */
 function logAgain(names: string[], ctx: CoachContext): EngineResult {
@@ -238,20 +245,45 @@ function logAgain(names: string[], ctx: CoachContext): EngineResult {
   return { text: confirmation(p, ctx), actions: p.actions, intent: 'log' };
 }
 
+/** "Aj kúsok koláča, ale ten nezapisuj": zapíše zvyšok a na toto si len spomenie, keby si to človek rozmyslel. */
+const NO_LOG = /\b(?:nezapisuj|nezapis|nezapisovat|nezaznamenavaj|nezaznamenaj|nepridavaj|neratam?j?|nepocitaj)\b/;
+function without(message: string, full: string, ctx: CoachContext): EngineResult | null {
+  const at = full.search(NO_LOG), clean = message.replace(/[,;]?\s*(?:ale|len|iba|no|a)?\s*(?:to|ten|tu|tú|tie|toto|ho|ju|ich)?\s*(?:mi\s+)?(?:nezap[ií]š|nezapisuj|nezapisovať|nezapisovat|nezaznamen[aá]vaj|nezaznamenaj|nepridávaj|nepridavaj|nerátaj|nerataj|nepočítaj|nepocitaj)(?:\s+(?:mi|to|ho|ju|ich|ten|tú|tie))*/iu, ' ');
+  const r = answer(clean, { ...ctx, lastBatch: undefined, memory: undefined, pending: undefined });
+  const rows = r.actions.filter(a => a.kind === 'save').map(a => ({ type: (a as any).type, data: (a as any).data }));
+  if (!rows.length) return null;
+  // zamlčané je jedlo pomenované vo vete so zákazom, inak posledné pred ním
+  const clause = full.slice(Math.max(full.lastIndexOf(' ale ', at), 0), at + 40), own = findFoods(clause).hits.map(h => h.item.name);
+  const held = own.length && own.length < rows.length ? rows.filter(x => own.some(n => String(x.data.name || '').startsWith(n))) : rows.slice(-1);
+  const kept = rows.filter(x => !held.includes(x)), said = held.map(x => `  • ${rowText(x)}`).join('\n');
+  const memory: Memory = { topic: 'held', removed: held };
+  if (!kept.length) return { text: `Dobre, toto nezapisujem:\n${said}\n\nKeby si si to rozmyslel, napíš „zapíš to“.`, actions: [], intent: 'held', memory };
+  const saved = add(ctx, kept, '✅ Zapísané:');
+  return { ...saved, text: `${saved.text}\n\nNezapísal som:\n${said}`, memory };
+}
+
+/** "Mám doma vajcia a paradajky, čo z toho spravím?" */
+const PANTRY = /\b(?:mam|mame|ostal\w*|zostal\w*|zvysil\w*)\b.*\b(?:doma|v chladnicke|v spajzi|len|iba|este)\b.*\b(?:co|recept|napad\w*|navrhn\w*|porad\w*|uvarit|navarit|spravit|vymysli\w*)\b|\bco (?:mam |by som |sa da |mozem |si )*(?:z toho|s tym|z tychto|z tohto|z tejto|z tych)\b|\bco (?:mam |by som |sa da |mozem |viem |si )*(?:uvar\w*|navar\w*|sprav\w*|urob\w*|pripravi\w*) (?:z|zo|s|so) /;
+/** "zmestí sa mi ešte pizza?", "keby som si dal dve pivá" */
+const FITS = /\b(?:zmest\w*|vojd\w*|vopch\w*)\b|\b(?:mozem|smiem|mohol by som|mohla by som) (?:si )?(?:(?:este|dnes|vecer|teraz|k tomu|potom|zajtra|na \w+) )*(?:dat|zjest|vypit)\b|\b(?:keby|ak|ked) (?:som )?(?:si )?(?:\w+ ){0,4}?(?:dal|dala|zjem|zjedol|zjedla|vypijem|vypil|vypila|dam)\b/;
+
 /** Žiadosť o plán, recept či tréning, nie zápis: "daj mi cvičenie doma, mám 20 min čas". */
 const REQUEST = /jedalnic|nakupn\w* zoznam|zoznam na nakup|\bplan\w*|\bmenu\b|recept|navrhn|odporuc|porad\w* mi|\btip\w*|\b(?:daj|sprav|urob|vymysli|napis|ukaz|potrebujem|hladam|chcem)\b.*(?:cvicen|trening|cviky)|\bmam (?:tak |asi |len |iba |dnes |na to )*\d+ ?(?:min\w*|hod\w*) ?(?:cas\w*|voln\w*)|\bcas (?:len |iba |tak )?\d+ min/;
 /** "v jedálničku mali napísané 720 kcal" je zápis z reštaurácie. */
 const PRINTED = /\b(?:v|vo|na|podla) (?:\w+ )?(?:jedalnic\w*|menu|listk\w*|obale|etikete)\b.*\b\d+ ?(?:kcal|kalori\w*)|\b(?:napisan\w*|pisal\w*|uvadzal\w*)\b.*\d+ ?(?:kcal|kalori\w*)|\b(?:denne|obedove) menu\b|\bmenu (?:cislo|c)\b/;
 
+/** Je vo vete niečo, čo sa dá zapísať? "Už si fakt nepamätám" nie je. */
+const says = (t: string) => /\d/.test(t) || EAT_VERB.test(t) || HAD_MEAL.test(t) || findFoods(t).hits.length > 0 || findActivities(t).length > 0 ||
+  /\b(?:vaz|vah|spal|spala|spanok|nalad|stres|citi)\w*/.test(t);
+
 function answer(message: string, ctx: CoachContext): EngineResult {
   const full = norm(message);
   if (!full) return { text: FALLBACK, actions: [], intent: 'empty', fallback: true };
 
-  const question = /\?/.test(message) || !/^\s*(?:a |ale |no )*[čc]o\s*,/i.test(message) &&
-    /^(?:a |ale |no |tak |prosim |ahoj |cau |este |hej |a este |povedz mi |alebo )*((?:o|za|na|do) kolko|kolko|kelo|ako|co|aky|aka|ake|aku|preco|kedy|kde|kto|ktor\w*|v ktor\w*|mozem|je |su |da sa|oplati|poradis|vies|navrhni|odporuc|porad|zostav|ukaz|povedz|zhrn|chcem vediet)/.test(full);
+  const question = /\?/.test(message) || !/^\s*(?:a |ale |no )*[čc]o\s*,/i.test(message) && (ASKS.test(full) || /^(?:a |no )*v ktor\w*\b/.test(full) || /\b(?:jedol|jedla|mal|mala|pil|pila|robil|robila|zjedol|zjedla) (?:som )?co$/.test(full));
   const parts = segment(message, ctx.now);
   /** hovorí aj o niečom, čo sa stalo a dá sa zapísať */
-  const tells = parts.some(s => !s.skip && !s.question && !s.future);
+  const tells = parts.some(s => !s.skip && !s.question && !s.future && says(s.text));
 
   // zdravie a bezpečie majú prednosť pred číslami
   const danger = safety(full, ctx, !question && tells && EAT_VERB.test(full));
@@ -265,12 +297,32 @@ function answer(message: string, ctx: CoachContext): EngineResult {
 
   const future = /\b(chcem|chcel\w* by som|pojdem|planujem|zajtra|mal\w* by som|chystam sa|rozmyslam|mam ist|oplati sa|mozem)\b/.test(full);
 
+  if (NO_LOG.test(full) && !question) {
+    const kept = without(message, full, ctx);
+    if (kept) return kept;
+  }
+  const quick = /^(?:a |no |tak )*(?:teraz|co teraz|kolko teraz|kolko to je teraz|a dnes teraz|ako som na tom(?: teraz)?|ako to vyzera(?: teraz)?)$/.test(full);
+  if (quick) return { text: todayStatus(ctx), actions: [], intent: 'today' };
+
   const follow = followUp(message, full, ctx, question);
   if (follow?.intent === 'repeat') return logAgain(follow.memory!.foods!, ctx);
   if (follow) return follow;
 
   const edit = continueDialog(message, full, ctx, question);
   if (edit) return edit;
+
+  // "ako dlho musím behať, aby som spálila pizzu?" a "keby som si dal dve pivá, koľko ostane?" sa netýka denníka
+  const about = question ? askedFoods(full, customIndex(ctx.customFoods)) : [];
+  const sport = about.length ? findActivities(full)[0] : undefined;
+  if (sport && /\b(?:spal\w*|vybeh\w*|odbeh\w*|vycvic\w*|odcvic\w*|dostal\w* zo seba)\b/.test(full) && /\b(?:ako dlho|kolko)\b/.test(full)) {
+    return { text: burnFood(ctx, sport.item, about), actions: [], intent: 'burn' };
+  }
+  if (question && PANTRY.test(full) && findFoods(full).hits.length) {
+    return { text: fromPantry(ctx, findFoods(full).hits), actions: [], intent: 'pantry', memory: { topic: 'meal', ask: full } };
+  }
+  if (about.length && !tells && !sport && FITS.test(full) && !findTopic(full, true) && !/\b(?:pri|po|pred) (?:chudnut|diet|trening|cvicen|beh|spanim)\w*|\bkazdy den\b|\bzdrav/.test(full)) {
+    return { text: fitsToday(ctx, about), actions: [], intent: 'fits', memory: { topic: 'nutrition', foods: about.map(nameOf) } };
+  }
 
   if (question ? !tells : !!ctx.memory?.query) {
     const own = answerHistory(message, ctx, question);
@@ -297,6 +349,7 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   for (const part of parts) { detectAll(p, part, planning, ctx); p.before += ' ; ' + part.text; }
 
   if (p.actions.length) {
+    if (findTopic(full, true)?.id === 'injury') p.tips.push('🩺 A tú bolesť neber na ľahkú váhu: boľavé miesto pár dní nezaťažuj, a ak to neprejde do týždňa alebo je to ostré či opuchnuté, choď k lekárovi alebo fyzioterapeutovi.');
     return { text: confirmation(p, ctx), actions: p.actions, intent: 'log', pending: p.pending };
   }
   if (p.pending) return { text: p.asks.join('\n'), actions: [], intent: 'ask', pending: p.pending };
@@ -329,9 +382,6 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   // témy, ktoré by inak zatienil zápis, jedlo alebo plán
   const urgent = findTopic(full, true);
   if (urgent) return { text: urgent.answer(ctx), actions: [], intent: `topic:${urgent.id}` };
-
-  const injury = findTopic(full);
-  if (injury?.id === 'injury') return { text: injury.answer(ctx), actions: [], intent: 'topic:injury' };
 
   if (p.asks.length) return { text: p.asks.join('\n'), actions: [], intent: 'ask' };
 
@@ -373,6 +423,8 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   if (foods.length > 1 && question && has(/\b(lepsi\w*|vhodnejsi\w*|zdravsi\w*|menej|viac|ci|alebo|radsej)\b/) && !need && !planning && !has(/\bspolu\b|\bdokopy\b|\bkolko\b/)) {
     return eaten(foods, compareFoods(foods, full));
   }
+  // "cestou domov kebab, bez cibule": kde a ako jedlo bolo, hovorí len ten, kto ho už zjedol
+  if (foods.length && !question && !need && !planning && !askingValues && PLACED.test(mine) && findFoods(mine).hits.length && !/\bbez (?:varen|masa|laktoz|lepk)/.test(full)) return answer(`mal som ${message}`, ctx);
   if (foods.length && !need && !planning && (short || askingValues)) return eaten(foods, nutritionLookup(foods, askedNutrient(full)));
   if (!foods.length && askingValues && !need && !planning) {
     const words = tokens(full).filter(t => isContentWord(t) && !LOOKUP_WORDS.test(t));

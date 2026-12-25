@@ -4,6 +4,7 @@ import { map, tap } from 'rxjs/operators';
 import { CoachContext, CustomFood, EMPTY_ENTRIES, EntryType, Memory, PendingFood } from '../ai/context';
 import { goalProgress, recommendations, weeklyReport } from '../ai/coach';
 import { EngineResult, respond } from '../ai/engine';
+import { historyDays } from '../ai/history';
 import { toDate } from '../ai/text';
 import { FoodLookupService } from './food-lookup.service';
 import { FitDataService } from './fit-data.service';
@@ -103,11 +104,11 @@ export class AiService {
     return from(this.handleMessage(userId, message, conversationId));
   }
 
-  private async loadContext(userId: string, withCatalog = true): Promise<CoachContext> {
+  private async loadContext(userId: string, withCatalog = true, span = 7): Promise<CoachContext> {
     if (withCatalog) await this.lookup.ensureCatalog();
     const [profile, entries] = await Promise.all([
       this.data.getProfile(userId).catch(() => null),
-      this.data.getCoachEntries(userId).catch(() => ({ ...EMPTY_ENTRIES }))
+      this.data.getCoachEntries(userId, span).catch(() => ({ ...EMPTY_ENTRIES }))
     ]);
     if (this.customFoods === null || this.customFoodsUser !== userId) {
       this.customFoods = await this.data.getCustomFoods(userId).catch(() => []);
@@ -130,7 +131,7 @@ export class AiService {
     this.messagesSubject.next([...before, userMsg]);
 
     try {
-      const ctx = await this.loadContext(userId);
+      const ctx = await this.loadContext(userId, true, historyDays(message, this.memory?.query));
       const result: EngineResult = respond(message, ctx);
       this.pending = result.pending;
       this.memory = result.memory;

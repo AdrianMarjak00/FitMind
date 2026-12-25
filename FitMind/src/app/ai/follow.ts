@@ -5,10 +5,10 @@ import { MEAL_SK, EngineResult, mealByHour, parseMealType } from './parse';
 import { TOPICS } from './knowledge';
 import { FOODS } from './food-db';
 import {
-  EAT_VERB, FoodHit, LOG_VERB, baseName, catalogFind, catalogHit, customIndex, findFoods, foodEntry, isContentWord
+  EAT_VERB, FoodHit, LOG_VERB, UNITS, baseName, catalogFind, catalogHit, customIndex, findFoods, foodEntry, isContentWord
 } from './food-text';
 import { findActivities } from './detect-body';
-import { norm, tokens } from './text';
+import { norm, parseNumber, stem, tokens } from './text';
 
 /** Nadväzovanie na predošlú odpoveď: „prečo?“, „a ryža?“, „daj iné“, „neviem“ na otázku o kalóriách. */
 
@@ -23,7 +23,7 @@ export function hitFromName(name: string, ctx: CoachContext): FoodHit | null {
 }
 export const nameOf = (h: FoodHit) => h.item.custom ? h.item.name : `${h.item.name} (${h.grams} ${h.item.drink ? 'ml' : 'g'})`;
 
-const KCAL_REPLY = /^(?:(?:asi|cca|okolo|priblizne|tak|myslim|malo|mala|mal|ma|je|to|bolo|podla|obalu|na|obale|pise|tam|jeden|kus|kazdy|presne|zhruba|no|hm) )*(\d{1,4})(?: ?(kcal|kalori\w*|kal|kj))?(?: (?:na |za )?(?:kus|ks|jeden|jednu|porci\w*))?$/;
+const KCAL_REPLY = /^(?:(?:asi|cca|okolo|priblizne|tak|myslim|malo|mala|mal|ma|je|to|bolo|podla|obalu|na|obale|pise|tam|jeden|kus|kazdy|presne|zhruba|no|hm) )*(\d{1,4})(?: ?(kcal|kalori\w*|kal|kj))?(?: (?:na |za )?(?:kus|ks|jeden|jednu|porci\w*))?(?: (?:mal[aoi]?|ma|to|asi|cca|myslim|tak|nejak|zhruba|mohl\w*|mat|bolo))*$/;
 const DUNNO = /^(?:(?:a|ja|to|no|hm+|fakt|naozaj|vobec|ani|ale|prepac|bohuzial) )*(?:neviem|netusim|nemam tusenie|nemam sajnu|ani ja|tazko povedat|to ti nepoviem|nepoznam)\b.{0,30}$/;
 
 /** Odpoveď na „koľko to má kalórií?“: číslo, „neviem“ alebo prirovnanie k známemu jedlu. */
@@ -90,9 +90,14 @@ export function followUp(message: string, full: string, ctx: CoachContext, quest
   if (memory && WHY.test(full)) return { text: why(ctx, memory), actions: [], intent: 'why', memory };
   if (NOTHING.test(full) && !question) return { text: 'V poriadku, nechávam to tak. Keď budeš chcieť niečo zapísať alebo poradiť, napíš mi.', actions: [], intent: 'ok', memory };
 
+  // --- "a môžem zajtra behať?" po bolesti ---
+  if (memory?.topic === 'injury' && count <= 14 && /\b(?:mozem|smiem|mam|mozno|kedy|zajtra|dnes|vadi|skusit|pojdem|cvicit|behat|trenovat|chodit|bicykl\w*|plavat)\b/.test(full) && !EAT_VERB.test(full) && (question || /\bmozem\b|\bzajtra\b/.test(full))) {
+    return { text: '🩺 Kým to bolí, radšej nie. Pri bolesti v kĺbe alebo pri došľape daj behu aj skokom pauzu a boľavé miesto nezaťažuj.\n\n  • ak to pri chôdzi nebolí, skús chôdzu, plávanie alebo bicykel s ľahkým prevodom\n  • vráť sa, keď je pár dní bez bolesti, a začni polovicou toho, čo predtým\n  • ak to trvá viac než týždeň, opuchlo to alebo sa to zhoršuje, choď k **lekárovi alebo fyzioterapeutovi**, ten ti povie, kedy znova môžeš', actions: [], intent: 'topic:injury', memory };
+  }
+
   // --- iný návrh jedla: "ryby neznášam, daj mi niečo iné", "a na obed?", "niečo ľahšie" ---
   if (memory?.ask && count <= 14 && !EAT_VERB.test(full) && !LOG_VERB.test(full) &&
-    (/\b(?:ine|iny|inu|inak|dalsi\w*|bez|okrem|neznasam|nejem|nemam|nechcem|nemusim|nechut\w*|radsej|lahs\w*|rychl\w*|lacn\w*|sladk\w*|slan\w*|tepl\w*|studen\w*|vegetarian\w*|vegan\w*|bezmasit\w*|viac bielkovin|este nieco|este daco)\b/.test(full) ||
+    (/\b(?:ine|iny|inu|inak|dalsi\w*|bez|okrem|neznasam|nejem|nemam|nechcem|nemusim|nechut\w*|radsej|lahs\w*|rychl\w*|lacn\w*|sladk\w*|slan\w*|tepl\w*|studen\w*|vegetarian\w*|vegan\w*|bezmasit\w*|viac bielkovin|este nieco|este daco|varen\w*|varit|uvarit)\b/.test(full) ||
       (parseMealType(full) && /^(?:a|aj|co|este)\b/.test(full)))) {
     const s = mealSuggestion(ctx, `${full} ; ${memory.ask}`, memory.seen);
     return { text: s.text, actions: [], intent: 'meal', memory: { topic: 'meal', ask: `${full} ; ${memory.ask}`, seen: s.seen } };
@@ -114,6 +119,14 @@ export function followUp(message: string, full: string, ctx: CoachContext, quest
       const last = hits[hits.length - 1];
       for (const h of own) if (!h.explicit && !h.sized && last && last.grams === 100) h.grams = 100;
       return { ...result([...hits.filter(h => !own.some(o => o.item === h.item)), ...own].slice(-4), nutritionLookup(own, askedNutrient(full))) };
+    }
+    // "ok tak zapíš 30 g", "daj mi tam dva"
+    const some = memory?.topic === 'nutrition' && hits.length === 1 && !own.length ? /^(?:(?:a|ano|tak|dobre|prosim|ok|hej|no) )*(?:zapis|pridaj|uloz|daj|dal\w* som si|mal\w* som|zjed\w* som|vypil\w* som)\w*(?: (?:mi|si|to|ich|ho|ju|tam|z toho|do dennika|len|iba|asi))* (\S+)(?: (\w+))?(?: (?:prosim|z toho|toho|tam|do dennika))*$/.exec(full) : null;
+    const amount = some ? parseNumber(some[1]) : null, unit = some?.[2] ? UNITS.get(stem(some[2])) : undefined;
+    if (amount && (unit || !some![2] || /^(?:prosim|toho|tam)$/.test(some![2]))) {
+      const h = hits[0];
+      h.grams = Math.round(unit?.kind === 'amount' ? amount * unit.value : unit?.kind === 'slice' ? amount * (h.item.slice ?? 25) : !unit && amount >= 20 ? amount : amount * (h.item.piece ?? h.item.portion));
+      return { text: '', actions: [], intent: 'repeat', memory: { topic: 'nutrition', foods: [nameOf(h)] } };
     }
     // "zapíš to" po otázke na potravinu
     if (memory?.topic === 'nutrition' && hits.length && !own.length && /^(?:(?:a|ano|tak|dobre|prosim|ok|hej) )*(?:zapis|pridaj|uloz|daj)\w*(?: (?:mi|si|to|ich|ho|ju|tam|do dennika|prosim))*$/.test(full)) {

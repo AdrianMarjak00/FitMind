@@ -92,8 +92,12 @@ const JOIN = /^(?:\s|,|a|aj|i|plus|potom|ale|tak|no)*$/i;
 /** Rozdelí vetu pred každým novým jedlom dňa, prípadne za ním, keď sa píše až po jedle ("rožok na raňajky"). */
 function splitMeals(sentence: string): string[] {
   const marks: Array<{ at: number; end: number }> = [];
+  // "ráno čaj obed polievka večera nič": bez čiarok aj predložiek sa delí, len keď sú tu aspoň dve jedlá dňa
+  const plain = norm(sentence), named = new Set((plain.match(/\b(?:ranajky|rano|desiata|obed|olovrant|vecera|vecer)\b/g) || []).map(w => w.slice(0, 3)));
+  const loose = named.size > 1 && !/\b(?:po|pred|medzi|bez|alebo|ci|moj|moja|moje) (?:ranajky|desiata|obed|olovrant|vecera)\b/.test(plain);
+  const START = loose ? `${MEAL_START.source}|(?:raňajky|ranajky|desiata|obed|olovrant|večera|vecera)(?!\\p{L})` : MEAL_START.source;
   // spätný pohľad (?<!…) staršie iPhony nepoznajú, preto sa znak pred slovom odráta
-  const re = new RegExp(`(^|[^\\p{L}])(?:(?:(?:${DAY_START.source})\\s+)?(?:${MEAL_START.source})|(?:${DAY_START.source}))`, 'giu');
+  const re = new RegExp(`(^|[^\\p{L}])(?:(?:(?:${DAY_START.source})\\s+)?(?:${START})|(?:${DAY_START.source}))`, 'giu');
   let m: RegExpExecArray | null;
   while ((m = re.exec(sentence))) marks.push({ at: m.index + m[1].length, end: m.index + m[0].length });
   if (!marks.length) return [sentence];
@@ -111,6 +115,8 @@ function splitMeals(sentence: string): string[] {
   let from = 0;
   for (const mark of marks) {
     const part = sentence.slice(from, mark.at);
+    // "nálada dnes tak 4": samotné slovo ešte nie je myšlienka
+    if (/^\s*(?:(?:a|moja|môj|moj) )?(?:nálad|nalad|stres|váh|vah|spán|span|krok)\p{L}*\s*$/iu.test(part)) continue;
     if (!JOIN.test(part.replace(/\p{L}+/gu, w => JOIN.test(w) ? '' : 'x'))) { out.push(part); from = mark.at; }
   }
   out.push(sentence.slice(from));
@@ -135,7 +141,7 @@ const HABIT = /\b(kedysi|vlani|v lete|na jar|v mladosti|na strednej|na vysokej|m
 /** "skoro som zjedol", "chcel som si dať": napokon sa to nestalo */
 const ALMOST = /\b(skoro som|takmer som|chcel som|chcela som|som chcel|som chcela|planoval\w* som|myslel\w* som si ze|mal\w* som (?:v plane|chut)|rozmyslal\w* som)\b/;
 const PLAN = /\b(chcem|chcel\w* by som|chcela by som|idem (?:si |sa |dnes |teraz |este |ist |zajtra )*\w+(?:at|it|et|ut|st)|pojdem|planujem|zajtra|pozajtra|mal\w* by som|chystam sa|rozmyslam|mam ist|oplati sa|mozem|idem si dat|dam|dame|zjem|vypijem|budem|budeme|buduci|dal\w* by som|mam chut|mal\w* chut|radsej by som|keby)\b/;
-const ASKS = /^(?:a |ale |no |tak |prosim |ahoj |cau |este |hej |alebo )*((?:o|za|na|do) kolko|kolko|ako|co|aky|aka|ake|aku|akym|preco|naco|kedy|kde|kam|kto|ktor\w*|mozem|smiem|je |su |da sa|oplati|poradis|vies|navrhni|odporuc|porad|zostav|ukaz|povedz|zhrn(?!ut)|vypis|pripomen|chcem vediet|treba|mal\w* by som|mam (?:radsej|si|ist|jest)|vysvetli|porovnaj|spocitaj|vypocitaj)/;
+export const ASKS = /^(?:a |ale |no |tak |prosim |ahoj |cau |este |hej |alebo |teda |potom |povedz mi )*((?:o|za|na|do) kolko|kolko|kelo|ako|co|aky|aka|ake|aku|akym|preco|naco|kedy|kde|kam|kto|ktor\w*|mozem|smiem|je |su |da sa|oplati|poradis|vies|navrhni|odporuc|porad|zostav|ukaz|povedz|zhrn(?!ut)|vypis|pripomen|chcem vediet|treba|mal\w* by som|mam (?:radsej|si|ist|jest)|vysvetli|porovnaj|spocitaj|vypocitaj)/;
 
 /** Miesta, kde sa veta naozaj končí: nie v čísle, dátume ani skratke. */
 function sentences(message: string): Array<{ raw: string; question: boolean }> {
@@ -172,7 +178,7 @@ function clausesOf(part: string): string[] {
       if (/\d$/.test(part.slice(0, m.index)) && /^\d/.test(rest)) continue;
       cut(m.index, 1); verb = false;
     } else if (/^[()]$/.test(w) || /^\s/.test(w)) { cut(m.index, w.length); verb = false; }
-    else if (TURN.test(w) && m.index > from) { cut(m.index); verb = false; }
+    else if (TURN.test(w) && m.index > from && !(/^tak$/i.test(w) && /^\s*\d/.test(rest))) { cut(m.index); verb = false; }
     else if (/^a$/i.test(w) && verb && /^\s(?:\S+\s){0,4}(?:som|sme|ja)(?:\s|$)/i.test(rest)) { cut(m.index); verb = false; }
     else if (/^(?:som|sme|\p{L}{2,}(?:[aeiyouáéíýóúô]l|la|li|lo))$/iu.test(w)) verb = true;
   }
@@ -203,7 +209,7 @@ export function segment(message: string, now: Date): Segment[] {
       for (const raw of clauses) {
         const text = norm(raw);
         if (!text) continue;
-        const me = ME_RE.test(text), eats = EAT.test(text), other = OTHER_RE.test(text) && !/\b(som|sme)\b/.test(text);
+        const me = ME_RE.test(text), eats = EAT.test(text), other = (OTHER_RE.test(text) || /\b(?:mali|ponukali|priniesli|nukali|doniesli)\b/.test(text)) && !/\b(som|sme)\b/.test(text);
         const negated = NEGATED.test(text) && !PARTLY.test(text) && !/\bokrem\b/.test(text);
         const plan = PLAN.test(text) && !(/\bzajtra\b/.test(text) === false && /\bdal\w* som si\b|\bzjed\w+ som\b/.test(text));
         const cooked = COOKED.test(text) && !eats && !findMeal(text) && !/\ba (zjed|vypil)/.test(text);

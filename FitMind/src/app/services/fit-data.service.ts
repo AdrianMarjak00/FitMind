@@ -92,12 +92,12 @@ export class FitDataService {
   }
 
   /** Všetko, čo AI tréner potrebuje na odpoveď – jedným paralelným načítaním. */
-  async getCoachEntries(userId: string): Promise<CoachEntries> {
+  async getCoachEntries(userId: string, span = 7): Promise<CoachEntries> {
     const safe = (type: EntryType, days: number, max: number) =>
       this.getEntries(userId, type, days, max).catch(() => []);
     const [food, exercise, weight, mood, sleep, stress] = await Promise.all([
-      safe('food', 7, 200), safe('exercise', 7, 100), safe('weight', 30, 30),
-      safe('mood', 7, 30), safe('sleep', 7, 30), safe('stress', 7, 30)
+      safe('food', span, span > 7 ? 400 : 200), safe('exercise', span, 100), safe('weight', Math.max(30, span), 60),
+      safe('mood', span, 60), safe('sleep', span, 60), safe('stress', span, 60)
     ]);
     return { food, exercise, weight, mood, sleep, stress };
   }

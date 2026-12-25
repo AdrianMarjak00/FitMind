@@ -123,6 +123,8 @@ export interface MenuOptions {
   /** Názvy surovín (z FOODS), ktoré používateľ nechce. */
   exclude?: string[];
   highProtein?: boolean;
+  /** len to, čo netreba variť */
+  noCook?: boolean;
   /** Rovnaké semienko = rovnaký jedálniček (aby sedel aj nákupný zoznam). */
   seed?: number;
   /** recepty, ktoré už tréner navrhol */
@@ -179,8 +181,11 @@ function allowed(ctx: CoachContext, opts: MenuOptions): Recipe[] {
   return RECIPES.filter(rec =>
     (!vegan || rec.vegan) && (!veg || rec.veg) &&
     (!noLactose || rec.noLactose) && (!noGluten || rec.noGluten) &&
+    (!opts.noCook || rec.items.every(([name]) => RAW.test(norm(name)))) &&
     !rec.items.some(([name]) => exclude.has(name)));
 }
+/** Suroviny, z ktorých sa dá jesť hneď. */
+const RAW = /tvaroh|cottage|jogurt|chlieb|knackebrot|tuniak|sunk|syr|mozzarell|paradaj|uhork|paprik|salat|mrkv|jablk|banan|jahod|orech|med$|musli|vlock|mliek|avokad|arasid|hummus|proteinov|kukuric|olivov/;
 
 /** Zaokrúhli množstvo tak, aby sa dalo reálne navážiť (kusy na celé, gramy na 5/10). */
 function niceAmount(food: FoodItem, grams: number): { amount: number; pieces?: number } {
@@ -310,10 +315,12 @@ export function buildWeekPlan(ctx: CoachContext, opts: MenuOptions = {}): WeekPl
 
 /** Návrhy jedného jedla do daného rozpočtu (pre "čo si mám dať na večeru"). */
 export function suggestMeals(ctx: CoachContext, type: MealType, budget: number, count = 3, opts: MenuOptions = {}): PlannedMeal[] {
-  let pool = allowed(ctx, opts).filter(rec => rec.type === type);
-  const fresh = pool.filter(rec => !(opts.avoid || []).includes(rec.name));
-  if (fresh.length) pool = fresh;
-  if (!pool.length) pool = RECIPES.filter(rec => rec.type === type);
+  // keď pre túto časť dňa nič nevyhovuje, radšej iné jedlo dňa než niečo, čo človek nesmie
+  const fit = allowed(ctx, opts), ofType = (list: Recipe[]) => list.filter(rec => rec.type === type);
+  const known = [ofType(fit), fit, ofType(allowed(ctx, { ...opts, noCook: false }))].find(list => list.length) || ofType(RECIPES);
+  const fresh = known.filter(rec => !(opts.avoid || []).includes(rec.name));
+  // keď je nových návrhov málo, zopakujú sa aj tie, čo už padli
+  const pool = fresh.length > 1 ? fresh : known;
   const wantProtein = ['lose_weight', 'gain_muscle'].includes(ctx.profile?.fitnessGoal);
   return pool
     .map(rec => ({
@@ -324,6 +331,17 @@ export function suggestMeals(ctx: CoachContext, type: MealType, budget: number, 
     .sort((x, y) => x.score - y.score)
     .slice(0, count)
     .map(x => scaleRecipe(x.rec, budget, MEAL_SK[type]));
+}
+
+/** Recepty z toho, čo má človek doma: najprv tie, na ktoré mu chýba najmenej. */
+export function cookFrom(ctx: CoachContext, have: string[], budget: number): Array<{ meal: PlannedMeal; missing: string[] }> {
+  const words = have.map(n => norm(n).split(' ')[0].slice(0, 5));
+  const has = (name: string) => norm(name).replace(/[()]/g, '').split(' ').some(w => words.includes(w.slice(0, 5))) || /olej|sol\b/.test(norm(name));
+  return allowed(ctx, {}).map(rec => {
+    const missing = rec.items.filter(([name]) => !has(name)).map(([name]) => name);
+    return { rec, missing, hit: rec.items.filter(([name]) => has(name) && !/olej/.test(norm(name))).length };
+  }).filter(x => x.hit > 0 && x.hit >= x.missing.length).sort((a, b) => a.missing.length - b.missing.length || b.hit - a.hit).slice(0, 3)
+    .map(x => ({ meal: scaleRecipe(x.rec, budget, MEAL_SK[x.rec.type]), missing: x.missing }));
 }
 
 // ------------------------------------------------------------
@@ -423,6 +441,7 @@ export function parseMenuOptions(text: string, ctx: CoachContext, excludeFoods: 
   if (/bez laktoz|bezlaktoz|bez mlieka/.test(text)) opts.noLactose = true;
   if (/bez lepku|bezlepk|bezglut/.test(text)) opts.noGluten = true;
   if (/bielkovin|protein|high protein/.test(text)) opts.highProtein = true;
+  if (/bez varen|nevar|netreba varit|nechce sa mi varit|nemam cas varit|studen/.test(text)) opts.noCook = true;
   if (excludeFoods.length) opts.exclude = excludeFoods;
 
   const maintenance = tdee(ctx);

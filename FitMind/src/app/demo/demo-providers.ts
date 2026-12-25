@@ -45,10 +45,10 @@ class DemoDataService {
     this.all[type] = this.all[type].filter(e => e.id !== id);
   }
 
-  async getCoachEntries(uid: string): Promise<CoachEntries> {
+  async getCoachEntries(uid: string, span = 7): Promise<CoachEntries> {
     const [food, exercise, weight, mood, sleep, stress] = await Promise.all([
-      this.getEntries(uid, 'food', 7, 200), this.getEntries(uid, 'exercise', 7), this.getEntries(uid, 'weight', 30, 30),
-      this.getEntries(uid, 'mood', 7, 30), this.getEntries(uid, 'sleep', 7, 30), this.getEntries(uid, 'stress', 7, 30)
+      this.getEntries(uid, 'food', span, 400), this.getEntries(uid, 'exercise', span), this.getEntries(uid, 'weight', Math.max(30, span), 60),
+      this.getEntries(uid, 'mood', span, 60), this.getEntries(uid, 'sleep', span, 60), this.getEntries(uid, 'stress', span, 60)
     ]);
     return { food, exercise, weight, mood, sleep, stress };
   }

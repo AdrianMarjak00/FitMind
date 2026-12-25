@@ -57,6 +57,28 @@ export const TOPICS: Topic[] = [
       '⚠️ Ak bolesť vystreľuje do nohy či ruky, tŕpneš, slabneš, máš horúčku, ťažkosti s močením alebo to prišlo po úraze, choď k lekárovi. Rovnako, keď to po dvoch až troch týždňoch nepovolí.'
   },
   {
+    id: 'caffeine', first: true,
+    match: /(?=.*\b(?:kav[auy]\w*|kavou|kafe\w*|kofein\w*|espress\w*|energetak\w*|energy|redbull|red bull|monster)\b)(?=.*(?:zasp|nezasp|\bspat\b|spank|spanok|\bvecer|poobede|popoludni|neskoro|\bdenne\b|na den|\bskod|zdrav|kolko (?:kav|salok)|maximaln))/,
+    why: () => 'Kofeín blokuje látku, ktorá ti hovorí, že si unavený. Z tela odchádza pomaly, po piatich až šiestich hodinách je v ňom ešte asi polovica.',
+    answer: () =>
+      '☕ Kofeín v tele vydrží dlho, po 5 – 6 hodinách je v ňom ešte asi polovica. Preto si poslednú kávu daj približne 8 hodín pred spaním, najneskôr okolo druhej či tretej poobede. Káva o piatej ti môže spánok skrátiť, aj keď zaspíš.\n\n' +
+      '  • zdravému dospelému stačí najviac 400 mg kofeínu denne, teda 3 – 4 kávy, v tehotenstve 200 mg\n  • poobede skús bezkofeínovú, vodu alebo krátku prechádzku\n  • čierna káva nemá takmer žiadne kalórie, latte alebo cukor áno'
+  },
+  {
+    id: 'headache', first: true,
+    match: /\b(?:bol[ie]|bolest\w*)\b.*\bhlav\w*|\bhlava\b.*\bbol[ie]\b|\bmigren\w*/,
+    answer: () =>
+      '🤕 Hlavu často rozbolí z málo vody, málo spánku, vynechaného jedla alebo dlhého sedenia.\n\n  • vypi pohár či dva vody a niečo malé zjedz\n  • oddýchni si v tichu a choď na chvíľu na vzduch\n  • ťažký tréning dnes vynechaj, ľahká prechádzka je v poriadku\n\n' +
+      '⚠️ Ak bolesť prišla náhle a je najsilnejšia v živote, prišla po úraze, alebo k nej máš horúčku, stuhnutý krk, dvojité videnie, slabosť či zmätenosť, volaj **155**. Ak sa vracia často, objednaj sa k lekárovi.'
+  },
+  {
+    id: 'stomach', first: true,
+    match: /\b(?:bol[ie]|bolest\w*)\b.*\b(?:bruch\w*|zalud\w*|crev\w*)|\b(?:bruch\w*|zaludok)\b.*\bbol[ie]\b|\b(?:hnack\w*|zvracia\w*|zvraca\w*|nafuk\w*|nafukn\w*|palenie zahy|pali ma zaha|otrav\w* (?:sa|som|jedlom))\b/,
+    answer: () =>
+      '🫖 Pri podráždenom žalúdku mu daj pokoj.\n\n  • pi po dúškoch vodu alebo čaj, pri hnačke či vracaní rehydratačný roztok z lekárne\n  • jedz málo a ľahko: suchár, ryža, banán, varené zemiaky, vývar\n  • vynechaj mastné, ostré, kávu, alkohol a tréning, kým to neprejde\n\n' +
+      '⚠️ K lekárovi choď, ak bolesť trvá viac než deň či dva, je silná alebo vpravo dole, máš horúčku, krv v stolici či zvratkoch alebo neudržíš tekutiny. Pri prudkej bolesti volaj **155**.'
+  },
+  {
     id: 'vitamin-d', first: true,
     match: /\bvitamin\w* ?d\b|\bdecko\b|\bd ?3\b/,
     why: () => 'Vitamín D si koža vyrába zo slnka a od októbra do marca je u nás slnko prinízko. Z jedla ho väčšina ľudí nezje dosť.',
@@ -80,11 +102,11 @@ export const TOPICS: Topic[] = [
       'Svalovica do 2 – 4 dní sama odíde. Ak je bolesť ostrá, v kĺbe, alebo sval opuchne či stmavne moč, cvičenie vynechaj a choď k lekárovi.'
   },
   {
-    id: 'injury',
-    match: /boli ma|bolest|zranen|zranil|natiahnut|natrhnut|vyvrtnut|opuch|pichanie|zavrat|omdl|tlak na hrudi|zle sa mi dycha/,
+    id: 'injury', first: true,
+    match: /\b(?:ma|mna|nas)\b(?: \w+){0,4} bol(?:i|ia|ieva|elo|ela|el)\b(?!.*\bsval)|\bbol(?:i|ia|ieva|elo|ela|el) (?:(?:v|vo|tu|mi|uz|zas|stale|velmi|trochu|lav\w*|prav\w*|cel\w*) ){0,3}(?:ma|mna|kolen\w*|clen\w*|ramen\w*|laket|lakt\w*|zapast\w*|bedr\w*|bok|stehn\w*|lytk\w*|achil\w*|pat[ay]|chodidl\w*|noh\w*|ruk\w*)\b(?!.*\bsval)|bolest|zranen|zranil|natiahnut\w* sval|natiahol som si|natiahla som si|natrhnut|vyvrtnut|vyvrtol|vyvrtla|podvrtnut|opuch|pichanie|zavrat|omdl|tlak na hrudi|zle sa mi dycha/,
     answer: () =>
-      '🩺 Bolesť neignoruj. Pri ostrej bolesti, opuchu, závratoch alebo bolesti na hrudi tréning ukonči a obráť sa na lekára – to cez chat posúdiť neviem.\n\n' +
-      'Pri bežnom preťažení pomáha:\n  • pár dní odľahčiť boľavé miesto, ale úplne neprestať s pohybom\n  • chladiť prvých 24–48 hodín\n  • vrátiť sa postupne, s nižšou záťažou\n\nAk bolesť trvá dlhšie než týždeň alebo sa zhoršuje, nechaj to vyšetriť.'
+      '🩺 Bolesť neignoruj a boľavé miesto teraz nezaťažuj. Ak to trvá už týždeň alebo viac, vracia sa to pri behu či cviku, opuchlo to alebo je bolesť ostrá, choď k **lekárovi alebo fyzioterapeutovi**. Cez chat to posúdiť neviem.\n\n' +
+      'Pri bežnom preťažení pomáha:\n  • pár dní oddychu od toho, pri čom to bolí; pohyb, ktorý nebolí, je v poriadku\n  • chladiť prvých 24–48 hodín\n  • vrátiť sa postupne, približne s polovicou záťaže\n\nPri závratoch, bolesti na hrudi alebo ťažkom dýchaní prestaň hneď a volaj 155.'
   },
   {
     id: 'protein',
@@ -198,7 +220,7 @@ export const TOPICS: Topic[] = [
     why: () => 'V kratšom okne väčšina ľudí zje menej, a to je celý trik. Keď sa kalórie vyrovnajú, výsledky sú podobné ako pri bežnom jedení.',
     match: /prerusovan\w* post|post\b|hladovk|16 8|16\/8|intermittent|fasting/,
     answer: () =>
-      '⏱️ **Prerušovaný pôst** (napr. 16/8) je len spôsob, ako si rozvrhnúť jedlo. Chudne sa pri ňom preto, že ľudia zjedia menej, nie kvôli samotnému oknu.\n\nAk ti vyhovuje jesť v kratšom okne, pokojne ho používaj. Ak ti je z neho zle alebo sa potom prejedáš, nič nestratíš, keď budeš jesť pravidelne. Nie je vhodný v tehotenstve, pri cukrovke na liekoch a pri poruchách príjmu potravy.'
+      '⏱️ **Prerušovaný pôst** (napr. 16/8) je len spôsob, ako si rozvrhnúť jedlo. Chudne sa pri ňom preto, že ľudia zjedia menej kalórií, nie kvôli samotnému oknu. Pri rovnakom celkovom príjme vychádza podobne ako bežné jedenie.\n\nAk ti vyhovuje jesť v kratšom okne, pokojne ho používaj. Ak ti je z neho zle alebo sa potom prejedáš, nič nestratíš, keď budeš jesť pravidelne. Nie je vhodný v tehotenstve, pri cukrovke na liekoch a pri poruchách príjmu potravy.'
   },
   {
     id: 'sugar',

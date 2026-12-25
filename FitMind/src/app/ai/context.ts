@@ -48,6 +48,8 @@ export interface Query {
   daysAgo?: number;
   range?: { from: number; to: number; label: string };
   meal?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  /** pýtal sa, kedy niečo bolo naposledy */
+  last?: boolean;
 }
 
 /** Všetko, čo engine o používateľovi vie v momente odpovede. */
