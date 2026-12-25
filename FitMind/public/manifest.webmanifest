@@ -1,14 +1,21 @@
 {
-  "name": "FitMind – AI fitness tréner",
+  "id": "/dashboard",
+  "name": "FitMind: denník jedla s AI trénerom",
   "short_name": "FitMind",
-  "description": "Osobný AI tréner, denník jedla a pohybu. AI beží priamo v tvojom zariadení.",
+  "description": "Napíšeš, čo si jedol, a tréner zráta kalórie. Denník jedla, pohybu, spánku a váhy po slovensky.",
   "lang": "sk",
+  "dir": "ltr",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#050505",
-  "theme_color": "#050505",
+  "orientation": "any",
+  "background_color": "#0b0d0c",
+  "theme_color": "#0b0d0c",
+  "categories": [
+    "health",
+    "fitness",
+    "food"
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -23,10 +30,57 @@
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512.png",
+      "src": "icons/maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Napísať trénerovi",
+      "short_name": "Tréner",
+      "url": "/ai-chat",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Dnešný prehľad",
+      "short_name": "Prehľad",
+      "url": "/dashboard",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/screen-phone-1.webp",
+      "sizes": "780x1580",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Tréner zapíše jedlo z jednej vety"
+    },
+    {
+      "src": "icons/screen-phone-2.webp",
+      "sizes": "780x1580",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Prehľad dňa"
+    },
+    {
+      "src": "icons/screen-wide.webp",
+      "sizes": "1600x1000",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Prehľad na počítači"
     }
   ]
 }

@@ -120,8 +120,8 @@ export class RegisterComponent {
 
       const age = Number(this.profile.age);
 
-      if (isNaN(age) || age < 10 || age > 100) {
-        this.errorMsg = 'Vek musí byť medzi 10 a 100 rokmi.';
+      if (isNaN(age) || age < 16 || age > 100) {
+        this.errorMsg = 'Účet si môžeš založiť od 16 rokov.';
         return false;
       }
     }

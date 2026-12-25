@@ -7,9 +7,10 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "vitest run",
+    "test": "tsc -p tsconfig.landing.json && vitest run",
     "test:watch": "vitest",
     "build:foods": "node scripts/build-food-catalog.mjs",
+    "build:landing": "node scripts/build-landing.mjs",
     "build:native": "ng build --configuration production,native"
   },
   "dependencies": {
@@ -32,13 +33,10 @@
     "@capacitor/splash-screen": "^7.0.5",
     "@capacitor/status-bar": "^7.0.6",
     "@mlc-ai/web-llm": "^0.2.88",
-    "chart.js": "^4.5.1",
-    "cors": "^2.8.5",
+    "barcode-detector": "^3.2.6",
     "echarts": "^6.0.0",
     "firebase": "^11.10.0",
-    "ng2-charts": "^8.0.0",
     "ngx-echarts": "^20.0.0",
-    "sweetalert2": "^11.26.3",
     "zone.js": "^0.15.1"
   },
   "devDependencies": {
@@ -48,6 +46,8 @@
     "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^7.6.11",
     "@types/jasmine": "^5.1.13",
+    "esbuild": "^0.25.9",
+    "gsap": "^3.15.1",
     "sass": "^1.94.2",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"

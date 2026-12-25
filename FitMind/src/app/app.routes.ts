@@ -1,33 +1,24 @@
 import { Routes } from '@angular/router';
-
-import { RegisterComponent } from './components/register/register';
-import { LoginComponent } from './components/login/login';
-import { CompleteProfileComponent } from './components/complete-profile/complete-profile';
-import { Piechart } from './components/piechart/piechart';
-import { AiChatComponent } from './components/ai-chat/ai-chat';
-import { DashboardComponent } from './components/dashboard/dashboard';
-import { Reviews } from './reviews/reviews';
-import { JedalnicekComponent } from './components/jedalnicek/jedalnicek';
-import { Training } from './components/training/training';
-import { SettingsComponent } from './components/settings/settings';
-import { PaymentSuccessComponent } from './components/payment-success/payment-success';
 import { AdminGuard } from '../guards/admin.guard';
 import { AuthGuard } from '../guards/auth.guard';
 
+// Každá obrazovka sa sťahuje, až keď ju treba; ostatné si potichu dotiahne PreloadAllModules (app.config.ts).
 export const routes: Routes = [
     // fit-mind.sk/ is the static landing page (landing/index.html); inside the app the root opens the dashboard
     { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-    { path: 'login', component: LoginComponent },
-    { path: 'register', component: RegisterComponent },
-    { path: 'complete-profile', component: CompleteProfileComponent },
-    { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard] },
-    { path: 'piechart', component: Piechart, canActivate: [AdminGuard] },
-    { path: 'review', component: Reviews },
-    { path: 'jedalnicek', component: JedalnicekComponent, canActivate: [AuthGuard] },
-    { path: 'training', component: Training, canActivate: [AuthGuard] },
-    { path: 'ai-chat', component: AiChatComponent, canActivate: [AuthGuard] },
-    { path: 'settings', component: SettingsComponent, canActivate: [AuthGuard] },
-    { path: 'payment-success', component: PaymentSuccessComponent, canActivate: [AuthGuard] },
+    { path: 'ukazka', redirectTo: 'dashboard' },   // ukážka bez registrácie, zapína ju demo/demo-mode.ts
+    { path: 'login', loadComponent: () => import('./components/login/login').then(m => m.LoginComponent) },
+    { path: 'register', loadComponent: () => import('./components/register/register').then(m => m.RegisterComponent) },
+    { path: 'complete-profile', loadComponent: () => import('./components/complete-profile/complete-profile').then(m => m.CompleteProfileComponent) },
+    { path: 'dashboard', loadComponent: () => import('./components/dashboard/dashboard').then(m => m.DashboardComponent), canActivate: [AuthGuard] },
+    { path: 'piechart', loadComponent: () => import('./components/piechart/piechart').then(m => m.Piechart), canActivate: [AdminGuard] },
+    { path: 'sukromie', loadComponent: () => import('./components/privacy/privacy').then(m => m.PrivacyComponent) },
+    { path: 'review', loadComponent: () => import('./reviews/reviews').then(m => m.Reviews) },
+    { path: 'jedalnicek', loadComponent: () => import('./components/jedalnicek/jedalnicek').then(m => m.JedalnicekComponent), canActivate: [AuthGuard] },
+    { path: 'training', loadComponent: () => import('./components/training/training').then(m => m.Training), canActivate: [AuthGuard] },
+    { path: 'ai-chat', loadComponent: () => import('./components/ai-chat/ai-chat').then(m => m.AiChatComponent), canActivate: [AuthGuard] },
+    { path: 'settings', loadComponent: () => import('./components/settings/settings').then(m => m.SettingsComponent), canActivate: [AuthGuard] },
+    { path: 'payment-success', loadComponent: () => import('./components/payment-success/payment-success').then(m => m.PaymentSuccessComponent), canActivate: [AuthGuard] },
 
     { path: '**', redirectTo: 'dashboard' }
 ];

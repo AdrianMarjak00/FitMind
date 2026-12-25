@@ -55,8 +55,8 @@ export class FitDataService {
 
   // ---------------- Záznamy ----------------
 
-  /** Záznamy za posledných N kalendárnych dní (1 = dnes), od najnovšieho. */
-  getEntries(userId: string, type: EntryType, days = 30, max = 100): Promise<any[]> {
+  /** Záznamy za posledných N kalendárnych dní (1 = dnes), od najnovšieho; `until` = najneskôr dokedy. */
+  getEntries(userId: string, type: EntryType, days = 30, max = 100, until: Date | null = null): Promise<any[]> {
     return this.run(async () => {
       const from = new Date();
       from.setHours(0, 0, 0, 0);
@@ -64,6 +64,7 @@ export class FitDataService {
       const q = query(
         this.entries(userId, type),
         where('timestamp', '>=', Timestamp.fromDate(from)),
+        ...(until ? [where('timestamp', '<=', Timestamp.fromDate(until))] : []),
         orderBy('timestamp', 'desc'),
         limit(max)
       );
@@ -107,7 +108,7 @@ export class FitDataService {
     return this.run(async () => {
       const snap = await getDocs(query(collection(this.firestore, 'users', userId, 'customFoods'), limit(300)));
       return snap.docs
-        .map(d => ({ name: String(d.data()['name'] || ''), calories: Number(d.data()['calories']) || 0 }))
+        .map(d => ({ ...(d.data() as CustomFood), name: String(d.data()['name'] || ''), calories: Number(d.data()['calories']) || 0 }))
         .filter(f => f.name && f.calories > 0);
     });
   }
@@ -117,7 +118,7 @@ export class FitDataService {
     return this.run(async () => {
       const id = norm(food.name).replace(/[^a-z0-9]+/g, '-').slice(0, 80) || 'jedlo';
       await setDoc(doc(this.firestore, 'users', userId, 'customFoods', id), {
-        name: food.name, calories: food.calories, updatedAt: Timestamp.now()
+        ...Object.fromEntries(Object.entries(food).filter(([, v]) => v !== undefined)), updatedAt: Timestamp.now()
       });
     });
   }
@@ -189,6 +190,46 @@ export class FitDataService {
       const update: any = { updatedAt: Timestamp.fromMillis(now + 1), lastMessage: preview };
       if (title) update.title = title;
       await updateDoc(convRef, update);
+    });
+  }
+
+  // ---------------- Export a zmazanie účtu ----------------
+
+  /** Všetko, čo o používateľovi máme, v jednom objekte (na stiahnutie). */
+  exportAll(userId: string): Promise<Record<string, any>> {
+    return this.run(async () => {
+      const read = async (...path: string[]) => {
+        const snap = await getDocs(collection(this.firestore, 'users', userId, ...path));
+        return snap.docs.map(d => {
+          const data: any = { id: d.id, ...d.data() };
+          for (const key of ['timestamp', 'createdAt', 'updatedAt']) if (data[key]) data[key] = this.iso(data[key]);
+          return data;
+        });
+      };
+      const out: Record<string, any> = { profile: await this.getProfile(userId) };
+      for (const key of ['createdAt', 'updatedAt']) if (out['profile']?.[key]) out['profile'][key] = this.iso(out['profile'][key]);
+      for (const [type, name] of Object.entries(FitDataService.COLLECTIONS)) out[type] = await read(name);
+      out['customFoods'] = await read('customFoods');
+      out['conversations'] = await read('conversations');
+      for (const chat of out['conversations']) chat.messages = await read('conversations', chat.id, 'messages');
+      return out;
+    });
+  }
+
+  /** Zmaže celý denník, rozhovory a nakoniec profil. Nedá sa vrátiť. */
+  deleteAllData(userId: string): Promise<void> {
+    return this.run(async () => {
+      const chats = await getDocs(this.conversations(userId));
+      for (const chat of chats.docs) await this.deleteConversation(userId, chat.id);
+      for (const name of [...Object.values(FitDataService.COLLECTIONS), 'customFoods']) {
+        const snap = await getDocs(collection(this.firestore, 'users', userId, name));
+        for (let i = 0; i < snap.docs.length; i += 400) {
+          const batch = writeBatch(this.firestore);
+          snap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+          await batch.commit();
+        }
+      }
+      await deleteDoc(doc(this.firestore, 'users', userId));
     });
   }
 }

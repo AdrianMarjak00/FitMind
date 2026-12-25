@@ -2,8 +2,8 @@
 
   <div class="container">
     <header class="page-header">
-      <h1 class="title-lg">Tvoj <span>Profil</span></h1>
-      <p class="subtitle">Uprav si svoje údaje a spravuj svoje predplatné.</p>
+      <h1 class="title-lg">Tvoj profil</h1>
+      <p class="subtitle">Z týchto údajov tréner ráta tvoj denný cieľ, jedálniček aj tréningy.</p>
     </header>
 
     <!-- Loading spinner -->
@@ -17,7 +17,7 @@
       <!-- Profilový obrázok -->
       <mat-card class="settings-card profile-image-card">
         <mat-card-content>
-          <h3>Profilový obrázok</h3>
+          <h3>Fotka</h3>
           <div class="profile-image-section">
             <div class="profile-image-wrapper">
               <img *ngIf="profileImageUrl" [src]="profileImageUrl" alt="Profilový obrázok" class="profile-image">
@@ -168,7 +168,7 @@
       <!-- Fitness ciele -->
       <mat-card class="settings-card">
         <mat-card-content>
-          <h3>Fitness ciele</h3>
+          <h3>Ciele</h3>
           <form class="settings-form">
             <div class="input-group">
               <mat-label>Tvoj hlavný cieľ</mat-label>
@@ -210,9 +210,23 @@
 
         <button mat-stroked-button class="logout-btn" (click)="logout()">
           <mat-icon>logout</mat-icon>
-          ODHLÁSIŤ SA
+          Odhlásiť sa
         </button>
       </div>
+
+      <app-install-card></app-install-card>
+
+      <section class="account-data" aria-labelledby="data-h">
+        <h3 id="data-h">Tvoje údaje</h3>
+        <p>Denník vidíš len ty. Môžeš si ho celý stiahnuť alebo účet natrvalo zmazať.
+          <a href="/sukromie">Ako chránime súkromie</a></p>
+        <div class="account-data__actions">
+          <button mat-stroked-button type="button" (click)="exportData()" [disabled]="isExporting">
+            <mat-icon>download</mat-icon> {{ isExporting ? 'Pripravujem…' : 'Stiahnuť údaje' }}
+          </button>
+          <button mat-button type="button" class="delete-account" (click)="openDeleteAccount()">Zmazať účet</button>
+        </div>
+      </section>
 
     </div>
   </div>

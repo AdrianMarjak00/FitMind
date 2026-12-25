@@ -4,7 +4,7 @@
   display: flex;
   max-width: 1300px;
   margin: 1.5rem auto;
-  height: 85vh;
+  height: max(480px, calc(100dvh - var(--fm-header-h) - var(--fm-demo-h, 0px) - 3rem));
   gap: 1rem;
   padding: 0 1rem;
 }
@@ -255,8 +255,9 @@
     gap: 0.8rem;
 
     .clear-btn {
-      background: rgba(255, 0, 0, 0.15);
-      border: 1px solid rgba(255, 0, 0, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: $ink-soft;
       border-radius: 8px;
       cursor: pointer;
       padding: 0.4rem 0.6rem;
@@ -274,145 +275,50 @@
   gap: 1.2rem;
 }
 
+// Bubliny ako v ukážke na úvodnej stránke: moja zelená vpravo, tréner pokojný text vľavo
+.user-message,
+.ai-message {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: min(80%, 68ch);
+  animation: message-in 300ms $ease-out;
+}
+
+.user-message { align-self: flex-end; align-items: flex-end; }
+.ai-message { align-self: flex-start; }
+
 .message-bubble {
-  max-width: 80%;
-  /* Zväčšené pre lepšiu čitateľnosť */
-  min-width: 320px;
-  /* Fix pre pomačkaný header - bublina bude vždy dosť široká */
-  padding: 0;
-  border-radius: 12px;
-  position: relative;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-  animation: fadeIn 0.3s ease;
-
-  .message-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.5rem 0.9rem;
-    gap: 1rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-
-    .role-badge {
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 0.25rem 0.7rem;
-      border-radius: 12px;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-      white-space: nowrap;
-
-      &.ai-badge {
-        background: linear-gradient(135deg, $surface-2 0%, $surface-2 100%);
-        color: $ink;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-      }
-
-      &.user-badge {
-        background: rgba(0, 0, 0, 0.2);
-        color: $ink;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        font-weight: 600;
-        letter-spacing: normal;
-        text-transform: none;
-        font-size: 0.7rem;
-      }
-    }
-
-    .timestamp {
-      font-size: 0.65rem;
-      opacity: 0.5;
-      white-space: nowrap;
-    }
-  }
+  padding: 12px 16px;
+  border-radius: 16px;
 
   .message-content {
-    padding: 0.9rem 1.1rem;
-    line-height: 1.7;
-    font-size: 0.95rem;
-    word-break: break-word;
+    font-size: 1rem;
+    line-height: 1.6;
     overflow-wrap: anywhere;
-    /* Vynúti zalomenie aj pre dlhé slová */
 
     ::ng-deep {
-      .highlight-calories {
-        color: $primary;
-        font-weight: 600;
-        background: rgba(61, 220, 132, 0.1);
-        padding: 0.1rem 0.35rem;
-        border-radius: 4px;
-        white-space: nowrap;
-      }
-
-      .highlight-number {
-        color: $ink;
-        font-weight: 600;
-        padding: 0.05rem 0.2rem;
-        white-space: nowrap;
-      }
-
-      .bullet {
-        color: $primary;
-        font-weight: 600;
-        margin-right: 0.3rem;
-      }
-
-      .emoji {
-        font-size: 1.15em;
-        margin: 0 0.15rem;
-      }
-
-      strong {
-        color: $primary;
-        font-weight: 600;
-      }
+      strong { font-weight: 600; }
+      .bullet { color: $primary; margin-right: 2px; }
     }
   }
 }
 
-.user-message {
-  align-self: flex-end;
-
-  .message-bubble {
-    background: $primary;
-    color: $bg;
-    border-bottom-right-radius: 4px;
-
-    .message-header {
-      border-bottom-color: rgba(0, 0, 0, 0.1);
-    }
-
-    .message-content {
-      ::ng-deep {
-        .highlight-calories {
-          background: rgba(0, 0, 0, 0.1);
-          color: #065f46;
-        }
-
-        .highlight-number {
-          color: #047857;
-        }
-
-        strong {
-          color: #065f46;
-        }
-      }
-    }
-  }
+.user-message .message-bubble {
+  background: $primary;
+  color: $primary-ink;
+  border-bottom-right-radius: 4px;
 }
 
-.ai-message {
-  align-self: flex-start;
-
-  .message-bubble {
-    background: $surface-2;
-    color: #e5e7eb;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-bottom-left-radius: 4px;
-  }
+.ai-message .message-bubble {
+  background: $surface-2;
+  color: $ink-soft;
+  border: 1px solid $line;
+  border-bottom-left-radius: 4px;
+  ::ng-deep strong { color: $ink; }
 }
+
+.message-time { padding: 0 4px; color: $muted; font-size: 0.75rem; }
 
 .loading-typing {
   font-size: 0.9rem;
@@ -464,16 +370,12 @@
   }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
+@keyframes message-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+@media (prefers-reduced-motion: reduce) {
+  .user-message, .ai-message { animation: none; }
 }
 
 .input-container {
@@ -498,12 +400,21 @@
   }
 
   button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
     background: $primary;
+    color: $primary-ink;
     border: none;
     border-radius: 10px;
-    padding: 0 1.5rem;
     cursor: pointer;
-    font-weight: 600;
+    transition: background $dur-quick $ease-out, transform $dur-quick $ease-out;
+
+    mat-icon { color: inherit; }
+    &:active:not(:disabled) { transform: scale(0.96); }
+    &:disabled { background: $surface-2; color: $faint; cursor: default; }
   }
 }
 
@@ -744,19 +655,19 @@
 }
 
 // === Tablet so spodnou navigáciou ===
-@media (max-width: 1024px) and (min-width: 769px) {
+@media (max-width: 1024px) and (min-width: 769px) and (min-height: 501px) {
   .chat-layout-wrapper {
-    height: calc(100dvh - var(--fm-header-h) - var(--fm-safe-top) - var(--fm-bottom-nav-h) - var(--fm-safe-bottom) - 3rem);
+    height: calc(100dvh - var(--fm-header-h) - var(--fm-safe-top) - var(--fm-demo-h, 0px) - var(--fm-bottom-nav-h) - var(--fm-safe-bottom) - 3rem);
   }
 }
 
-// === Telefón: chat na celú obrazovku ako v messengeri ===
-@media (max-width: 768px) {
+// === Telefón (aj na šírku): chat na celú obrazovku ako v messengeri ===
+@media (max-width: 768px), (max-width: 1024px) and (max-height: 500px) {
   .chat-layout-wrapper {
     margin: 0;
     padding: 0;
     gap: 0;
-    height: calc(100dvh - var(--fm-header-h) - var(--fm-safe-top) - var(--fm-bottom-nav-h) - var(--fm-safe-bottom));
+    height: calc(100dvh - var(--fm-header-h) - var(--fm-safe-top) - var(--fm-demo-h, 0px) - var(--fm-bottom-nav-h) - var(--fm-safe-bottom));
   }
 
   .ai-chat-container {
@@ -774,14 +685,14 @@
   }
 
   .messages-container { padding: 1rem 0.8rem; gap: 0.9rem; }
-  .message-bubble { max-width: 88%; }
+  .user-message, .ai-message { max-width: 90%; }
 
   .input-container {
     padding: 0.55rem 0.7rem;
     gap: 0.5rem;
 
     input { padding: 0.75rem 1rem; border-radius: 20px; }
-    button { border-radius: 50%; width: 46px; height: 46px; padding: 0; flex-shrink: 0; }
+    button { border-radius: 50%; }
   }
 
   .chat-welcome { padding: 1rem 0.5rem; }
@@ -795,4 +706,11 @@
 }
 
 .chat-header h3 { display: flex; align-items: center; gap: 8px; font-weight: 500; }
-.trainer-mark { color: $primary; }
+.trainer-mark.mat-icon { color: $primary; font-size: 20px; width: 20px; height: 20px; }
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .ai-chat-container .chat-header button,
+  .chat-history-sidebar .sidebar-header-actions button { min-width: 44px; min-height: 44px; }
+  .chat-history-sidebar .history-item .delete-conv-btn { opacity: 1; min-width: 44px; min-height: 44px; }
+  .chat-welcome .quick-prompts button { min-height: 44px; }
+}

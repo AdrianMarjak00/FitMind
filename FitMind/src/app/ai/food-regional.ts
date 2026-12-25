@@ -19,6 +19,8 @@ export interface RegionalOpts { pc?: number; d?: boolean; }
 
 export const REGIONAL_FOODS: RegionalRow[] = [
   // --- Sladkosti a tyčinky zo slovenských a českých obchodov ---
+  ['Kofila', 'kofila|kofily|kofilu', 528, 4.2, 58.8, 29.5, 35, { pc: 35 }],
+  ['Margot', 'margot|margotka|margotku', 456, 7.8, 58.3, 19.9, 90, { pc: 90 }],
   ['Horalky', 'horalky|horalka|horalek', 530, 7, 56, 30, 50, { pc: 50 }],
   ['Tatranka', 'tatranka|tatranky', 520, 7, 60, 27, 47, { pc: 47 }],
   ['Mila', 'mila|mila oblatka|mila rez', 540, 6, 54, 33, 50, { pc: 50 }],

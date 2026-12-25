@@ -7,6 +7,11 @@ export interface CustomFood {
   name: string;
   /** Kalórie na jeden kus / jednu porciu. */
   calories: number;
+  /** Výrobok doplnený po skenovaní: číslo z obalu a hodnoty na 100 g/ml. */
+  barcode?: string;
+  per100?: { kcal: number; protein: number; carbs: number; fats: number };
+  serving?: number;
+  drink?: boolean;
 }
 
 export interface CoachEntries {

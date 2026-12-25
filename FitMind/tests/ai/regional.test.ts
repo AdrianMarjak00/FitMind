@@ -1,3 +1,4 @@
+import { FOODS } from '../../src/app/ai/food-db';
 import { describe, expect, it } from 'vitest';
 import { respond } from '../../src/app/ai/engine';
 
@@ -45,4 +46,9 @@ describe('regional foods', () => {
       expect(save.data.name).toContain(name);
     });
   }
+});
+
+it('every food has its own name', () => {
+  const names = FOODS.map(f => f.name);
+  expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
 });

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable, from } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { EntryType, num, sortByTime } from '../ai/context';
+import { dayKey, toDate } from '../ai/text';
 import { FitDataService } from './fit-data.service';
 
 export interface ChartData {
@@ -35,14 +36,14 @@ export class ChartsService {
     );
   }
 
-  getChartData(userId: string, chartType: string, days: number = 30): Observable<ChartData> {
-    return from(this.chart(userId, chartType, days)).pipe(
+  getChartData(userId: string, chartType: string, days: number = 30, until: Date | null = null): Observable<ChartData> {
+    return from(this.chart(userId, chartType, days, until)).pipe(
       map(data => ({ chart_type: chartType, data, days }))
     );
   }
 
-  getEntries(userId: string, entryType: string, days: number = 30, limit: number = 100): Observable<any> {
-    return from(this.data.getEntries(userId, entryType as EntryType, days, limit));
+  getEntries(userId: string, entryType: string, days: number = 30, limit: number = 100, until: Date | null = null): Observable<any> {
+    return from(this.data.getEntries(userId, entryType as EntryType, days, limit, until));
   }
 
   addEntry(userId: string, entryType: string, data: any): Observable<any> {
@@ -59,26 +60,30 @@ export class ChartsService {
 
   // ---------------- Výpočty ----------------
 
-  private async chart(userId: string, chartType: string, days: number): Promise<any> {
+  private async chart(userId: string, chartType: string, days: number, until: Date | null): Promise<any> {
     switch (chartType) {
-      case 'calories': return this.calories(userId, days);
-      case 'exercise': return this.exercise(userId, days);
-      case 'mood': return { trend: await this.trend(userId, 'mood', days, e => ({ score: num(e.score), note: e.note || '' })) };
-      case 'stress': return { trend: await this.trend(userId, 'stress', days, e => ({ level: num(e.level), source: e.source || '' })) };
-      case 'sleep': return { trend: await this.trend(userId, 'sleep', days, e => ({ hours: num(e.hours), quality: e.quality || '' })) };
-      case 'weight': return { trend: await this.trend(userId, 'weight', days, e => ({ weight: num(e.weight) })) };
+      case 'calories': return this.calories(userId, days, until);
+      case 'exercise': return this.exercise(userId, days, until);
+      case 'mood': return { trend: await this.trend(userId, 'mood', days, until, e => ({ score: num(e.score), note: e.note || '' })) };
+      case 'stress': return { trend: await this.trend(userId, 'stress', days, until, e => ({ level: num(e.level), source: e.source || '' })) };
+      case 'sleep': return { trend: await this.trend(userId, 'sleep', days, until, e => ({ hours: num(e.hours), quality: e.quality || '' })) };
+      case 'weight': return { trend: await this.trend(userId, 'weight', days, until, e => ({ weight: num(e.weight) })) };
       default: return {};
     }
   }
 
-  private async calories(userId: string, days: number): Promise<any> {
-    const entries = await this.data.getEntries(userId, 'food', days, 500);
+  private async calories(userId: string, days: number, until: Date | null = null): Promise<any> {
+    const entries = await this.data.getEntries(userId, 'food', days, 500, until);
     const byMeal: Record<string, number> = {};
     const byCategory: Record<string, number> = { food: 0, drink: 0 };
-    let total = 0;
+    const byDay: Record<string, number> = {};
+    let total = 0, protein = 0;
     for (const e of entries) {
       const kcal = num(e.calories);
       total += kcal;
+      protein += num(e.protein);
+      const when = toDate(e.timestamp);
+      if (when) byDay[dayKey(when)] = (byDay[dayKey(when)] || 0) + kcal;
       const meal = e.mealType || 'other';
       byMeal[meal] = (byMeal[meal] || 0) + kcal;
       const category = e.category || 'food';
@@ -89,14 +94,16 @@ export class ChartsService {
     return {
       total: r1(total),
       average: days > 0 ? r1(total / days) : 0,
+      protein: Math.round(protein),
+      by_day: round(byDay),
       by_meal: round(byMeal),
       by_category: round(byCategory),
       count: entries.length
     };
   }
 
-  private async exercise(userId: string, days: number): Promise<any> {
-    const entries = await this.data.getEntries(userId, 'exercise', days, 300);
+  private async exercise(userId: string, days: number, until: Date | null = null): Promise<any> {
+    const entries = await this.data.getEntries(userId, 'exercise', days, 300, until);
     const byType: Record<string, number> = {};
     let minutes = 0, burned = 0;
     for (const e of entries) {
@@ -114,8 +121,8 @@ export class ChartsService {
     };
   }
 
-  private async trend(userId: string, type: EntryType, days: number, pickFields: (e: any) => any): Promise<any[]> {
-    const entries = await this.data.getEntries(userId, type, days, 300);
+  private async trend(userId: string, type: EntryType, days: number, until: Date | null, pickFields: (e: any) => any): Promise<any[]> {
+    const entries = await this.data.getEntries(userId, type, days, 300, until);
     return sortByTime(entries).map(e => ({ date: e.timestamp, ...pickFields(e) }));
   }
 }

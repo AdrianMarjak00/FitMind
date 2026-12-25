@@ -85,6 +85,8 @@ html {
 }
 
 .mat-mdc-form-field.mat-focused .mat-icon { color: $primary; }
+// na zelenom tlačidle by zelená ikona nebola vidieť
+:is(.mat-mdc-raised-button, .mat-mdc-unelevated-button, .mat-mdc-outlined-button, .buy-btn.primary, .danger-btn) .mat-icon { color: inherit; }
 
 .mat-mdc-checkbox-checked .mdc-checkbox__background {
   background-color: $primary !important;
@@ -92,3 +94,47 @@ html {
 }
 
 .mat-icon { color: $primary; }
+
+// Krátke správy (NotifyService): svetlá karta ako na úvodnej stránke, na mobile nad spodnou navigáciou
+.mat-mdc-snack-bar-container {
+  --mdc-snackbar-container-color: #{$ink};
+  --mdc-snackbar-supporting-text-color: #{$bg};
+  --mat-snack-bar-button-color: #{$bg};
+  --mdc-snackbar-container-shape: #{$radius-md};
+
+  .mat-mdc-snack-bar-label { font-weight: 500; }
+  &.snackbar-error {
+    --mdc-snackbar-container-color: #{$danger};
+  }
+}
+
+body.has-bottom-nav .mat-mdc-snack-bar-container {
+  @media (max-width: 1024px) {
+    margin-bottom: calc(var(--fm-bottom-nav-h) + var(--fm-safe-bottom) + 16px);
+  }
+}
+
+// Potvrdenia
+.mat-mdc-dialog-container {
+  --mdc-dialog-container-color: #{$surface};
+  --mat-dialog-container-color: #{$surface};
+  --mdc-dialog-container-shape: #{$radius-lg};
+  --mdc-dialog-subhead-color: #{$ink};
+  --mdc-dialog-supporting-text-color: #{$ink-soft};
+
+  .mdc-dialog__surface { border: 1px solid $line-strong; }
+  .mat-mdc-dialog-title { font-weight: 600; letter-spacing: -0.01em; }
+  .mat-mdc-dialog-actions { padding: 8px 20px 20px; gap: 8px; }
+  .mat-mdc-button-base { min-height: 44px; }
+  .danger-btn { background-color: $danger !important; color: $bg !important; font-weight: 600; }
+}
+
+// tlačidlá bez farby: Material si inak vygeneruje vlastnú neónovú zelenú
+.mat-mdc-button-base { --mat-button-text-label-text-color: #{$ink}; --mat-button-outlined-label-text-color: #{$ink}; --mat-button-outlined-outline-color: #{$line-strong}; }
+.mat-mdc-outlined-button.mat-primary:not(:disabled) { color: $ink; border-color: $line-strong; }
+
+// Skener: na telefóne cez celú obrazovku, na počítači okno
+.scanner-dialog .mat-mdc-dialog-surface { padding: 0; overflow: hidden; }
+@media (max-width: 640px), (max-height: 660px) {
+  .cdk-overlay-pane.scanner-dialog { width: 100vw !important; height: 100dvh !important; .mat-mdc-dialog-surface { border-radius: 0; border: 0; } }
+}

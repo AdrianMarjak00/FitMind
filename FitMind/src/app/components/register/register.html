@@ -164,7 +164,7 @@
 
         <div class="gdpr-box">
           <mat-checkbox [(ngModel)]="gdprConsent" name="gdprConsent" required>
-            Súhlasím so spracovaním osobných údajov
+            Súhlasím so <a href="/sukromie" target="_blank" rel="noopener" (click)="$event.stopPropagation()">spracovaním údajov o zdraví</a>
           </mat-checkbox>
         </div>
 

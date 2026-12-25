@@ -159,7 +159,7 @@
 
     &:hover:not(:disabled) {
       transform: translateY(-2px);
-      background-color: lighten($primary, 5%) !important;
+      background-color: $primary-strong !important;
     }
 
     &:disabled {

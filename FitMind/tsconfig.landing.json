@@ -1,0 +1,6 @@
+/* Kontrola typov úvodnej stránky; esbuild ju len zbalí, chyby v typoch nevidí. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true, "types": [], "lib": ["ES2022", "DOM", "DOM.Iterable"] },
+  "include": ["landing-src/**/*.ts"]
+}

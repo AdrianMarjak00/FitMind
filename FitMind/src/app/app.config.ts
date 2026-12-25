@@ -1,7 +1,9 @@
-import { ApplicationConfig, isDevMode, provideZoneChangeDetection } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeSk from '@angular/common/locales/sk';
+import { ApplicationConfig, LOCALE_ID, isDevMode, provideZoneChangeDetection } from '@angular/core';
 import { provideServiceWorker } from '@angular/service-worker';
 // Pridaný import withInMemoryScrolling
-import { provideRouter, withInMemoryScrolling } from '@angular/router'; 
+import { PreloadAllModules, provideRouter, withInMemoryScrolling, withPreloading } from '@angular/router'; 
 import { routes } from './app.routes';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './interceptors/auth.interceptor';
@@ -14,6 +16,8 @@ import { provideFirestore, getFirestore } from '@angular/fire/firestore';
 
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 
+registerLocaleData(localeSk);
+
 const firebaseConfig = {
   apiKey: "AIzaSyArvOFbqncllijGFJPoHNEgtPdZPIuCqjQ",
   authDomain: "fitmind-dba6a.firebaseapp.com",
@@ -25,6 +29,8 @@ const firebaseConfig = {
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    // slovenské čísla a dátumy: 1 326 kcal, 81,5 kg, 8. decembra
+    { provide: LOCALE_ID, useValue: 'sk' },
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(
       routes,
@@ -32,7 +38,8 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({
         scrollPositionRestoration: 'enabled',
         anchorScrolling: 'enabled'
-      })
+      }),
+      withPreloading(PreloadAllModules)
     ),
     provideHttpClient(
       withInterceptors([authInterceptor])

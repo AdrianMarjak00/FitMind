@@ -10,8 +10,22 @@
           "/favicon.ico",
           "/app.html",
           "/manifest.webmanifest",
+          "/fonts/**",
           "/*.css",
-          "/*.js"
+          "/*.js",
+          "!/lib-*.js",
+          "!/echarts-*.js"
+        ]
+      }
+    },
+    {
+      "name": "heavy",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": [
+          "/lib-*.js",
+          "/echarts-*.js"
         ]
       }
     },
@@ -22,9 +36,11 @@
       "resources": {
         "files": [
           "/assets/**",
+          "!/assets/site/**",
           "/icons/**",
           "/media/**",
-          "/data/**"
+          "/data/**",
+          "/vendor/**"
         ]
       }
     }

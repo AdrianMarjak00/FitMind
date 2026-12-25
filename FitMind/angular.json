@@ -26,7 +26,19 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public"
+                "input": "public",
+                "ignore": [
+                  "assets/cvicenie.jpg",
+                  "assets/fitmind.png",
+                  "assets/fotka1.png",
+                  "assets/komunita.jpg",
+                  "assets/logoTrans.png",
+                  "assets/strava.jpg",
+                  "assets/vysledky.jpg",
+                  "assets/jedlo1.jpg",
+                  "assets/jedlo2.jpg",
+                  "assets/jedlo3.jpg"
+                ]
               },
               {
                 "glob": "**/*",
@@ -35,6 +47,11 @@
                 "ignore": [
                   ".taste-skill/**"
                 ]
+              },
+              {
+                "glob": "zxing_reader.wasm",
+                "input": "node_modules/zxing-wasm/dist/reader",
+                "output": "vendor"
               }
             ],
             "styles": [
@@ -65,6 +82,7 @@
                 }
               ],
               "outputHashing": "all",
+              "namedChunks": true,
               "serviceWorker": "ngsw-config.json"
             },
             "development": {
@@ -83,7 +101,24 @@
               "assets": [
                 {
                   "glob": "**/*",
-                  "input": "public"
+                  "input": "public",
+                  "ignore": [
+                    "assets/cvicenie.jpg",
+                    "assets/fitmind.png",
+                    "assets/fotka1.png",
+                    "assets/komunita.jpg",
+                    "assets/logoTrans.png",
+                    "assets/strava.jpg",
+                    "assets/vysledky.jpg",
+                    "assets/jedlo1.jpg",
+                    "assets/jedlo2.jpg",
+                    "assets/jedlo3.jpg"
+                  ]
+                },
+                {
+                  "glob": "zxing_reader.wasm",
+                  "input": "node_modules/zxing-wasm/dist/reader",
+                  "output": "vendor"
                 }
               ]
             }

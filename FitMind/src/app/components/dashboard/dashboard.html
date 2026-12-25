@@ -25,85 +25,62 @@
 
         <!-- Denné ciele karty -->
         <div class="daily-goals">
-          <!-- Kalórie -->
           <div class="goal-card calories-card">
             <div class="card-header">
               <mat-icon class="icon" aria-hidden="true">restaurant</mat-icon>
               <h3>Kalórie</h3>
             </div>
-            <div class="progress-info">
-              <div class="numbers">
-                <span class="current">{{ todayStats.calories.consumed }}</span>
-                <span class="separator">/</span>
-                <span class="target">{{ todayStats.calories.target }} kcal</span>
-              </div>
-              <div class="remaining">
-                Zostáva: <strong>{{ todayStats.calories.remaining }} kcal</strong>
-              </div>
-            </div>
+            <p class="numbers">
+              <span class="current">{{ todayStats.calories.consumed | number:'1.0-0' }}</span>
+              <span class="target">z {{ todayStats.calories.target | number:'1.0-0' }} kcal</span>
+            </p>
             <div class="progress-bar">
               <div class="progress-fill"
-                [style.width.%]="getPercentage(todayStats.calories.consumed, todayStats.calories.target)"></div>
+                [style.transform]="'scaleX(' + getPercentage(todayStats.calories.consumed, todayStats.calories.target) / 100 + ')'"></div>
             </div>
-            <span class="percentage">{{ getPercentage(todayStats.calories.consumed, todayStats.calories.target) |
-              number:'1.0-0' }}%</span>
+            <dl class="facts">
+              <div><dt>Ostáva</dt><dd>{{ todayStats.calories.remaining | number:'1.0-0' }} kcal</dd></div>
+              @if (todayStats.protein.target) {
+              <div><dt>Bielkoviny</dt><dd>{{ todayStats.protein.eaten }} z {{ todayStats.protein.target }} g</dd></div>
+              }
+            </dl>
           </div>
 
-          <!-- Cvičenie -->
           <div class="goal-card exercise-card">
             <div class="card-header">
               <mat-icon class="icon" aria-hidden="true">fitness_center</mat-icon>
               <h3>Cvičenie</h3>
             </div>
-            <div class="progress-info">
-              <div class="numbers">
-                <span class="current">{{ todayStats.exercise.minutes }}</span>
-                <span class="separator">/</span>
-                <span class="target">{{ todayStats.exercise.target }} min</span>
-              </div>
-              <div class="remaining">
-                @if (todayStats.exercise.minutes >= todayStats.exercise.target) {
-                <strong class="success"><mat-icon aria-hidden="true">check_circle</mat-icon> Cieľ splnený!</strong>
-                } @else {
-                Zostáva: <strong>{{ todayStats.exercise.target - todayStats.exercise.minutes }} min</strong>
-                }
-              </div>
-            </div>
+            <p class="numbers">
+              <span class="current">{{ todayStats.exercise.minutes }}</span>
+              <span class="target">z {{ todayStats.exercise.target }} min</span>
+            </p>
             <div class="progress-bar">
               <div class="progress-fill"
-                [style.width.%]="getPercentage(todayStats.exercise.minutes, todayStats.exercise.target)"></div>
+                [style.transform]="'scaleX(' + getPercentage(todayStats.exercise.minutes, todayStats.exercise.target) / 100 + ')'"></div>
             </div>
-            <span class="percentage">{{ getPercentage(todayStats.exercise.minutes, todayStats.exercise.target) |
-              number:'1.0-0' }}%</span>
+            <dl class="facts">
+              <div><dt>Spálené</dt><dd>{{ todayStats.exercise.burned | number:'1.0-0' }} kcal</dd></div>
+            </dl>
           </div>
 
-          <!-- Váha -->
           <div class="goal-card weight-card">
             <div class="card-header">
               <mat-icon class="icon" aria-hidden="true">monitor_weight</mat-icon>
               <h3>Váha</h3>
             </div>
-            <div class="progress-info">
-              <div class="numbers">
-                <span class="current">{{ userProfile.currentWeight || 0 }}</span>
-                <span class="separator">→</span>
-                <span class="target">{{ userProfile.targetWeight || 0 }} kg</span>
-              </div>
-              <div class="remaining">
-                Rozdiel: <strong>{{ (userProfile.currentWeight || 0) - (userProfile.targetWeight || 0) | number:'1.1-1'
-                  }} kg</strong>
-              </div>
-            </div>
-            <div class="weight-progress">
-              <div class="bmi">
-                <span>BMI:</span>
-                <strong>{{ calculateBMI() }}</strong>
-              </div>
-            </div>
+            <p class="numbers">
+              <span class="current">{{ body.weight | number:'1.0-1' }}</span>
+              <span class="target">kg, cieľ {{ userProfile.targetWeight || 0 | number:'1.0-1' }}</span>
+            </p>
+            <dl class="facts">
+              <div><dt>BMI</dt><dd>{{ body.bmi | number:'1.1-1' }}<span class="facts__note">, {{ body.label }}</span></dd></div>
+            </dl>
           </div>
         </div>
       </div>
       }
+      <app-install-card class="install-slot" [dismissible]="true"></app-install-card>
     </div>
   </section>
 
@@ -111,214 +88,7 @@
   <div class="dashboard-container">
     <!-- ĽAVÁ STRANA - Rýchle akcie + Stats -->
     <aside class="sidebar">
-      <!-- Pridať záznam -->
-      <div class="widget quick-add">
-        <h2>Rýchle pridanie</h2>
-        <a class="coach-shortcut" routerLink="/ai-chat">
-          <mat-icon aria-hidden="true">chat_bubble_outline</mat-icon>
-          <span>Rýchlejšie: napíš trénerovi, čo si jedol – zapíše to sám</span>
-          <mat-icon class="arrow" aria-hidden="true">arrow_forward</mat-icon>
-        </a>
-
-        <div class="tabs">
-          <button type="button" *ngFor="let tab of tabs" [class.active]="activeTab === tab.id" (click)="activeTab = tab.id">
-            <mat-icon aria-hidden="true">{{ tab.icon }}</mat-icon>{{ tab.label }}
-          </button>
-        </div>
-
-        <!-- Formuláre -->
-        <div class="form-container">
-          <!-- Kalórie -->
-          @if (activeTab === 'calories') {
-          <form (ngSubmit)="addCalorieEntry()" class="entry-form">
-            <mat-form-field appearance="outline">
-              <mat-label>Typ jedla</mat-label>
-              <mat-select [(ngModel)]="calorieForm.meal" name="meal" required>
-                <mat-option value="breakfast">Raňajky</mat-option>
-                <mat-option value="lunch">Obed</mat-option>
-                <mat-option value="dinner">Večera</mat-option>
-                <mat-option value="snack">Desiata</mat-option>
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Kategória</mat-label>
-              <mat-select [(ngModel)]="calorieForm.category" name="category" required>
-                <mat-option value="food">Jedlo</mat-option>
-                <mat-option value="drink">Nápoj</mat-option>
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Čo si jedol?</mat-label>
-              <textarea matInput [(ngModel)]="calorieForm.foods" name="foods" rows="2" required
-                placeholder="napr. Perkelt s ryžou"></textarea>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Kalórie (kcal)</mat-label>
-              <input matInput type="number" [(ngModel)]="calorieForm.calories" name="calories" required
-                placeholder="500" />
-            </mat-form-field>
-
-            <!-- Nutričné hodnoty -->
-            <div class="nutrition-grid">
-              <mat-form-field appearance="outline">
-                <mat-label>Bielkoviny</mat-label>
-                <input matInput type="number" step="0.1" [(ngModel)]="calorieForm.protein" name="protein"
-                  placeholder="30" (ngModelChange)="calculateCaloriesFromMacros()" />
-                <span matTextSuffix>g</span>
-              </mat-form-field>
-
-              <mat-form-field appearance="outline">
-                <mat-label>Sacharidy</mat-label>
-                <input matInput type="number" step="0.1" [(ngModel)]="calorieForm.carbs" name="carbs" placeholder="60"
-                  (ngModelChange)="calculateCaloriesFromMacros()" />
-                <span matTextSuffix>g</span>
-              </mat-form-field>
-
-              <mat-form-field appearance="outline">
-                <mat-label>Tuky</mat-label>
-                <input matInput type="number" step="0.1" [(ngModel)]="calorieForm.fats" name="fats" placeholder="15"
-                  (ngModelChange)="calculateCaloriesFromMacros()" />
-                <span matTextSuffix>g</span>
-              </mat-form-field>
-            </div>
-
-            @if (calorieForm.autoCalculate && (calorieForm.protein > 0 || calorieForm.carbs > 0 || calorieForm.fats >
-            0)) {
-            <div class="auto-calc-info">
-              Auto-kalkulácia: <strong>{{ calorieForm.calories }} kcal</strong>
-              <small>(P: {{ calorieForm.protein * 4 }} + C: {{ calorieForm.carbs * 4 }} + T: {{ calorieForm.fats * 9
-                }})</small>
-            </div>
-            }
-
-            <button mat-flat-button color="primary" type="submit" [disabled]="isSubmitting">
-              {{ isSubmitting ? 'Ukladám...' : 'Pridať záznam' }}
-            </button>
-          </form>
-          }
-
-          <!-- Cvičenie -->
-          @if (activeTab === 'exercise') {
-          <form (ngSubmit)="addWorkoutEntry()" class="entry-form">
-            <mat-form-field appearance="outline">
-              <mat-label>Typ cvičenia</mat-label>
-              <mat-select [(ngModel)]="exerciseForm.type" name="type" required>
-                <mat-option value="cardio">Kardio</mat-option>
-                <mat-option value="strength">Posilňovanie</mat-option>
-                <mat-option value="flexibility">Strečing</mat-option>
-                <mat-option value="sports">Šport</mat-option>
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Trvanie (minúty)</mat-label>
-              <input matInput type="number" [(ngModel)]="exerciseForm.duration" name="duration" required
-                placeholder="30" />
-            </mat-form-field>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Intenzita</mat-label>
-              <mat-select [(ngModel)]="exerciseForm.intensity" name="intensity" required>
-                <mat-option value="low">Nízka</mat-option>
-                <mat-option value="medium">Stredná</mat-option>
-                <mat-option value="high">Vysoká</mat-option>
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Spálené kalórie (voliteľné)</mat-label>
-              <input matInput type="number" [(ngModel)]="exerciseForm.caloriesBurned" name="caloriesBurned"
-                placeholder="200" />
-            </mat-form-field>
-
-            <button mat-flat-button color="primary" type="submit" [disabled]="isSubmitting">
-              {{ isSubmitting ? 'Ukladám...' : 'Pridať cvičenie' }}
-            </button>
-          </form>
-          }
-
-          <!-- Váha -->
-          @if (activeTab === 'weight') {
-          <form (ngSubmit)="addWeightEntry()" class="entry-form">
-            <mat-form-field appearance="outline">
-              <mat-label>Váha (kg)</mat-label>
-              <input matInput type="number" step="0.1" [(ngModel)]="weightForm.weight" name="weight" required />
-            </mat-form-field>
-
-            <button mat-flat-button color="primary" type="submit" [disabled]="isSubmitting">
-              {{ isSubmitting ? 'Ukladám...' : 'Zaznamenať váhu' }}
-            </button>
-          </form>
-          }
-
-          <!-- Nálada -->
-          @if (activeTab === 'mood') {
-          <form (ngSubmit)="addMoodEntry()" class="entry-form">
-            <mat-form-field appearance="outline">
-              <mat-label>Ako sa cítiš? (1-10)</mat-label>
-              <input matInput type="number" min="1" max="10" [(ngModel)]="moodForm.score" name="score" required />
-            </mat-form-field>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Poznámka (voliteľné)</mat-label>
-              <textarea matInput [(ngModel)]="moodForm.note" name="note" rows="2"></textarea>
-            </mat-form-field>
-
-            <button mat-flat-button color="primary" type="submit" [disabled]="isSubmitting">
-              {{ isSubmitting ? 'Ukladám...' : 'Zaznamenať náladu' }}
-            </button>
-          </form>
-          }
-
-          <!-- Spánok -->
-          @if (activeTab === 'sleep') {
-          <form (ngSubmit)="addSleepEntry()" class="entry-form">
-            <mat-form-field appearance="outline">
-              <mat-label>Hodiny spánku</mat-label>
-              <input matInput type="number" step="0.5" [(ngModel)]="sleepForm.hours" name="hours" required />
-            </mat-form-field>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Kvalita spánku</mat-label>
-              <mat-select [(ngModel)]="sleepForm.quality" name="quality" required>
-                <mat-option value="poor">Slabá</mat-option>
-                <mat-option value="fair">Priemerná</mat-option>
-                <mat-option value="good">Dobrá</mat-option>
-                <mat-option value="excellent">Výborná</mat-option>
-              </mat-select>
-            </mat-form-field>
-
-            <button mat-flat-button color="primary" type="submit" [disabled]="isSubmitting">
-              {{ isSubmitting ? 'Ukladám...' : 'Zaznamenať spánok' }}
-            </button>
-          </form>
-          }
-
-          <!-- Stres -->
-          @if (activeTab === 'stress') {
-          <form (ngSubmit)="addStressEntry()" class="entry-form">
-            <mat-form-field appearance="outline">
-              <mat-label>Úroveň stresu (1-10)</mat-label>
-              <input matInput type="number" min="1" max="10" [(ngModel)]="stressForm.level" name="level" required />
-            </mat-form-field>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Spúšťače stresu</mat-label>
-              <textarea matInput [(ngModel)]="stressForm.source" name="source" rows="2"></textarea>
-            </mat-form-field>
-
-            <button mat-flat-button color="primary" type="submit" [disabled]="isSubmitting">
-              {{ isSubmitting ? 'Ukladám...' : 'Zaznamenať stres' }}
-            </button>
-          </form>
-          }
-        </div>
-      </div>
-
-
+      <app-quick-add class="widget" [userId]="userId" [weight]="body.weight" [diary]="recentFoodEntries" (saved)="onDiaryChange()"></app-quick-add>
     </aside>
 
     <!-- PRAVÁ STRANA - Grafy a vizualizácie -->
@@ -373,6 +143,9 @@
 
       <div class="charts-grid" [attr.aria-busy]="loading">
         @for (card of chartCards; track card.key) {
+        @if (card.key === 'meals' && body.weight && userProfile?.height) {
+        <app-body-card class="full-width" [weight]="body.weight" [goal]="userProfile!.targetWeight || 0" [height]="userProfile!.height" [sex]="userProfile!.gender"></app-body-card>
+        }
         <section class="chart-card" [class.full-width]="card.wide">
           <header class="chart-header">
             <span class="chart-icon"><mat-icon aria-hidden="true">{{ card.icon }}</mat-icon></span>
@@ -382,9 +155,16 @@
             </div>
             <button type="button" class="details-btn" (click)="openDetailsPanel(card.detail)"
               [attr.aria-label]="'Záznamy: ' + card.title">
-              Záznamy <span class="count">{{ card.count }}</span>
+              <span class="details-label">Záznamy</span> <span class="count">{{ card.count }}</span>
             </button>
           </header>
+
+          @if (card.average && !loading) {
+          <p class="chart-average">
+            <strong>{{ card.average.value | number:'1.0-0' }} kcal</strong>
+            <span>priemer na deň, {{ card.average.diff > 0 ? card.average.diff : -card.average.diff }} {{ card.average.diff > 0 ? 'nad cieľom' : 'pod cieľom' }}</span>
+          </p>
+          }
 
           @if (loading) {
           <div class="chart-body chart-skeleton" aria-hidden="true"></div>
@@ -465,9 +245,9 @@
       @if (selectedDetailType === 'exercise') {
       <div class="detail-item" *ngFor="let entry of getSelectedEntries()">
         <div class="detail-header">
-          <strong>{{ entry.type }}</strong>
+          <strong>{{ translateKey(entry.name || entry.type) }}</strong>
           <div class="header-actions">
-            <span class="badge-small">{{ entry.intensity }}</span>
+            <span class="badge-small">{{ translateKey(entry.intensity) }}</span>
             <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'exercise')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
           </div>
         </div>
@@ -542,7 +322,7 @@
         <div class="detail-header">
           <strong>{{ entry.hours }} hodín</strong>
           <div class="header-actions">
-            <span class="badge-small">{{ entry.quality }}</span>
+            <span class="badge-small">{{ translateKey(entry.quality) }}</span>
             <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'sleep')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
           </div>
         </div>
@@ -555,7 +335,7 @@
       <div class="no-entries">
         <mat-icon aria-hidden="true">inbox</mat-icon>
         <p>Zatiaľ žiadne záznamy</p>
-        <span>Pridaj záznam vľavo v Rýchlom pridaní alebo napíš trénerovi.</span>
+        <span>Pridaj záznam cez Pridať záznam alebo napíš trénerovi.</span>
       </div>
       }
     </div>

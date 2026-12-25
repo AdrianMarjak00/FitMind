@@ -11,9 +11,8 @@
   overflow: hidden;
 
   .footer-container {
-    max-width: 1200px;
+    width: min(100% - 2 * #{$gut}, #{$container});
     margin: 0 auto;
-    padding: 0 24px;
     display: grid;
     grid-template-columns: 1.5fr 1fr 1fr;
     gap: 60px;
@@ -160,32 +159,10 @@
   }
 }
 
-/* SOCIÁLNE SIETE */
-.social-links {
-  display: flex;
-  gap: 15px;
-  @media (max-width: 992px) { justify-content: center; }
-  a {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    width: 44px; height: 44px;
-    border-radius: 12px;
-    display: flex; align-items: center; justify-content: center;
-    transition: $transition;
-    .custom-icon { width: 20px; height: 20px; fill: $ink; transition: $transition; }
-    &:hover {
-      background: rgba($primary, 0.1);
-      border-color: $primary;
-      transform: translateY(-5px);
-      .custom-icon { fill: $primary; }
-    }
-  }
-}
-
 .footer-bottom {
   margin-top: 80px;
   padding-top: 30px;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   text-align: center;
-  p { color: rgba(255, 255, 255, 0.3); font-size: 0.85rem; margin: 0; }
+  p { color: $muted; font-size: 0.85rem; margin: 0; }
 }

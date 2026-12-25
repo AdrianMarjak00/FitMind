@@ -6,6 +6,12 @@
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    min-height: 100dvh;
+}
+
+// spodná navigácia má na tele stránky vlastné miesto, aby stránka nebola o ňu vyššia než displej
+@media (max-width: 1024px) {
+    :host-context(body.has-bottom-nav) { min-height: calc(100dvh - var(--fm-bottom-nav-h) - var(--fm-safe-bottom)); }
 }
 
 // Kontajner pre obsah pod hlavičkou

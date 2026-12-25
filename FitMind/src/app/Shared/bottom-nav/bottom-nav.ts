@@ -38,7 +38,7 @@ import { MatIconModule } from '@angular/material/icon';
       left: 0;
       right: 0;
       bottom: 0;
-      z-index: 1100;
+      z-index: 900;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       align-items: end;
@@ -82,6 +82,11 @@ import { MatIconModule } from '@angular/material/icon';
       mat-icon { color: var(--fm-primary-ink); }
     }
     .coach.active { color: var(--fm-primary); }
+
+    @media (max-height: 500px) {
+      .coach .coach-bubble { width: 32px; height: 28px; margin: 0; border-radius: var(--fm-radius-sm); }
+      a { gap: 0; }
+    }
   `]
 })
 export class BottomNav { }

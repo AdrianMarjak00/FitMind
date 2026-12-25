@@ -3,22 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FitMind: AI denník jedla a tréner po slovensky</title>
-<meta name="description" content="Napíš, čo si jedol, ako správu a FitMind to zapíše s kalóriami. Jedálničky, tréningové plány a prehľad dňa zadarmo, na webe aj v Androide.">
+<title>FitMind: denník jedla a kalórií s AI trénerom po slovensky</title>
+<meta name="description" content="Napíš, čo si jedol, a FitMind zráta kalórie a bielkoviny. Skener čiarových kódov, jedálničky a tréningy po slovensky. Zadarmo na iPhone, Androide aj počítači.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="FitMind: AI denník jedla a tréner po slovensky">
-<meta property="og:description" content="Zápis jedla jednou vetou, jedálničky a tréningové plány zadarmo.">
-<meta property="og:image" content="share.jpg">
+<meta property="og:title" content="FitMind: denník jedla a kalórií s AI trénerom po slovensky">
+<meta property="og:description" content="Napíšeš, čo si jedol, a tréner zráta kalórie. Zadarmo na mobile, tablete aj počítači.">
+<meta property="og:url" content="https://fit-mind.sk/">
+<meta property="og:locale" content="sk_SK">
+<meta property="og:site_name" content="FitMind">
+<meta property="og:image" content="https://fit-mind.sk/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0b0d0c">
 <link rel="manifest" href="manifest.webmanifest">
-<!-- <link rel="canonical" href="https://fit-mind.sk/"> -->
+<link rel="canonical" href="https://fit-mind.sk/">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/manrope-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Manrope"; font-style: normal; font-weight: 200 800; font-display: swap; src: url(/fonts/manrope-latin-wght-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Manrope"; font-style: normal; font-weight: 200 800; font-display: swap; src: url(/fonts/manrope-latin-ext-wght-normal.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+</style>
 <link rel="stylesheet" href="assets/system.css">
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
@@ -33,7 +40,7 @@
   --p-inv-accent: #0b0d0c; --p-inv-accent-ink: #eef2ee; --p-inv-action: #0b0d0c; --p-inv-action-ink: #eef2ee;
   --font-display: "Manrope", system-ui, sans-serif;
   --font-text: "Manrope", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --display-weight: 500;
   --display-tracking: -0.035em;
   --display-tracking-xl: -0.045em;
@@ -41,13 +48,11 @@
 }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="assets/ui/window/fragment.css">
-<link rel="stylesheet" href="assets/ui/chat/fragment.css">
-<link rel="stylesheet" href="assets/ui/search/fragment.css">
 <link rel="stylesheet" href="assets/ui/stat/fragment.css">
 <link rel="stylesheet" href="assets/ui/toggles/fragment.css">
 <link rel="stylesheet" href="assets/ui/notify/fragment.css">
 <link rel="stylesheet" href="assets/ui/checklist/fragment.css">
+<link rel="stylesheet" href="assets/site/site.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -74,42 +79,10 @@
 .pc-msg .bot b { font-weight: 500; }
 @media (max-width: 639px) { .pc-card .ln:nth-of-type(n+4), .pc-hide-sm { display: none; } }
 
-/* app-frame (sections-library.md, app-frame) */
-.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
-.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-.app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
-.app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
-@media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-@media (max-width: 1023px) {
-  .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .app > .app__pane--list { max-height: 252px; }
-  .app > .app__pane--list::after { display: none; }
-  .app .ui-win__side { display: none; }
-  .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
-  .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
-}
-@media (max-width: 639px) {
-  .app.ui { grid-template-rows: minmax(0, 1fr); }
-  .app > .app__pane--list { display: none; }
-  .app > .app__pane + .app__pane { border-top: 0; }
-}
-
-.faq__photo { --ratio: 66%; margin-top: var(--s-7); }
-@media (max-width: 639px) { .faq__photo { --ratio: 120%; } }
-/* the split frame on the page's lit ground (no effect behind it) */
-#pohyb .frame--split { background: var(--ground-bg); border-color: transparent; }
-@media (min-width: 1024px) { #pohyb .frame--split { --ratio: 108%; } }
-#funkcie .panel { --p-h: 336px; }
-@media (max-width: 639px) { #funkcie .panel { --p-h: 168px; } }
 </style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "FitMind", "url": "https://fit-mind.sk/", "inLanguage": "sk"}, {"@type": "SoftwareApplication", "name": "FitMind", "url": "https://fit-mind.sk/", "inLanguage": "sk", "applicationCategory": "HealthApplication", "operatingSystem": "Android, iOS, iPadOS, Windows, macOS", "description": "Napíš, čo si jedol, a FitMind zráta kalórie a bielkoviny. Skener čiarových kódov, jedálničky a tréningy po slovensky. Zadarmo na iPhone, Androide aj počítači.", "image": "https://fit-mind.sk/share.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "featureList": ["Zápis jedla jednou vetou", "Skener čiarových kódov", "Jedálniček podľa cieľa", "Tréningový plán", "Sledovanie váhy, spánku a nálady"]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Koľko FitMind stojí?", "acceptedAnswer": {"@type": "Answer", "text": "Nič. Všetky funkcie sú zadarmo, bez reklám a bez platobnej karty."}}, {"@type": "Question", "name": "Potrebuje tréner gramy?", "acceptedAnswer": {"@type": "Answer", "text": "Nie. Odhadne bežnú porciu z opisu. Keď gramy poznáš, napíš ich a použije presné číslo."}}, {"@type": "Question", "name": "Odkiaľ berie tréner kalórie?", "acceptedAnswer": {"@type": "Answer", "text": "Z našej databázy bežných jedál a z Open Food Facts pre balené produkty. Sú to odhady, nie laboratórne merania."}}, {"@type": "Question", "name": "Funguje na iPhone aj na Androide?", "acceptedAnswer": {"@type": "Answer", "text": "Áno. Otvoríš ho v prehliadači a pridáš na plochu, potom sa správa ako appka. Rovnako na iPade, vo Windows aj na Macu. Účet a denník sú všade rovnaké."}}, {"@type": "Question", "name": "Čo keď skener výrobok nepozná?", "acceptedAnswer": {"@type": "Answer", "text": "Opíšeš hodnoty z obalu a FitMind si ich k tomu kódu zapamätá. Nabudúce ho už len naskenuješ."}}, {"@type": "Question", "name": "Čo keď tréner jedlo nepozná?", "acceptedAnswer": {"@type": "Answer", "text": "Opýta sa na kalórie a zapamätá si ich. Nabudúce stačí napísať názov."}}, {"@type": "Question", "name": "Kto vidí môj denník?", "acceptedAnswer": {"@type": "Answer", "text": "Cez appku len ty. Tréner beží priamo v tvojom zariadení, správy neposiela žiadnej firme s umelou inteligenciou. Údaje si vieš stiahnuť aj zmazať."}}, {"@type": "Question", "name": "Nahradí FitMind lekára?", "acceptedAnswer": {"@type": "Answer", "text": "Nie. Pri zdravotných ťažkostiach, v tehotenstve alebo pri poruchách príjmu potravy sa poraď s lekárom."}}]}]}</script>
 </head>
 <body>
-<!-- type: software (AI fitness coach and food diary)
-     deal: hero triptych, nav nav-mega, close close-type, footer footer-dark, rhythm space, buttons tonal, mark stack,
-           palette: the client's own colours (start.mjs brand: the app's dark ground and its green #3ddc84), type manrope
-     moments: counter-rolls (#databaza, the facts of the food database)
-     sections: hero | trener (app-frame) | funkcie (features-2x2, g2) | databaza (statement + counter-rolls) | pohyb (split-text-left) | otazky (faq) | footer.closing -->
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Preskočiť na obsah</a>
@@ -122,8 +95,8 @@
             <div class="menu-col span-3">
               <p class="t-label">Zápis</p>
               <a href="#trener">Jedlo jednou vetou<span>Porcie odhadne z opisu</span></a>
-              <a href="#funkcie">Spánok, váha, nálada<span>Denné záznamy s trendom</span></a>
-              <a href="#pohyb">Pohyb a kroky<span>Beh, posilňovňa, bicykel</span></a>
+              <a href="#funkcie">Skener obalov<span>Kalórie podľa čiarového kódu</span></a>
+              <a href="#postava">Postava a BMI<span>Ako sa mení s váhou</span></a>
             </div>
             <div class="menu-col span-3">
               <p class="t-label">Plány</p>
@@ -131,16 +104,17 @@
               <a href="#pohyb">Tréningový plán<span>Tri až päť tréningov týždenne</span></a>
               <a href="#databaza">Databáza jedál<span>Slovenské jedlá a produkty</span></a>
             </div>
-            <a class="menu-card span-3 start-10" href="#otazky">
+            <a class="menu-card span-3 start-10" href="#instalacia">
               <div class="panel"><img class="frame__img" src="assets/img/photo-m81124206-960.jpg" srcset="assets/img/photo-m81124206-500.jpg 500w, assets/img/photo-m81124206-960.jpg 960w" sizes="302px" width="960" height="600" alt="Ovsená kaša s čučoriedkami, šálka kávy a pohár mlieka" decoding="async" data-source="library-057" data-subject="breakfast" style="object-position: 40% 55%"></div>
-              <span class="t-card">Aplikácia pre Android</span>
-              <span class="t-small muted">Rovnaký účet a denník ako na webe</span>
+              <span class="t-card">Appka na plochu</span>
+              <span class="t-small muted">iPhone, Android aj počítač</span>
             </a>
           </div>
         </div>
       </div>
       <div class="nav__item"><a class="nav__link" href="#funkcie">Funkcie</a></div>
-      <div class="nav__item"><a class="nav__link" href="#pohyb">Pohyb</a></div>
+      <div class="nav__item"><a class="nav__link" href="#zariadenia">Zariadenia</a></div>
+      <div class="nav__item"><a class="nav__link" href="#instalacia">Inštalácia</a></div>
       <div class="nav__item"><a class="nav__link" href="#otazky">Otázky</a></div>
     </nav>
     <div class="nav__actions">
@@ -154,13 +128,14 @@
 </header>
 
 <main id="top">
-  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="span-3">
-        <h1 id="hero-h">AI denník jedla po slovensky</h1>
-        <p class="hero__lead">Napíšeš, čo si jedol, ako správu a tréner to zapíše s kalóriami a bielkovinami. Bez váženia, za 0 € mesačne.</p>
+  <section class="hero hero--fm" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div>
+        <h1 id="hero-h">Napíš, čo si jedol. Kalórie zráta tréner.</h1>
+        <p class="hero__lead">FitMind je denník jedla s AI trénerom po slovensky. Bez váženia, bez reklám, za 0 € na mobile, tablete aj počítači.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/register">Založiť účet zadarmo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#trener">Vyskúšať hneď</a></div>
       </div>
-      <div class="ly-collage span-6 start-4" role="img" aria-label="Zápis obeda zo správy s prehľadom dňa, zapísaný beh s tréningovým plánom a jedálniček s nákupným zoznamom">
+      <div class="ly-collage" role="img" aria-label="Zápis obeda zo správy s prehľadom dňa, zapísaný beh s tréningovým plánom a jedálniček s nákupným zoznamom">
         <div class="ly-collage__set is-on">
           <div class="ly-piece" style="left: 42%; top: 40%; width: 54%; height: 56%"><img src="assets/img/photo-488-960.jpg" srcset="assets/img/photo-488-500.jpg 500w, assets/img/photo-488-960.jpg 960w, assets/img/photo-488-1280.jpg 1280w" sizes="(max-width: 639px) 190px, 340px" width="1772" height="1181" alt="" fetchpriority="high" decoding="async" data-source="library-057" data-subject="food" style="object-position: 50% 50%"></div>
           <div class="ly-piece pc-msg" style="left: 4%; top: 6%; width: 52%">
@@ -209,135 +184,76 @@
           </div>
         </div>
       </div>
-      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="/register">Založiť účet zadarmo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
     </div></div>
   </section>
 
-  <section class="section" id="trener" aria-labelledby="trener-h">
+  <section class="sec" id="trener" aria-labelledby="trener-h">
     <div class="wrap">
-      <div class="grid">
-        <h2 class="span-5" id="trener-h">Denník, ktorý píšeš ako správu</h2>
-        <div class="span-6 start-7">
-          <p class="t-lead muted-lead">Vľavo sú dnešné záznamy, vpravo rozhovor s trénerom. Napíšeš jedlo vlastnými slovami, tréner odhadne porciu a zapíše ho. Na to, čo nepozná, sa opýta.</p>
-          <p><a class="link" href="#funkcie">Pozrieť funkcie</a></p>
+      <div class="sec__head">
+        <h2 id="trener-h">Skús to. Napíš mu, čo si dnes jedol</h2>
+        <p class="t-lead">Toto je skutočný tréner, nie obrázok. Napíš jedlo vlastnými slovami, tréner odhadne porciu a zapíše ho do denníka.</p>
+      </div>
+      <div class="live" data-live>
+        <div class="live__day" aria-label="Dnešný denník">
+          <p class="live__sum"><b data-live-kcal>1 211</b> z 2 330 kcal</p>
+          <div class="live__bar" aria-hidden="true"><i data-live-bar></i></div>
+          <p class="live__facts"><span data-live-left>Ostáva 1 119 kcal</span><span data-live-protein>Bielkoviny 69 g</span></p>
+          <ul class="live__rows" data-live-rows>
+            <li><span>Knedľa (150 g)</span><span>330 kcal</span></li><li><span>Guláš (420 g)</span><span>546 kcal</span></li><li><span>Beh, 30 min</span><span>spálené 402 kcal</span></li><li><span>Ovsená kaša (250 g)</span><span>275 kcal</span></li><li><span>Káva s mliekom</span><span>60 kcal</span></li><li><span>Váha</span><span>81,5 kg</span></li>
+          </ul>
+        </div>
+        <div class="live__talk">
+          <div class="live__chat" data-live-chat role="log" aria-live="polite" aria-label="Rozhovor s trénerom" tabindex="0">
+            <div class="live__me">na raňajky ovsená kaša a káva s mliekom</div>
+            <div class="live__bot">Zapísal som <b>ovsenú kašu 250 g, 275 kcal</b> a <b>kávu s mliekom, 60 kcal</b>.</div>
+            <div class="live__me">na obed som mal veľký tanier guláša s knedľou</div>
+            <div class="live__bot">Zapísal som <b>guláš 420 g, 546 kcal</b> a <b>knedľu 150 g, 330 kcal</b>. Dnes máš 1&nbsp;211 z 2&nbsp;330&nbsp;kcal.</div>
+          </div>
+          <div class="live__foot">
+            <div class="live__say" role="group" aria-label="Skús napríklad">
+              <button type="button" data-say>a ešte jednu tribitku</button><button type="button" data-say>hodinu som behal</button><button type="button" data-say>čo si mám dať na večeru?</button>
+            </div>
+            <form class="field" autocomplete="off">
+              <input type="text" name="sprava" aria-label="Správa pre trénera" placeholder="Napíš, čo si jedol" maxlength="240" enterkeyhint="send" disabled>
+              <button type="submit" aria-label="Poslať trénerovi"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </form>
+          </div>
         </div>
       </div>
-      <div class="ui app fill" role="img" aria-label="Okno FitMind: vľavo dnešné záznamy jedla a pohybu, vpravo rozhovor, v ktorom tréner zapisuje obed a radí večeru" data-ui-pause-host>
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-open="Nové" data-work="Ráta" data-done="Zapísané">
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb">FitMind <i>/</i> <b>Dnes</b></span>
-              <span class="ui-spacer"></span>
-              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Hľadať</span><span class="ui-kbd">/</span></span>
-            </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Dnes<em>9</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 4.5h10v9H3z"/><path d="M3 7.5h10M6 3v3M10 3v3"/></svg>Včera<em>11</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 13.5h11"/><path d="M4 11V8M7 11V5M10 11V7M13 11V4"/></svg>Týždeň</span>
-                <span class="ui-win__label">Denník</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Jedlo</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Pohyb</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Spánok</span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Kedy</span><span>Záznam</span><span>Stav</span><span>Čas</span></div>
-                <ul class="ui-win__rows">
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">Ob</span><span class="ui-win__who">Obed</span><span class="ui-win__sub">Guláš 420 g · 546 kcal</span><span class="ui-win__st" data-st>Nové</span><span class="ui-win__age">12:40</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">Ob</span><span class="ui-win__who">Obed</span><span class="ui-win__sub">Knedľa 150 g · 330 kcal</span><span class="ui-win__st" data-st>Nové</span><span class="ui-win__age">12:40</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">Ol</span><span class="ui-win__who">Olovrant</span><span class="ui-win__sub">3Bit 46 g · 244 kcal</span><span class="ui-win__st" data-st>Nové</span><span class="ui-win__age">15:05</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">Ra</span><span class="ui-win__who">Raňajky</span><span class="ui-win__sub">Ovsená kaša 250 g · 275 kcal</span><span class="ui-win__st is-done" data-st>Zapísané</span><span class="ui-win__age">7:15</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">Ra</span><span class="ui-win__who">Raňajky</span><span class="ui-win__sub">Káva s mliekom · 60 kcal</span><span class="ui-win__st is-done" data-st>Zapísané</span><span class="ui-win__age">7:15</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">Po</span><span class="ui-win__who">Pohyb</span><span class="ui-win__sub">Beh 30 min · 402 kcal</span><span class="ui-win__st is-done" data-st>Zapísané</span><span class="ui-win__age">7:40</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">De</span><span class="ui-win__who">Desiata</span><span class="ui-win__sub">Jablko a orechy · 236 kcal</span><span class="ui-win__st is-done" data-st>Zapísané</span><span class="ui-win__age">10:20</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">Sp</span><span class="ui-win__who">Spánok</span><span class="ui-win__sub">7,5 h · dobrá kvalita</span><span class="ui-win__st is-done" data-st>Zapísané</span><span class="ui-win__age">7:05</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">Vá</span><span class="ui-win__who">Váha</span><span class="ui-win__sub">81,5 kg · −0,5 kg</span><span class="ui-win__st is-done" data-st>Zapísané</span><span class="ui-win__age">7:06</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">Ná</span><span class="ui-win__who">Nálada</span><span class="ui-win__sub">8 z 10</span><span class="ui-win__st is-done" data-st>Zapísané</span><span class="ui-win__age">7:06</span></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="app__pane app__pane--open" data-ui-loop>
-          <div class="ui ui-panel ui-chat" data-ui="chat">
-            <div class="ui-head">
-              <span class="ui-agent" aria-hidden="true"></span>
-              <div class="ui-title">Tréner</div>
-              <span class="ui-chat__online">Online</span>
-              <span class="ui-spacer"></span>
-            </div>
-            <div class="ui-chat__body">
-              <div class="ui-chat__day">Dnes, 12:40</div>
-              <div class="ui-msg ui-msg--me" data-chat-q>
-                <span class="ui-msg__text">na obed som mal veľký tanier guláša s knedľou</span>
-              </div>
-              <div class="ui-msg ui-msg--bot" data-chat-a>
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col">
-                  <span class="ui-chat__answer">Zapísal som <b>guláš 420 g, 546 kcal</b> a <b>knedľu 150 g, 330 kcal</b>. Dnes máš 1 211 z 2 330 kcal.</span>
-                  <span class="ui-chat__srcs">
-                    <span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>Databáza jedál</span>
-                    <span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Veľká porcia ×1,4</span>
-                  </span>
-                </span>
-              </div>
-              <div class="ui-msg ui-msg--me"><span class="ui-msg__text">a ešte jednu tribitku</span></div>
-              <div class="ui-msg ui-msg--bot">
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col"><span class="ui-chat__answer">Pridal som <b>3Bit 46 g, 244 kcal</b>. Na večeru ti ostáva 875 kcal.</span></span>
-              </div>
-              <div class="ui-msg ui-msg--me"><span class="ui-msg__text">čo si mám dať na večeru?</span></div>
-              <div class="ui-msg ui-msg--bot">
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col"><span class="ui-chat__answer">Pečený losos s brokolicou a zemiakmi: 710 kcal a 58 g bielkovín, presne do tvojho cieľa.</span></span>
-              </div>
-            </div>
-            <div class="ui-chat__input">
-              <span class="ui-chat__ph">Napíš, čo si jedol</span>
-              <span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            </div>
-          </div>
-        </div>
+      <p class="live__note">Čo sem napíšeš, sa nikam neukladá ani neposiela. Celú appku s vymyslenými údajmi otvorí <a class="link" href="/ukazka">ukážka bez registrácie</a></p>
+    </div>
+  </section>
+
+  <section class="sec devices" id="zariadenia" aria-labelledby="zariadenia-h">
+    <div class="wrap">
+      <div class="sec__head">
+        <h2 id="zariadenia-h">Obed zapíšeš v mobile, týždeň si pozrieš na počítači</h2>
+        <div><p class="t-lead">Jeden účet a jeden denník. iPhone, Android, iPad aj notebook ukazujú to isté.</p>
+        <p class="devices__more"><a class="link" href="#instalacia">Pridať na plochu</a><a class="link" href="/ukazka">Otvoriť ukážku</a></p></div>
+      </div>
+      <div class="devs">
+        <figure class="dev dev--laptop"><div class="dev__case"><img src="assets/site/screen-laptop.webp" width="1720" height="1075" alt="FitMind na notebooku: prehľad dňa a graf kalórií za sedem dní" loading="lazy" decoding="async"></div></figure>
+        <figure class="dev dev--tablet"><div class="dev__case"><img src="assets/site/screen-tablet.webp" width="1000" height="1341" alt="FitMind na tablete: štatistiky a postava podľa BMI" loading="lazy" decoding="async"></div></figure>
+        <figure class="dev dev--android"><div class="dev__case"><div class="dev__bar" aria-hidden="true"><span>18:40</span><i></i></div><img src="assets/site/screen-home.webp" width="640" height="1296" alt="FitMind na telefóne s Androidom: kalórie, cvičenie a váha" loading="lazy" decoding="async"></div></figure>
+        <figure class="dev dev--iphone"><div class="dev__case"><div class="dev__bar" aria-hidden="true"><span>18:40</span><i></i></div><img src="assets/site/screen-chat.webp" width="640" height="1296" alt="FitMind na iPhone: tréner zapisuje obed" loading="lazy" decoding="async"></div></figure>
       </div>
     </div>
   </section>
 
-  <section class="section g2" id="funkcie" aria-labelledby="funkcie-h">
+  <section class="sec" id="funkcie" aria-labelledby="funkcie-h">
     <div class="wrap">
-      <div class="group">
-        <div class="section-head">
-          <h2 id="funkcie-h">Tréner ráta kalórie a skladá jedálničky. <span class="muted">Všetko z jedného rozhovoru.</span></h2>
-        </div>
-        <div class="grid">
-          <article class="card card--row span-6">
-            <h3>Hľadá produkty z obchodov</h3>
-            <p>Kofila, Activia či Emco müsli: hodnoty na 100 g berie z otvorenej databázy Open Food Facts.</p>
-            <div class="panel panel--flush">
-              <div class="stage stage--fade-b"><div class="at-rise fit to-edge" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:56px;--ay-sm:24px" data-ui-loop>
-                <div class="ui ui-panel ui-search" data-ui="search">
-                  <div class="ui-search__field">
-                    <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
-                    <span class="ui-search__q"><span data-search-q>kofila</span><i class="ui-search__caret"></i></span>
-                    <kbd class="ui-search__kbd">Ctrl K</kbd>
-                  </div>
-                  <div class="ui-search__group">Produkty</div>
-                  <ul class="ui-search__list" data-search-list>
-                    <li class="ui-search__row is-sel"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 5.5h10v7H3z"/><path d="M5.5 5.5V4h5v1.5"/></svg></span><span class="ui-search__t"><b>Kofila</b>, Orion · 35 g</span><span class="ui-search__m">494 kcal</span></li>
-                    <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 5.5h10v7H3z"/><path d="M5.5 5.5V4h5v1.5"/></svg></span><span class="ui-search__t"><b>Kofila</b> mini, Orion</span><span class="ui-search__m">488 kcal</span></li>
-                    <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 5.5h10v7H3z"/><path d="M5.5 5.5V4h5v1.5"/></svg></span><span class="ui-search__t"><b>Kofola</b> originál · 0,5 l</span><span class="ui-search__m">32 kcal</span></li>
-                  </ul>
-                  <div class="ui-search__foot"><span>Hodnoty na 100 g</span><span><kbd>Enter</kbd> zapíše</span></div>
-                </div>
-              </div></div>
-            </div>
-          </article>
-          <article class="card card--row span-6">
-            <h3>Ráta kalórie a bielkoviny</h3>
-            <p>Každý deň vidíš, koľko ti ostáva do cieľa, a celý týždeň v jednom grafe.</p>
-            <div class="panel panel--flush">
-              <div class="stage stage--fade-b"><div class="at-rise fit to-edge" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:56px;--ay-sm:24px">
-                <div class="ui ui-panel ui-stat" data-ui="stat" data-from="2340" data-to="2210" data-suffix=" kcal" data-ui-opts='{"fill":true}'>
+      <div class="sec__head"><h2 id="funkcie-h">Keď sa ti nechce písať, naskenuj obal</h2></div>
+      <div class="bento">
+        <article class="is-wide">
+          <div class="bento__text"><h3>Skener čiarových kódov</h3><p>Namieriš mobil na obal a hodnoty sa vyplnia. Pozná vyše 21&nbsp;000 kódov z našich a okolitých obchodov, ostatné dohľadá v Open Food Facts.</p></div>
+          <div class="bento__pic scan">
+            <div class="scan__view"><svg viewBox="0 0 113 74" role="img" aria-label="Čiarový kód 8584004040108"><path fill="#111" d="M9 0h1v64h-1zM11 0h1v64h-1zM13 0h2v56h-2zM18 0h1v56h-1zM22 0h1v56h-1zM25 0h1v56h-1zM27 0h1v56h-1zM31 0h2v56h-2zM34 0h1v56h-1zM37 0h3v56h-3zM41 0h1v56h-1zM44 0h3v56h-3zM48 0h1v56h-1zM52 0h2v56h-2zM55 0h1v64h-1zM57 0h1v64h-1zM59 0h3v56h-3zM64 0h1v56h-1zM66 0h1v56h-1zM68 0h3v56h-3zM73 0h3v56h-3zM78 0h1v56h-1zM80 0h2v56h-2zM84 0h2v56h-2zM87 0h3v56h-3zM92 0h1v56h-1zM94 0h1v56h-1zM97 0h1v56h-1zM101 0h1v64h-1zM103 0h1v64h-1z"/><g fill="#111" font-family="Manrope,sans-serif" font-size="10" font-weight="500"><text x="1" y="67">8</text><text x="13" y="67" textLength="39">584004</text><text x="60" y="67" textLength="39">040108</text></g></svg><span class="scan__line" aria-hidden="true"></span></div>
+            <div class="scan__hit"><p class="n">Horalky, Sedita</p><p class="k">271 <small>kcal za 50 g</small></p><dl><div><dt>Bielkoviny</dt><dd>4 g</dd></div><div><dt>Sacharidy</dt><dd>25,5 g</dd></div><div><dt>Tuky</dt><dd>16,5 g</dd></div></dl></div>
+          </div>
+        </article>
+        <article class="is-slim">
+          <div class="bento__text"><h3>Prehľad, ktorý pochopíš na prvý pohľad</h3><p>Koľko ti dnes ostáva a ako vyzerá celý týždeň oproti cieľu.</p></div>
+          <div class="bento__pic"><div class="ui ui-panel ui-stat" data-ui="stat" data-from="2340" data-to="2210" data-suffix=" kcal" data-ui-opts='{"fill":true}'>
                   <div class="ui-stat__head">
                     <div class="ui-stat__top">
                       <span class="ui-stat__label">Priemer na deň</span>
@@ -357,20 +273,11 @@
                     </svg>
                     <div class="ui-stat__axis" aria-hidden="true"><span>Po</span><span>Št</span><span>Dnes</span></div>
                   </div>
-                </div>
-              </div></div>
-            </div>
-          </article>
-        </div>
-      </div>
-      <div class="group">
-        <div class="grid">
-          <article class="card card--row span-6">
-            <h3>Zostaví jedálniček na mieru</h3>
-            <p>Gramáže podľa tvojho kalorického cieľa, aj vegetariánsky, bez laktózy alebo bez lepku.</p>
-            <div class="panel panel--flush">
-              <div class="stage stage--fade-b"><div class="at-right to-edge" style="--ax:32px;--ay:56px;--ay-sm:24px">
-                <div class="ui ui-panel ui-toggles" data-ui="toggles">
+                </div></div>
+        </article>
+        <article class="is-slim">
+          <div class="bento__text"><h3>Jedálniček na mieru</h3><p>Gramáže podľa tvojho cieľa, aj vegetariánsky, bez laktózy alebo bez lepku. K tomu nákupný zoznam.</p></div>
+          <div class="bento__pic"><div class="ui ui-panel ui-toggles" data-ui="toggles">
                   <div class="ui-head">
                     <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10v9H3z"/><path d="M5.5 6.5h5M5.5 9h3"/></svg>
                     <div class="ui-title">Jedálniček na zajtra</div>
@@ -384,62 +291,69 @@
                     <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Päť jedál denne</span><span class="ui-tg__sub">S desiatou a olovrantom</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Päť jedál denne"><i></i></button></li>
                     <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Bez lepku</span><span class="ui-tg__sub">Ryža, zemiaky, pohánka</span></span><button class="ui-switch" type="button" role="switch" aria-checked="false" aria-label="Bez lepku"><i></i></button></li>
                   </ul>
-                </div>
-              </div></div>
-            </div>
-          </article>
-          <article class="card card--row span-6">
-            <h3>Zapíše spánok, váhu a náladu</h3>
-            <p>Stačí napísať „spal som 7 hodín“ alebo „vážim 81,5“ a záznam je v denníku.</p>
-            <div class="panel panel--flush">
-              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
-                <div class="ui ui-notify" data-ui="notify">
+                </div></div>
+        </article>
+        <article class="is-wide">
+          <div class="bento__text"><h3>Spánok, váha a nálada</h3><p>Stačí napísať „spal som 7 hodín“ alebo „vážim 81,5“ a záznam je v denníku.</p></div>
+          <div class="bento__pic"><div class="ui ui-notify" data-ui="notify">
                   <ul class="ui-notify__list" data-notify-list>
                     <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M11.5 10.5a5 5 0 0 1-6-6 5 5 0 1 0 6 6z"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Spánok 7,5 h<time>7:05</time></span><span class="ui-note__body">Dobrá kvalita, o 40 minút viac ako včera</span></span></li>
                     <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 13.5h10l-1.5-8h-7z"/><path d="M6.5 5.5a1.5 1.5 0 0 1 3 0"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Váha 81,5 kg<time>7:06</time></span><span class="ui-note__body">Do cieľa 76 kg ostáva 5,5 kg</span></span></li>
                     <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M5.8 9.6c.6.8 1.3 1.2 2.2 1.2s1.6-.4 2.2-1.2M6 6.5h.01M10 6.5h.01"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Nálada 8 z 10<time>19:30</time></span><span class="ui-note__body">Tri dni po sebe nad 7</span></span></li>
                   </ul>
-                </div>
-              </div></div>
-            </div>
-          </article>
-        </div>
+                </div></div>
+        </article>
       </div>
     </div>
   </section>
 
-  <section class="section" id="databaza" aria-labelledby="databaza-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5">
-          <h2 id="databaza-h">Databáza, z ktorej tréner ráta</h2>
-          <p class="t-lead">Bežné slovenské jedlá a suroviny sme zapísali aj s porciami. Balené produkty dopĺňa otvorená databáza Open Food Facts.</p>
-          <dl class="stats" data-moment="counter-rolls">
-            <div><dt class="t-small muted">produktov zo slovenských a českých obchodov</dt><dd class="t-stat">7 523</dd></div>
-            <div><dt class="t-small muted">jedál a surovín s porciami po slovensky</dt><dd class="t-stat">234</dd></div>
-            <div><dt class="t-small muted">receptov, z ktorých skladá jedálničky</dt><dd class="t-stat">41</dd></div>
-            <div><dt class="t-small muted">druhov pohybu s odhadom kalórií</dt><dd class="t-stat">30</dd></div>
-          </dl>
-        </div>
-        <div class="frame frame--photo frame--split span-6 start-7">
-          <img class="frame__img" src="assets/img/photo-292-960.jpg" srcset="assets/img/photo-292-500.jpg 500w, assets/img/photo-292-960.jpg 960w, assets/img/photo-292.jpg 1280w" sizes="(max-width: 639px) 100vw, (max-width: 1023px) 100vw, 628px" width="1280" height="848" alt="Čerstvá zelenina, červená cibuľa a korenie na drevenej doske" loading="lazy" decoding="async" data-source="library-057" data-subject="food">
-        </div>
+  <section class="sec" id="postava" aria-labelledby="postava-h">
+    <div class="wrap body" data-body>
+      <div class="body__head">
+        <h2 id="postava-h">Pozri sa, čo s&nbsp;postavou spraví pár kíl</h2>
+        <p class="t-lead">Nastav výšku a váhu a postava sa zmení pred očami. V&nbsp;appke takto vidíš seba dnes aj v cieli.</p>
       </div>
+      <div class="body__stage"><canvas role="img" aria-label="Postava, ktorej tvar sa mení podľa výšky a váhy"></canvas></div>
+      <form class="body__form">
+          <div class="seg" role="radiogroup" aria-label="Pohlavie"><label><input type="radio" name="sex" value="male" checked><span>Muž</span></label><label><input type="radio" name="sex" value="female"><span>Žena</span></label></div>
+          <label class="slide"><span>Výška <output data-b="height">178 cm</output></span><input type="range" name="height" min="145" max="205" value="178"></label>
+          <label class="slide"><span>Váha <output data-b="weight">92 kg</output></span><input type="range" name="weight" min="45" max="150" value="92"></label>
+          <p class="body__out" aria-live="polite">BMI <b data-b="bmi">29,0</b> <span data-b="label">nadváha</span></p>
+          <p class="body__note">Zdravé pásmo pre túto výšku je <span data-b="range">59 až 78 kg</span>. BMI nerozlišuje svaly a tuk, ber ho ako orientáciu.</p>
+      </form>
     </div>
   </section>
 
-  <section class="section" id="pohyb" aria-labelledby="pohyb-h">
+  <section class="sec" id="databaza" aria-labelledby="databaza-h">
     <div class="wrap">
       <div class="grid">
+        <form class="span-5 find" data-find role="search">
+          <h2 id="databaza-h">Pozná halušky aj kofolu</h2>
+          <p class="t-lead">Bežné slovenské jedlá sme zapísali aj s porciami. Výrobky z obchodov na Slovensku, v Česku, Poľsku, Maďarsku a Rakúsku dopĺňa Open Food Facts.</p>
+          <div class="field"><input type="search" aria-label="Hľadať jedlo alebo výrobok" placeholder="Skús halušky alebo rožok" maxlength="60" enterkeyhint="search" disabled></div>
+          <ul class="find__list" data-find-list aria-live="polite"><li><span>Bryndzové halušky (350 g)</span><span>665 kcal</span></li><li><span>Rožok (45 g)</span><span>131 kcal</span></li><li><span>Kofola (500 ml)</span><span>165 kcal</span></li><li><span>Horalky (50 g)</span><span>265 kcal</span></li><li><span>Vyprážaný syr (120 g)</span><span>360 kcal</span></li></ul>
+          <p class="find__note" data-find-note></p>
+        </form>
+        <div class="span-6 start-7"><figure class="shot shot--tall"><img src="assets/img/photo-292-960.jpg" srcset="assets/img/photo-292-500.jpg 500w, assets/img/photo-292-960.jpg 960w, assets/img/photo-292.jpg 1280w" sizes="(max-width: 1023px) 100vw, 628px" width="1280" height="848" alt="Čerstvá zelenina, červená cibuľa a korenie na drevenej doske" loading="lazy" decoding="async" data-source="library-057" data-subject="food"></figure></div>
+      </div>
+      <dl class="stats facts" data-moment="counter-rolls">
+        <div><dt>výrobkov z obchodov v piatich krajinách</dt><dd class="t-stat">20 280</dd></div>
+        <div><dt>bežných jedál a surovín aj s porciami</dt><dd class="t-stat">318</dd></div>
+        <div><dt>receptov, z ktorých skladá jedálničky</dt><dd class="t-stat">41</dd></div>
+        <div><dt>druhov pohybu s odhadom kalórií</dt><dd class="t-stat">30</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="pohyb" aria-labelledby="pohyb-h">
+    <div class="wrap">
+      <div class="grid plan">
         <div class="span-5">
           <h2 id="pohyb-h">Tréningový plán podľa tvojho cieľa</h2>
           <p class="t-lead">Tri až päť tréningov týždenne podľa toho, či chceš schudnúť, nabrať svaly alebo udržať formu. Beh, posilňovňu aj kroky zapíšeš jednou vetou.</p>
-          <p>Kalórie za tréning ráta z tvojej váhy a dĺžky.<br>Keď zmeníš cieľ v profile, plán sa prepočíta.</p>
-          <p><a class="link" href="#otazky">Prečítať časté otázky</a></p>
+          <p class="t-lead">Kalórie za tréning ráta z tvojej váhy a dĺžky. Keď zmeníš cieľ v profile, plán sa prepočíta.</p>
         </div>
-        <div class="frame frame--split span-6 start-7">
-          <div class="stage stage--fade-br"><div class="at-rise to-edge" style="--w:420px;--ay:56px">
-            <div class="ui ui-panel ui-checks" data-ui="checklist">
+        <div class="span-6 start-7"><div class="plan__pic"><div class="ui ui-panel ui-checks" data-ui="checklist">
               <div class="ui-checks__head">
                 <div class="ui-title">Utorok · Celé telo A</div>
                 <span class="ui-spacer"></span>
@@ -453,28 +367,45 @@
                 <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Výpady, 2 × 10 na nohu</span></li>
                 <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Plank, 3 × 45 s</span></li>
               </ul>
-            </div>
-          </div></div>
-        </div>
+            </div></div></div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="otazky" aria-labelledby="otazky-h">
+  <section class="sec" id="instalacia" aria-labelledby="instalacia-h">
+    <div class="wrap setup">
+      <div>
+        <h2 id="instalacia-h">Pridaj si ho na plochu ako appku</h2>
+        <p class="t-lead">Bez obchodu s aplikáciami. Zaberie pár megabajtov a otvorí sa v celom okne.</p>
+        <div class="seg" role="tablist" aria-label="Zariadenie">
+          <button type="button" role="tab" id="os-ios" data-os="ios" aria-controls="p-ios" aria-selected="true">iPhone a iPad</button>
+          <button type="button" role="tab" id="os-android" data-os="android" aria-controls="p-android" aria-selected="false">Android</button>
+          <button type="button" role="tab" id="os-pc" data-os="pc" aria-controls="p-pc" aria-selected="false">Počítač</button>
+        </div>
+        <div id="p-ios" role="tabpanel" aria-labelledby="os-ios"><ol class="steps"><li><span>Otvor fit-mind.sk v Safari.</span></li><li><span>Ťukni na <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7l4-3.5L16 7M7 10.5H5.5v10h13v-10H17"/></svg> Zdieľať.</span></li><li><span>Vyber Pridať na plochu a potvrď Pridať.</span></li></ol></div>
+        <div id="p-android" role="tabpanel" aria-labelledby="os-android" hidden><ol class="steps"><li><span>Otvor fit-mind.sk v prehliadači Chrome.</span></li><li><span>Vpravo hore ťukni na tri bodky.</span></li><li><span>Vyber Pridať na plochu a potom Inštalovať.</span></li></ol><button type="button" class="btn btn--primary" data-install hidden>Nainštalovať FitMind</button></div>
+        <div id="p-pc" role="tabpanel" aria-labelledby="os-pc" hidden><ol class="steps"><li><span>Otvor fit-mind.sk v prehliadači Chrome alebo Edge.</span></li><li><span>Klikni na ikonu inštalácie vpravo v adresnom riadku.</span></li><li><span>Potvrď Inštalovať. FitMind dostane vlastné okno aj odkaz.</span></li></ol><button type="button" class="btn btn--primary" data-install hidden>Nainštalovať FitMind</button></div>
+      </div>
+      <div class="home" aria-hidden="true"><i></i><i></i><i></i><i></i><figure><img src="icons/icon-192.png" width="192" height="192" alt="" loading="lazy"><figcaption>FitMind</figcaption></figure><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <section class="sec" id="otazky" aria-labelledby="otazky-h">
     <div class="wrap">
       <div class="grid">
-        <div class="span-5">
+        <div class="span-5 faq__side">
           <h2 id="otazky-h">Otázky o FitMind</h2>
-          <p class="t-lead">Čo ľudia riešia pred registráciou.</p>
-          <p><a class="link" href="mailto:ahoj@fitmind.example">Napísať nám</a></p>
-          <div class="frame frame--photo faq__photo"><img class="frame__img" src="assets/img/photo-m81124206-960.jpg" srcset="assets/img/photo-m81124206-500.jpg 500w, assets/img/photo-m81124206-960.jpg 960w" sizes="(max-width: 639px) 660px, (max-width: 1023px) 100vw, 512px" width="960" height="600" alt="Ovsená kaša s čučoriedkami, šálka kávy a pohár mlieka" loading="lazy" decoding="async" data-source="library-057" data-subject="breakfast" style="object-position: 40% 55%"></div>
+          <p class="t-lead">Nenašiel si odpoveď? <a class="link" href="mailto:fitmind.supp@gmail.com">Napíš nám</a></p>
+          <figure class="shot faq__photo"><img src="assets/img/photo-m81124206-960.jpg" srcset="assets/img/photo-m81124206-500.jpg 500w, assets/img/photo-m81124206-960.jpg 960w" sizes="(max-width: 1023px) 100vw, 512px" width="960" height="600" alt="Ovsená kaša s čučoriedkami, šálka kávy a pohár mlieka" loading="lazy" decoding="async" data-source="library-057" data-subject="breakfast" style="object-position: 40% 55%"></figure>
         </div>
         <div class="faq span-6 start-7">
           <div class="faq__item"><h3>Koľko FitMind stojí?</h3><p>Nič. Všetky funkcie sú zadarmo, bez reklám a bez platobnej karty.</p></div>
           <div class="faq__item"><h3>Potrebuje tréner gramy?</h3><p>Nie. Odhadne bežnú porciu z opisu. Keď gramy poznáš, napíš ich a použije presné číslo.</p></div>
           <div class="faq__item"><h3>Odkiaľ berie tréner kalórie?</h3><p>Z našej databázy bežných jedál a z Open Food Facts pre balené produkty. Sú to odhady, nie laboratórne merania.</p></div>
-          <div class="faq__item"><h3>Funguje FitMind v mobile?</h3><p>Áno, v prehliadači a ako aplikácia pre Android. Na iPhone zatiaľ cez prehliadač. Účet a denník sú všade rovnaké.</p></div>
+          <div class="faq__item"><h3>Funguje na iPhone aj na Androide?</h3><p>Áno. Otvoríš ho v prehliadači a pridáš na plochu, potom sa správa ako appka. Rovnako na iPade, vo Windows aj na Macu. Účet a denník sú všade rovnaké.</p></div>
+          <div class="faq__item"><h3>Čo keď skener výrobok nepozná?</h3><p>Opíšeš hodnoty z obalu a FitMind si ich k tomu kódu zapamätá. Nabudúce ho už len naskenuješ.</p></div>
           <div class="faq__item"><h3>Čo keď tréner jedlo nepozná?</h3><p>Opýta sa na kalórie a zapamätá si ich. Nabudúce stačí napísať názov.</p></div>
+          <div class="faq__item"><h3>Kto vidí môj denník?</h3><p>Cez appku len ty. Tréner beží priamo v tvojom zariadení, správy neposiela žiadnej firme s umelou inteligenciou. Údaje si vieš stiahnuť aj zmazať.</p></div>
           <div class="faq__item"><h3>Nahradí FitMind lekára?</h3><p>Nie. Pri zdravotných ťažkostiach, v tehotenstve alebo pri poruchách príjmu potravy sa poraď s lekárom.</p></div>
         </div>
       </div>
@@ -486,7 +417,7 @@
   <div class="wrap">
     <div class="closing__cta close--type">
       <div class="section-head"><h2 id="close-h">Zapíš si prvé jedlo ešte dnes</h2></div>
-      <p class="t-small muted">Stačí e-mail a heslo.</p>
+      <p class="t-small muted">Stačí e-mail a heslo, alebo účet Google.</p>
       <a class="btn btn--primary btn--xl btn--wide" href="/register">Založiť účet zadarmo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
     <div class="closing__links">
@@ -495,9 +426,9 @@
           <a class="nav__logo footer__name" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>FitMind</a>
           <p class="footer__lede">Denník jedla a pohybu s AI trénerom.</p>
         </div>
-        <div class="span-2 start-7 footer__col"><h3>Tréner</h3><ul><li><a href="#trener">Denník</a></li><li><a href="#funkcie">Funkcie</a></li><li><a href="#databaza">Databáza</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Plány</h3><ul><li><a href="#pohyb">Tréning</a></li><li><a href="#otazky">Otázky</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Účet</h3><ul><li><a href="/login">Prihlásiť sa</a></li><li><a href="https://github.com/AdrianMarjak00/FitMind">Zdrojový kód</a></li></ul></div>
+        <div class="span-2 start-7 footer__col"><h3>Appka</h3><ul><li><a href="#trener">Tréner</a></li><li><a href="#funkcie">Funkcie</a></li><li><a href="#instalacia">Inštalácia</a></li><li><a href="/ukazka">Ukážka</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Pomoc</h3><ul><li><a href="#otazky">Otázky</a></li><li><a href="mailto:fitmind.supp@gmail.com">Napísať nám</a></li><li><a href="/sukromie">Súkromie</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Účet</h3><ul><li><a href="/login">Prihlásiť sa</a></li><li><a href="/register">Založiť účet</a></li><li><a href="/review">Recenzie</a></li><li><a href="https://github.com/AdrianMarjak00/FitMind">Zdrojový kód</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 FitMind</span>
@@ -511,6 +442,7 @@
   <a class="btn btn--primary" href="/register">Založiť účet zadarmo</a>
 </nav>
 <script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/site/main.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 </body>

@@ -4,7 +4,7 @@
   <div class="container">
     <header class="page-header">
 
-      <h1 class="title-lg">Tvoj tréningový <span>plán</span></h1>
+      <h1 class="title-lg">Tvoj tréningový plán</h1>
       <p class="subtitle">
         {{ plan.title }}. {{ plan.summary }}
         @if (!isLoggedIn) { Po prihlásení ho prispôsobím tvojmu cieľu a úrovni aktivity. }
@@ -18,10 +18,10 @@
       </div>
     </header>
 
-    <div class="training-grid plan-grid">
+    <div class="training-grid plan-grid" [class.is-four]="plan.days.length === 4">
       @for (day of plan.days; track day.day) {
       <mat-card class="training-card plan-card">
-        <div class="card-tag">{{ day.day | uppercase }}</div>
+        <div class="card-tag">{{ day.day }}</div>
         <mat-card-header>
           <div mat-card-avatar class="icon-wrapper">
             <mat-icon>bolt</mat-icon>
@@ -46,12 +46,12 @@
     </div>
 
     <div class="plan-tips">
-      <h3><mat-icon>lightbulb</mat-icon> Tipy k plánu</h3>
+      <h3>Tipy k plánu</h3>
       <ul>
         @for (tip of plan.tips; track tip) { <li>{{ tip }}</li> }
       </ul>
       <a mat-raised-button class="buy-btn primary" [routerLink]="isLoggedIn ? '/ai-chat' : '/register'">
-        {{ isLoggedIn ? 'Zapísať tréning v AI chate' : 'Vytvoriť účet zadarmo' }}
+        {{ isLoggedIn ? 'Zapísať tréning trénerovi' : 'Vytvoriť účet zadarmo' }}
       </a>
     </div>
   </div>

@@ -1,3 +1,4 @@
+import { NotifyService } from '../services/notify.service';
 import { Component, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Review } from '../models/review.interface';
@@ -26,6 +27,7 @@ export class Reviews {
   // Použitie inject() je v novom Angulari modernejšie
   private reviewsService = inject(ReviewsService);
   private fb = inject(FormBuilder);
+  private notify = inject(NotifyService);
 
   reviews$: Observable<Review[]>;
   reviewForm: FormGroup;
@@ -85,7 +87,7 @@ export class Reviews {
 
       } catch (error) {
         console.error('Chyba pri odosielaní recenzie:', error);
-        alert('Ups! Nepodarilo sa odoslať recenziu. Skúste to prosím neskôr.');
+        this.notify.error('Recenziu sa nepodarilo odoslať. Skús to neskôr.');
       } finally {
         this.isSubmitting = false;
       }

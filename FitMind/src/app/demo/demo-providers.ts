@@ -1,0 +1,114 @@
+import { ApplicationConfig, Injectable } from '@angular/core';
+import { EMPTY, Observable, of } from 'rxjs';
+import { CoachEntries, CustomFood, EntryType } from '../ai/context';
+import { AuthService } from '../services/auth.service';
+import { FitDataService, StoredConversation, StoredMessage } from '../services/fit-data.service';
+import { UserFitnessService } from '../services/user-fitness.service';
+import { DEMO_PROFILE, DEMO_UID, buildDemoEntries } from './demo-data';
+import { leaveDemo } from './demo-mode';
+
+const DEMO_USER = {
+  uid: DEMO_UID, email: DEMO_PROFILE.email, emailVerified: true, displayName: DEMO_PROFILE.firstName, providerData: []
+};
+
+/** Dáta ukážky v pamäti. Rovnaké metódy ako FitDataService, bez Firestore. */
+@Injectable()
+class DemoDataService {
+  profile: any = { ...DEMO_PROFILE };
+  private all = buildDemoEntries();
+  private foods: CustomFood[] = [];
+  private conversations: StoredConversation[] = [];
+  private messages = new Map<string, StoredMessage[]>();
+  private nextId = 1;
+
+  async getProfile() { return { ...this.profile }; }
+
+  async getEntries(_uid: string, type: EntryType, days = 30, max = 100, until: Date | null = null): Promise<any[]> {
+    const from = new Date();
+    from.setHours(0, 0, 0, 0);
+    from.setDate(from.getDate() - (Math.max(1, days) - 1));
+    return this.all[type]
+      .filter(e => new Date(e.timestamp) >= from && (!until || new Date(e.timestamp) <= until))
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+      .slice(0, max)
+      .map(e => ({ ...e }));
+  }
+
+  async addEntry(_uid: string, type: EntryType, data: any): Promise<string> {
+    const { date, id: _id, timestamp, ...rest } = data || {};
+    const id = `demo-new-${this.nextId++}`;
+    this.all[type].push({ ...rest, id, timestamp: new Date(date || timestamp || Date.now()).toISOString() });
+    return id;
+  }
+
+  async deleteEntry(_uid: string, type: EntryType, id: string): Promise<void> {
+    this.all[type] = this.all[type].filter(e => e.id !== id);
+  }
+
+  async getCoachEntries(uid: string): Promise<CoachEntries> {
+    const [food, exercise, weight, mood, sleep, stress] = await Promise.all([
+      this.getEntries(uid, 'food', 7, 200), this.getEntries(uid, 'exercise', 7), this.getEntries(uid, 'weight', 30, 30),
+      this.getEntries(uid, 'mood', 7, 30), this.getEntries(uid, 'sleep', 7, 30), this.getEntries(uid, 'stress', 7, 30)
+    ]);
+    return { food, exercise, weight, mood, sleep, stress };
+  }
+
+  async getCustomFoods() { return [...this.foods]; }
+  async saveCustomFood(_uid: string, food: CustomFood) { this.foods.push(food); }
+
+  async getConversations() { return [...this.conversations]; }
+
+  async createConversation(_uid: string, title = 'Nová konverzácia'): Promise<string> {
+    const id = `demo-chat-${this.nextId++}`;
+    const now = new Date().toISOString();
+    this.conversations.unshift({ id, title, createdAt: now, updatedAt: now, lastMessage: '' });
+    this.messages.set(id, []);
+    return id;
+  }
+
+  async deleteConversation(_uid: string, id: string) {
+    this.conversations = this.conversations.filter(c => c.id !== id);
+    this.messages.delete(id);
+  }
+
+  async getMessages(_uid: string, id: string) { return [...(this.messages.get(id) || [])]; }
+
+  async saveExchange(_uid: string, id: string, question: string, answer: string, title?: string) {
+    const timestamp = new Date().toISOString();
+    this.messages.get(id)?.push(
+      { role: 'user', content: question, timestamp }, { role: 'assistant', content: answer, timestamp });
+    const chat = this.conversations.find(c => c.id === id);
+    if (chat) Object.assign(chat, { updatedAt: timestamp, lastMessage: answer.slice(0, 60) }, title ? { title } : {});
+  }
+
+  async exportAll() { return { profile: this.profile, ...this.all }; }
+  async deleteAllData() { /* v ukážke niet čo mazať */ }
+}
+
+const data = new DemoDataService();
+
+/** Vždy „prihlásený“ vymyslený používateľ; odhlásenie ukážku zavrie. */
+@Injectable()
+class DemoAuthService {
+  getCurrentUser(): Observable<any> { return of(DEMO_USER); }
+  isAdmin() { return of(false); }
+  logout(): Observable<void> { leaveDemo('/'); return EMPTY; }
+  isEmailVerified() { return true; }
+  sendVerificationEmail() { return EMPTY; }
+  needsPassword() { return false; }
+  async deleteAccount() { leaveDemo('/'); }
+}
+
+@Injectable()
+class DemoUserFitnessService {
+  getUserProfile(): Observable<any> { return of({ ...data.profile }); }
+  updateProfile(_uid: string, updates: any): Observable<void> { Object.assign(data.profile, updates); return of(undefined); }
+}
+
+export const demoConfig: ApplicationConfig = {
+  providers: [
+    { provide: FitDataService, useValue: data },
+    { provide: AuthService, useClass: DemoAuthService },
+    { provide: UserFitnessService, useClass: DemoUserFitnessService }
+  ]
+};

@@ -2,8 +2,8 @@
 
 .diet-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 30px;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
 }
 
 .diet-card {
@@ -101,8 +101,6 @@
   font-size: 0.85rem;
   line-height: 1.5;
   margin-bottom: 20px;
-  padding-left: 10px;
-  border-left: 2px solid $primary;
 }
 
 /* AI CHAT SEKCOA */
@@ -113,20 +111,11 @@
 
 .ai-card {
   position: relative;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
+  background: $surface;
   border: 1px solid rgba($primary, 0.2);
   border-radius: 20px;
   padding: 40px;
   overflow: hidden;
-  backdrop-filter: blur(20px);
-  transition: all 0.4s ease;
-
-  &:hover {
-    border-color: rgba($primary, 0.5);
-    transform: translateY(-5px);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-    .ai-card-glow { opacity: 0.6; }
-  }
 }
 
 .ai-content {
@@ -190,15 +179,6 @@
   }
 }
 
-.ai-card-glow {
-  position: absolute;
-  top: -50%; right: -10%;
-  width: 400px; height: 400px;
-  background: none;
-  opacity: 0.3;
-  pointer-events: none;
-  transition: opacity 0.4s ease;
-}
 
 @media (max-width: 600px) {
   .card-img-wrapper { height: 160px; }
@@ -244,7 +224,8 @@
   }
 
   .pill-group {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     color: $muted;
@@ -255,6 +236,8 @@
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 100px;
       color: $ink-soft;
+      min-width: 44px;
+      min-height: 44px;
       padding: 6px 14px;
       font-weight: 600;
       cursor: pointer;
@@ -267,7 +250,7 @@
 
   .my-plan-meals {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
     gap: 16px;
   }
 
@@ -286,7 +269,7 @@
       text-transform: none;
     }
     .my-meal-label { color: $primary; }
-    .my-meal-kcal { color: $gold; }
+    .my-meal-kcal { color: $ink; font-variant-numeric: tabular-nums; }
     h3 { color: $ink; font-size: 1.02rem; margin: 10px 0 8px; line-height: 1.35; }
     .my-meal-ingredients { color: $ink-soft; font-size: 0.86rem; line-height: 1.5; margin: 0 0 10px; }
     .my-meal-macros { color: $muted; font-size: 0.78rem; margin: 0; }

@@ -1,0 +1,134 @@
+@use 'theme' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: calc(12px + var(--fm-safe-top)) 16px calc(16px + var(--fm-safe-bottom));
+  box-sizing: border-box;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  h2 { margin: 0; padding: 0; font-size: 1.25rem; font-weight: $display-weight; &::before { display: none; } }
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid $line;
+  border-radius: $radius-sm;
+  background: $surface-2;
+  color: $ink;
+  cursor: pointer;
+}
+
+.view {
+  position: relative;
+  flex: 1;
+  min-height: 220px;
+  overflow: hidden;
+  border-radius: $radius-md;
+  background: #000;
+
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  &.is-off { background: $surface-2; video { display: none; } }
+}
+
+.off {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 24px;
+  color: $ink-soft;
+  text-align: center;
+  line-height: 1.5;
+}
+
+// hľadáčik: zvyšok obrazu stmavne, línia chodí hore-dole, kým hľadáme
+.frame {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(78%, 340px);
+  aspect-ratio: 1.55;
+  max-height: 80%;
+  border: 2px solid $ink;
+  border-radius: $radius-md;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+  transition: border-color $dur-fast $ease-out;
+
+  i {
+    position: absolute;
+    inset: 0 10px auto;
+    height: 100%;
+    animation: scan 2.4s ease-in-out infinite alternate;
+    &::before { content: ''; display: block; height: 2px; background: $primary; }
+  }
+  &.is-hit { border-color: $primary; i { animation: none; opacity: 0; } }
+}
+
+@keyframes scan { from { transform: translateY(8%); } to { transform: translateY(90%); } }
+
+.torch { position: absolute; right: 12px; bottom: 12px; &[aria-pressed='true'] { background: $primary; color: $primary-ink; } }
+
+.status { min-height: 3em; margin: 12px 0 8px; color: $ink; line-height: 1.5; text-align: center; display: grid; place-items: center; &.is-empty { min-height: 0; margin: 8px 0; } }
+
+form {
+  display: flex;
+  gap: 8px;
+
+  input[type='text'] {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    box-sizing: border-box;
+    padding: 0 14px;
+    border: 1px solid $line-strong;
+    border-radius: $radius-sm;
+    background: $surface-2;
+    color: $ink;
+    font: inherit;
+    font-size: 1rem;
+    &::placeholder { color: $muted; }
+  }
+
+  button, .photo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    height: 48px;
+    box-sizing: border-box;
+    padding: 0 16px;
+    border: 1px solid $line-strong;
+    border-radius: $radius-sm;
+    background: none;
+    color: $ink;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    &:disabled { color: $faint; cursor: default; }
+  }
+  .photo:focus-within { outline: 2px solid $primary; outline-offset: 2px; }
+}
+
+.source { margin: 12px 0 0; color: $muted; font-size: 0.8125rem; text-align: center; a { color: $ink-soft; } }
+
+@media (prefers-reduced-motion: reduce) { .frame i { animation: none; top: 45%; } }
+
+// telefón na šírku: kamera vľavo, ovládanie vpravo
+@media (max-height: 500px) and (orientation: landscape) {
+  :host { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto auto; column-gap: 16px; }
+  .view { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
+  header, .status, form, .source { grid-column: 2; }
+}

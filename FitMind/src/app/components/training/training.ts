@@ -10,6 +10,7 @@ import { Subscription } from 'rxjs';
 
 import { PaymentService, SubscriptionStatus } from '../../services/payment.service';
 import { AuthService } from '../../services/auth.service';
+import { NotifyService } from '../../services/notify.service';
 import { AiService } from '../../services/ai.service';
 import { CoachContext, EMPTY_ENTRIES } from '../../ai/context';
 import { WorkoutPlan, buildWorkoutPlan } from '../../ai/planner';
@@ -49,7 +50,8 @@ export class Training implements OnInit, OnDestroy {
     private paymentService: PaymentService,
     private authService: AuthService,
     private aiService: AiService,
-    private router: Router
+    private router: Router,
+    private notify: NotifyService
   ) {
     this.paymentsEnabled = this.paymentService.enabled;
   }
@@ -98,7 +100,7 @@ export class Training implements OnInit, OnDestroy {
 
   buyPlan(planType: string): void {
     if (!this.isLoggedIn) {
-      alert('Pre výber plánu sa musíte prihlásiť.');
+      this.notify.error('Najprv sa prihlás, potom si vyber plán.');
       this.router.navigate(['/login']);
       return;
     }
@@ -126,7 +128,7 @@ export class Training implements OnInit, OnDestroy {
         this.isLoading = false;
         this.loadingPlan = null;
         console.error('Error creating checkout session:', err);
-        alert('Nepodarilo sa spustiť proces. Skúste to znova.');
+        this.notify.error('Platbu sa nepodarilo otvoriť. Skús to znova.');
       }
     });
   }
@@ -141,7 +143,7 @@ export class Training implements OnInit, OnDestroy {
       error: (err) => {
         this.isLoading = false;
         console.error('Error opening customer portal:', err);
-        alert('Nepodarilo sa otvoriť správu predplatného.');
+        this.notify.error('Správu predplatného sa nepodarilo otvoriť.');
       }
     });
   }
