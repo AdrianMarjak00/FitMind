@@ -16,7 +16,8 @@ export function norm(input: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     // tisíce pri kalóriách: "1 200 kcal", "1,200 kcal" aj "1.200 kcal" je 1200, "12 500 kJ" je 12500
-    .replace(/(^|[^\d.,])([1-9]\d?)[.,\s](\d{3})(?=\s*(?:kcal|kal|cal|kj))/g, '$1$2$3')
+    // (dve trojice s medzerou sú gramy a kalórie, "150 200 kcal", len "120 000 kJ" nie: číslo sa nulou nezačína)
+    .replace(/(^|[^\d.,])([1-9]\d?[.,\s]\d{3}|[1-9]\d\d[.,]\d{3}|[1-9]\d\d\s0\d\d)(?=\s*(?:kcal|kal|cal|kj))/g, (_all, gap, n) => gap + n.replace(/\D/g, ''))
     .replace(/(\d),(\d)/g, '$1.$2')
     .replace(/(\d)\s*x\b/g, '$1 x ')
     .replace(/(\d)([a-z])/g, '$1 $2')
