@@ -173,7 +173,7 @@ const BASE_TOPICS: Topic[] = [
     id: 'lose',
     why: () => 'Telo siaha do zásob len vtedy, keď dostane menej energie, než spáli. Mierny deficit stačí: pri prísnej diéte strácaš aj svaly, rastie hlad a väčšina ľudí to nevydrží.',
     // „schudnúť z brucha“ má vlastnú tému
-    match: /^(?!.*\bschudn\w* (?:\w+ ){0,3}?(?:z|na) bruch).*?(?:schudn|(?:^|[^en])chudn|zhodit|zhadzov|spalit tuk|spalovanie tuk|dieta|dietu|redukci|kalorick\w* deficit)/,
+    match: /^(?!.*\bschudn\w* (?:\w+ ){0,3}?(?:z|na) bruch).*?(?:schudn|aby (?:som|sme) (?:\w+ ){0,2}?schud|(?:^|[^en])chudn|zhodit|zhadzov|spalit tuk|spalovanie tuk|dieta|dietu|redukci|kalorick\w* deficit)/,
     answer: (ctx, text = '') => {
       const target = targetCalories(ctx);
       const maintenance = Math.round(tdee(ctx));

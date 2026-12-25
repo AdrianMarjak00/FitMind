@@ -38,6 +38,8 @@ export function twoAsks(message: string): [string, string] | null {
 
 interface More { topic: RegExp; ask: RegExp; say: (ctx: CoachContext) => string; intent: string; }
 const MORE: More[] = [
+  { topic: /^senior$/, ask: /\b(?:ako dlho|kolko minut|kolkokrat|ako casto|kolko krat)\b/, intent: 'topic:senior',
+    say: () => '⏱️ **Chôdza 20 až 30 minút väčšinu dní**, pokojne rozdelená na dvakrát či trikrát po 10 minút. K tomu dvakrát týždenne 15 až 20 minút sily (vstávanie zo stoličky, kliky o stenu) a pár minút rovnováhy denne.\n\nZačni tým, čo zvládneš bez bolesti, a každý týždeň pridaj 2 až 5 minút. Mierne ťahanie v svaloch je v poriadku. Ak ťa kĺb bolí aj na druhý deň alebo opuchne, uber a ukáž ho lekárovi.' },
   { topic: /^belly$/, ask: /\bda sa\b|\bide to\b|\bmozne\b|\bako (?:teda|potom|na to|sa ho|sa toho)\b|\bco (?:teda|potom|s tym|mam robit)\b/, intent: 'topic:belly',
     say: ctx => `🎯 Len z brucha nie, ale brucho sa ti zmenší spolu s celým telom, takže áno, dá sa to.\n\n  • jedz mierne pod svojou potrebou${targetCalories(ctx) ? `, u teba okolo **${targetCalories(ctx)} kcal** denne` : ''}\n  • bielkoviny ku každému jedlu a 2 – 3× týždenne posilňovanie, aby mizol tuk a nie sval\n  • menej alkoholu, viac spánku a krokov, na pás to býva najviac vidieť\n\nMeraj si raz za dva týždne obvod pása. Prvé centimetre ubudnú často skôr, než sa pohne váha.` },
   { topic: /^(?:lose|belly)$/, ask: /\bbez (?:cvic|pohyb|sport|posil|trening|fitk|behan)\w*|\bneznasam cvic|\bnechcem cvic/, intent: 'topic:lose',

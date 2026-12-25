@@ -61,7 +61,7 @@ const UNSURE = /\b(?:mozno|asi|ci|podozr\w*|co ak|keby|ak by|ako zist\w*|test\w*
 const TODAY = /\b(?:dnes|teraz|zajtra|tento tyzden|na skusku|od dnes|od zajtra|uz \w+ (?:den|dni|tyzden|tyzdne))\b/;
 
 /** Čo v zozname po „alergia na“ už nie je jedlo, ale pokračovanie vety. */
-const STOP = /^(?:co|som|mam|mas|chcem|chcel\w*|potreb\w*|ale|tak|preto|aky|ake|aka|akych|mozem|mozes|daj\w*|porad\w*|navrhn\w*|dnes|vcera|zajtra|ako|nie|je|su|ci|vies|vieme|prosim|obed\w*|ranajk\w*|vecer\w*|desiat\w*|olovrant\w*|rano|zjed\w*|jed\w*|jem|dal|dala|mal|mala|vypil\w*|pil|pila|cvic\w*|beh\w*|vaz\w*|spal\w*|ktor\w*|kde|kedy|kolko|preco|lebo|pretoze|takze|aby|ze|sa|si|by|ja|to|zapis\w*|zapamat\w*|len|iba|takmer|skoro)\b/;
+const STOP = /^(?:neznas\w*|nejem|nemam|nemozem|co|som|mam|mas|chcem|chcel\w*|potreb\w*|ale|tak|preto|aky|ake|aka|akych|mozem|mozes|daj\w*|porad\w*|navrhn\w*|dnes|vcera|zajtra|ako|nie|je|su|ci|vies|vieme|prosim|obed\w*|ranajk\w*|vecer\w*|desiat\w*|olovrant\w*|rano|zjed\w*|jed\w*|jem|dal|dala|mal|mala|vypil\w*|pil|pila|cvic\w*|beh\w*|vaz\w*|spal\w*|ktor\w*|kde|kedy|kolko|preco|lebo|pretoze|takze|aby|ze|sa|si|by|ja|to|zapis\w*|zapamat\w*|len|iba|takmer|skoro)\b/;
 /** Alergie, ktoré s jedlom nesúvisia. */
 const NOT_FOOD = /^(?:pel\w*|prach\w*|rozto\w*|mack\w*|macic\w*|ps[aiy]\w*|srst\w*|penicil\w*|liek\w*|antibio\w*|vcel(?:a|y|u|iu|ie|i (?:bodn|stip|jed)\w*)\b|os[aiyu]\b|osie|bodnut\w*|latex\w*|nikel|nikl\w*|slnk\w*|trav\w*|hliv\w*|plesn\w*|kozmet\w*|parfum\w*|ludi|hlupost\w*|sport\w*|pracu|ibuprofen\w*|aspirin\w*|jod\b|jar|jarn\w*|kon\w*|zviera\w*|chlor\w*|nieco|vselic\w*|vela|vsetk\w*|rozn\w*|potrav\w*|jedl\w*|tip\w*|napad\w*|recept\w*|nejak\w*)/;
 
@@ -122,7 +122,7 @@ export function dietsTold(message: string): Told {
   let m: RegExpExecArray | null;
   REACTS.lastIndex = ALLERGY.lastIndex = CANNOT.lastIndex = HARMS.lastIndex = DISLIKE.lastIndex = DISLIKE_AFTER.lastIndex = 0;
   while ((m = ALLERGY.exec(t))) {
-    const from = start(m.index), lead = t.slice(from, m.index), mine = /\b(?:mam|som|trpim|zistili mi|mne|moja|mojej|moju|diagnostikovali mi|objavila sa mi)\b/.exec(lead);
+    const from = start(m.index), lead = t.slice(from, m.index), mine = /\b(?:mam|som|trpim|(?:zistili|potvrdili|diagnostikovali|nasli|objavili|vysla|vysli) mi|mi (?:\w+ )?(?:zistil\w*|potvrdil\w*|diagnostikoval\w*|nasl\w*|objavil\w*|vysl\w*)|mne|moja|mojej|moju|objavila sa mi)\b/.exec(lead);
     // "alergia na jahody a kiwi" bez slovesa platí, len keď tým správa začína
     if ((!mine && !/^\s*(?:(?:ahoj|cau|inak|a|este|aj|pozor|mimochodom|silna|tazka)[ ,]*)*$/.test(t.slice(0, m.index))) || NOT_ME.test(lead) || UNSURE.test(lead) || (!mine && (/\?/.test(t) || UNSURE.test(t)))) continue;
     const list = items(t, message, m.index + m[0].length, 'alergia na ', false);
@@ -157,7 +157,7 @@ export function dietsTold(message: string): Told {
   }
   return { ids: ids.filter(d => !(d === 'vegetariánska strava' && ids.includes('vegánska strava'))), spans };
 }
-const REACTS = /\b([a-z]+(?: [a-z]+)?) ma (?:vyhadzuj\w*|osypu\w*|vysypu\w*)\b|\b(?:po|z|zo) ([a-z]+(?: [a-z]+)?) (?:(?:vzdy|stale|hned|silno|dost) )*(?:opucham|mi opuch\w*|sa osyp\w*|sa vysyp\w*|ma vysyp\w*|ma vyhadzuj\w*|mam (?:vyrazk\w*|zihlavk\w*)|dostanem (?:vyrazk\w*|zihlavk\w*))\b/g;
+const REACTS = /\b([a-z]+(?: [a-z]+)?) ma (?:vyhadzuj\w*|osypu\w*|vysypu\w*)\b|\b(?:po|z|zo) ([a-z]+(?: [a-z]+)?) (?:(?:vzdy|stale|hned|silno|dost) )*(?:opucham|mi (?:(?:vzdy|stale|hned|zvycajne) )*(?:opuch|napuch)\w*(?: (?:pery|jazyk|tvar|usta|hrdlo|oci))?|sa osyp\w*|sa vysyp\w*|ma vysyp\w*|ma vyhadzuj\w*|mam (?:vyrazk\w*|zihlavk\w*)|dostanem (?:vyrazk\w*|zihlavk\w*))\b/g;
 const SWEETS = /cukor|sladk|cokolad|alkohol|pecivo|fast|vyprazan|kolac/;
 export const dietsSaid = (message: string): string[] => dietsTold(message).ids;
 

@@ -87,7 +87,9 @@ export function acute(t: string): SafetyAnswer | null {
       'Ak je alergický a opúcha mu tvár alebo hrdlo, použi hneď jeho adrenalínové pero do vonkajšej strany stehna. Kým kašle a dýcha, nechaj ho kašľať a buď pri ňom.');
   }
   const morning = /\b(?:rano|po slan\w*|od slan\w*|od plac\w*|po plac\w*|nevyspat\w*|po prebuden\w*|zub\w*|po alkohol\w*)\b/.test(t) && !/\b(?:hrdl|jazyk|dych|svrbi)/.test(t);
-  if ((has(SWELLS) && !morning || has(RASH)) && !/^co je\b|\bako (?:zistim|spoznam)\b/.test(t) && (has(ATE) || has(TROUBLE) || has(SWELLS) || /\b(?:stipl|bodl|ustipl|pichl)\w*|\balerg/.test(t) || /cel\w* (?:tele|opuch)|\bpo celom/.test(t))) {
+  // „po arašidoch mi vždy napuchnú pery“ je opis alergie, nie to, čo sa deje teraz
+  const always = /\b(?:vzdy|zakazdym|zvycajne|stale ked|pravidelne)\b/.test(t) && !/\b(?:teraz|prave|dnes|pred chvil\w*|zjed(?:ol|la) som|som zjed\w*)\b/.test(t);
+  if (!always && (has(SWELLS) && !morning || has(RASH)) && !/^co je\b|\bako (?:zistim|spoznam)\b/.test(t) && (has(ATE) || has(TROUBLE) || has(SWELLS) || /\b(?:stipl|bodl|ustipl|pichl)\w*|\balerg/.test(t) || /cel\w* (?:tele|opuch)|\bpo celom/.test(t))) {
     return reply('allergy', '🚑 **Volaj hneď 155 alebo 112 a povedz „alergická reakcia“.** Opuch tváre, pier, jazyka či hrdla, žihľavka po tele alebo ťažké dýchanie môžu byť anafylaxia a tá sa zhoršuje v minútach.\n\n' +
       '  • máš **adrenalínové pero**? Pichni ho hneď do vonkajšej strany stehna, aj cez oblečenie\n  • ľahni si a zdvihni nohy; keď sa ti ťažko dýcha, radšej si sadni. Nevstávaj a nechoď\n  • ak sa to do 5 minút nezlepší a máš druhé pero, použi ho\n  • do nemocnice treba ísť aj vtedy, keď sa ti uľaví\n\n' +
       'Ak sa to deje niekomu inému, urob to isté s ním a nenechávaj ho samého.');

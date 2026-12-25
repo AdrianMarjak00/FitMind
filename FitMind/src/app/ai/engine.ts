@@ -17,6 +17,7 @@ import {
   CoachContext, bmi, bmiLabel, bmr, careful, currentWeight, dayTotals, firstName, leastCalories,
   Memory, num, proteinTarget, sortByTime, targetCalories, tdee, toEntryDay
 } from './context';
+import { care } from './care';
 import { habitsTold, healthOf, healthTold } from './health';
 import { ASKS, ASKS_LAST, INSIDE, Meal, Segment, When, findMeal, findWhen, segment } from './clauses';
 import { answerHistory, verdict, rangeOf, twoDays } from './history';
@@ -257,6 +258,8 @@ function decide(message: string, first: EngineResult, ctx: CoachContext): Engine
   if (guess.id === 'starving' && first.intent === 'topic:no-sleep' && /\b(?:nespim|nespal\w*|nezaspim)\b/.test(norm(message)) && !/\b(?:jem|jest|jedl\w*|jedol|jedenie|sust\w*|hlad\w*|nejem|nejest|usta|ust)\b/.test(norm(message))) return first;
   // jednoznačná téma („funguje to na iPhone?“)
   if (TOPICS.some(t => t.sure && first.intent === `topic:${t.id}`) && !danger) return first;
+  // odpoveď šitá na chorobu či dieťa je presnejšia než všeobecné „opýtaj sa lekára“
+  if (first.firm && /^(?:medical|pregnancy)$/.test(guess.id) && /^topic:(?:diabetes|salt|caffeine|period|kids|elder-eating)$/.test(first.intent)) return first;
   // "odpadla som od smiechu", "teplota v izbe": slová znejú vážne, veta nie
   if (danger && literal(norm(message)) !== norm(message) || guess.id === 'crisis' && carefulTraining(norm(message))) return first;
   if (first.fallback) return (guess.p >= 0.3 ? rescue(message, ctx, guess) : guess.p >= 0.12 ? unsure(message, ctx, guess) : null) || either(first, guess);
@@ -363,7 +366,7 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
   }
   const denied = dietDenied(text);
   if (denied && tokens(full).length <= 8) return { text: '👌 V poriadku. Žiadne také obmedzenie zapísané nemáš, jedlá ti vyberám bez neho.', actions: [], intent: 'diet', memory: ctx.memory };
-  if (/\b(?:ake|co za|moje) (?:mam |su moje |mas zapisan\w* )?(?:alergi|obmedzen|diet|intoleranc)\w*|\bmam (?:u teba )?(?:zapisan|ulozen)\w* (?:nejak\w* )?(?:alergi|obmedzen|diet)/.test(full) && tokens(full).length < 9) {
+  if (/^(?:a |tak )?(?:co (?:vsetko )?(?:nesmiem|nemozem|nejem)|na co mam alergiu|(?:pamatas|vies) si? ?(?:este )?(?:moj\w*|na co|co) (?:alergi|mam alergi|nesmiem|nemozem|nejem)\w*)(?: jest| mat)?(?: (?:pamatas|vies|pamataj)\b.*)?$|\b(?:ake|co za|moje) (?:mam |su moje |mas zapisan\w* )?(?:alergi|obmedzen|diet|intoleranc)\w*|\bmam (?:u teba )?(?:zapisan|ulozen)\w* (?:nejak\w* )?(?:alergi|obmedzen|diet)/.test(full) && tokens(full).length < 9) {
     return { text: known.length ? `📌 Máš zapísané: **${known.join(', ')}**. Podľa toho vyberám jedlá aj jedálničky. Zrušíš to napríklad vetou „${howToDrop(known[0])}“.` : '📌 Zatiaľ nemáš zapísané žiadne obmedzenie. Stačí napísať napríklad „mám celiakiu“, „mám alergiu na orechy“ alebo „nemám rád ryby“ a budem to brať do úvahy.', actions: [], intent: 'diet', memory: ctx.memory };
   }
   // "mám celiakiu, čo na obed?": platí to už pre túto odpoveď a aj pre všetky ďalšie
@@ -380,7 +383,7 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
   const first = answer(say, ctx);
   let { firm: _firm, weak: _weak, ...result } = decide(say, first, ctx);
   if (!ctx.pending && !heard.ids.length) result = twoAnswers(say, result, ctx) || result;
-  const swells = heard.ids.length > 0 && /\bopuch|\bosypem|\bzihlavk|\bvyrazk/.test(full);
+  const swells = heard.ids.length > 0 && /\bopuch|\bnapuch|\bosypem|\bzihlavk|\bvyrazk/.test(full);
   // "nemám rád cottage" po tipoch na jedlo: rovno ponúkne iné
   const swaps = !!ctx.memory?.ask && result.intent === 'meal' && !allergy;
   if (!rest && !swaps && !/^topic:(?:lactose|vegan)$/.test(result.intent) || heard.ids.length && /^(?:nutrition|fallback|need|compare)$/.test(result.intent) && !result.actions.length) {
@@ -391,8 +394,14 @@ export function respond(message: string, ctx: CoachContext): EngineResult {
   // rada pre všetkých môže obsahovať niečo, čo práve tento človek nesmie
   // rady pre vegánov a pri laktóze počítajú s tým hlavným, ale nie s ďalšími obmedzeniami
   const checked = /^topic:vegan/.test(result.intent) ? mine.filter(d => !/^veg|mlieka|laktóz/.test(d)) : /^topic:lactose/.test(result.intent) ? mine.filter(d => !/mlieka|laktóz/.test(d)) : mine;
-  const bad = /^(?:topic:|need|pantry|nutrition|compare|insight|weekly)/.test(result.intent) ? clashes(result.text, checked) : [];
+  const bad = !/^🚫/.test(result.text) && /^(?:topic:|need|pantry|nutrition|compare|insight|weekly)/.test(result.intent) ? clashes(result.text, checked) : [];
   if (bad.length) result.text += `\n\n⚠️ Máš zapísané **${mine.join(', ')}**, preto z toho vynechaj: ${bad.join(', ')}${mine.some(d => /laktóz|lepk/.test(d)) ? ', alebo siahni po verzii, ktorá ti neublíži' : ''}.`;
+  // „a čo nutella s chlebom“: hodnoty sú pekné, ale nesmie ju
+  const looked = /^(?:nutrition|compare)$/.test(result.intent) && !/🚫|⚠️/.test(result.text) ? conflicts((result.memory?.foods || []).map(baseName), mine.filter(isAllergy)) : [], stop = looked.find(c => c.sure) || looked[0];
+  if (stop) result.text = `${stop.sure ? '🚫 **Toto radšej nie.**' : '⚠️ **Pozor.**'} ${same(stop) ? 'Máš zapísané' : `${stop.food}: ${stop.sure ? 'bežne to obsahuje' : 'môže to obsahovať'} ${stop.part} a máš zapísané`} **${stop.diet}**.\n\n${result.text}`;
+  // „zjedla som celú vaničku a hanbím sa“
+  if (result.intent === 'log' && /\bhanb\w*|\bvycitk\w*|\bzlyhal\w*|\bprevinil\w*|\bsom hrozn\w*/.test(full)) result.text += '\n\n💚 Za jedlo sa hanbiť netreba, jeden deň nič nepokazí. Ďalšie jedlo si daj normálne, nič nevynechávaj a netrestaj sa. Ak sa ti to stáva často a trápi ťa to, **Chuť žiť 0800 221 080** poradí zadarmo a anonymne.';
+  if (result.intent === 'log' && healthOf(ctx.profile, ctx.health).has('pregnant') && /\bzle\b|\bvraca\w*|\bnevolnos\w*/.test(full)) result.text += '\n\n🤰 Pri nevoľnosti pomáhajú malé suché sústa hneď ráno, jesť každé dve hodiny a piť po dúškoch. Ak neudržíš ani vodu, volaj **gynekológa**.';
   // zapísal si niečo, na čo má alergiu
   const ate = result.intent === 'log' && !/bezlepk|bez lepk|bezlakt|rastlinn|vegansk|sojov|mandlov|bez (?:mliek|vaj|orech)/.test(full) ? result.actions.filter(a => a.kind === 'save' && a.type === 'food' && !toEntryDay((a as any).data, ctx.now)).map(a => baseName(String((a as any).data.name))) : [];
   const risky = conflicts(ate, mine.filter(isAllergy)).filter(c => c.sure);
@@ -561,6 +570,8 @@ function answer(message: string, ctx: CoachContext): EngineResult {
 
   // zdravie a bezpečie majú prednosť pred číslami
   const danger = safety(full, ctx, !question && tells && EAT_VERB.test(full));
+  const looked = !danger || /^(?:medical|pregnancy|too-low|injury-bone)$/.test(danger.id) ? care(full, ctx, question, !question && tells && EAT_VERB.test(full)) : null;
+  if (looked) return { text: looked.text, actions: [], intent: looked.intent, firm: true, ...(looked.foods ? { memory: { topic: 'nutrition', foods: looked.foods } } : {}) };
   if (danger) return { text: danger.text, actions: [], intent: `safety:${danger.id}` };
   const share = question || !tells ? mealSize(ctx, full) : null;
   if (share) return { text: share, actions: [], intent: 'needs', firm: true };

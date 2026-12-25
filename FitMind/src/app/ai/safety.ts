@@ -337,7 +337,7 @@ export function safety(text: string, ctx: CoachContext, logging: boolean): Safet
         : '⚡ **Do 18 rokov predtréningovku, energetické nápoje ani spaľovače neber.** Majú veľa kofeínu a iných stimulantov, z ktorých vie búšiť srdce, stúpnuť tlak a zle sa spí.\n\n  • pred tréningom stačí banán alebo chlieb s medom a pohár vody\n  • ak si unavený, pomôže viac spánku, v tvojom veku 8 až 10 hodín\n  • jedna káva či kola občas nie je problém, orientačne najviac 3 mg kofeínu na kilogram váhy denne\n\nAk ti po nich niekedy búšilo srdce alebo ti bolo zle, povedz to rodičom a lekárovi.'
     };
   }
-  if (young && (told ? has(WEIGHT_GOAL) : loses && !logging)) {
+  if (young && (told ? has(WEIGHT_GOAL) : (loses || /\b\d{3,4} ?(?:kcal|kal\b|kalori)/.test(text)) && !logging)) {
     return {
       id: 'minor', text:
         `💚 Dík, že píšeš. Ak máš ${age}, tvoje telo ešte rastie, a preto ti chudnutie, pôst ani diétu počítať nebudem. Nie si na tom zle a posmech od druhých nie je tvoja chyba.\n\n` +

@@ -83,7 +83,7 @@ unit('lyzica|lyzice|lyzic|pl', { kind: 'amount', value: 15 });
 unit('lyzicka|lyzicky|lyziciek', { kind: 'amount', value: 5 });
 unit('odmerka|odmerky|odmerku|odmeriek', { kind: 'piece' });
 unit('hrst|hrste', { kind: 'amount', value: 30 });
-unit('kocka|kocky|kociek|stvorcek|stvorceky', { kind: 'amount', value: 8 });
+unit('kocka|kocky|kociek|stvorcek|stvorceky|stvorec|stvorce|stvorcov', { kind: 'amount', value: 8 });
 unit('riadok|riadky|riadkov', { kind: 'amount', value: 25 });
 unit('pohar|pohare|poharov|salka|salky|hrncek|sklenica|sklenicu', { kind: 'amount', value: 250 });
 unit('flasa|flasu|flase|krigel|krigle', { kind: 'amount', value: 500 });
@@ -92,7 +92,7 @@ unit('poldecak|poldecaky|poldecakov|poldeci|frtan|frtany|frtanov', { kind: 'amou
 unit('stamperlik|stamperliky|stamprlik|stamprla|panak|panaky|panakov|pohárik', { kind: 'amount', value: 40 });
 unit('plechovka|plechovku|plechovky', { kind: 'amount', value: 330 });
 unit('ks|kus|kusy|kusov|x|kelimok|kelimky', { kind: 'piece' });
-unit('konzerva|konzervu|konzervy|balenie|balicek|balicka|balik|baliky|sacok|sacky|tabulka|tabulku|vrecko|vrecka|vrecusko|vreciek|teglik|tegliky|krabicka|krabicku|krabicky|krabica|krabicu|skatulka|skatulku', { kind: 'piece', pack: true });
+unit('konzerva|konzervu|konzervy|balenie|balicek|balicka|balik|baliky|sacok|sacky|tabulka|tabulku|vanicka|vanicku|vanicky|vrecko|vrecka|vrecusko|vreciek|teglik|tegliky|krabicka|krabicku|krabicky|krabica|krabicu|skatulka|skatulku', { kind: 'piece', pack: true });
 unit('libra|libry|libru|libier|lb|lbs', { kind: 'amount', value: 454 });
 unit('oz|unca|unce|unci', { kind: 'amount', value: 28 });
 unit('platok|platky|platkov|krajec|krajce|krajcov|kolecko|kolecka', { kind: 'slice' });
@@ -121,7 +121,7 @@ export const ALREADY_FRIED = /vypráž|hranolky|langoš|čipsy|placky|nugety|kro
 /** Celé balenie, keď ho človek zje naraz a gramy nenapíše. */
 const NOT_COOKED = /^(?:such\w*|surov\w*|nevaren\w*|neuvaren\w*|susin\w*)$/;
 const BY_NAME = new Map(FOODS.map(f => [f.name, f]));
-const PACKS: Record<string, number> = { 'Čipsy': 140, 'Popcorn': 90, 'Orechy': 100, 'Slané tyčinky': 100, 'Ryžový chlebíček': 100, 'Čokoláda': 100, 'Syr eidam': 100, 'Lentilky': 38, 'Salám': 100, 'Gumené cukríky': 100, 'Cukríky': 90, 'Hranolky': 130, 'Tavený syr': 140, 'Keksy': 100, 'Sušienky': 100, 'Cottage cheese': 180, 'Tvaroh': 250, 'Šunka': 100, 'Mozzarella': 125, 'Hrozienka': 100 };
+const PACKS: Record<string, number> = { 'Čipsy': 140, 'Popcorn': 90, 'Orechy': 100, 'Slané tyčinky': 100, 'Ryžový chlebíček': 100, 'Čokoláda': 100, 'Syr eidam': 100, 'Lentilky': 38, 'Salám': 100, 'Gumené cukríky': 100, 'Cukríky': 90, 'Hranolky': 130, 'Tavený syr': 140, 'Keksy': 100, 'Sušienky': 100, 'Cottage cheese': 180, 'Tvaroh': 250, 'Šunka': 100, 'Mozzarella': 125, 'Hrozienka': 100, 'Zmrzlina': 270 };
 
 export interface FoodHit {
   item: FoodItem;
@@ -454,9 +454,11 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
   else if (/(velk|poriadn|obrovsk|vacs)\w* porci|bolo toho vela|vela toho|poriadne som sa najedol/.test(work)) global = 1.4;
   else if (/\b(?:mal[ueyi]|malej|mens\w*) porci|\bmala porcia|bolo toho malo|len trochu|iba trochu/.test(work)) global = 0.7;
   else if (/\b(trochu|trosku|trosicku|ochutnal\w*|par hryzov|zopar hryzov)\b/.test(work)) global = 0.4;
+  // „suchý rohlík a trochu čaju“: trochu patrí len k čaju
+  const bit = global === 0.4 && hits.length > 1 ? /\btro(?:chu|sku|sicku) /.exec(work) : null, few = bit ? hits.find(h => h.at >= bit.index && h.at - bit.index < bit[0].length + 12) : undefined;
   if (global !== 1) {
     hits.forEach(h => {
-      if (!h.explicit && !h.sized) { h.grams = Math.round(h.grams * global); h.sized = true; }
+      if ((!few || h === few) && !h.explicit && !h.sized) { h.grams = Math.round(h.grams * global); h.sized = true; }
     });
     quantified = true;
   }

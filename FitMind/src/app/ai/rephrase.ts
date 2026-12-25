@@ -23,6 +23,8 @@ export function rephrase(message: string): string {
     .replace(/(^|[^\p{L}])(?:trištvrte|tristvrte|tri štvrte|tri stvrte)\s?(?:litra|l)(?!\p{L})/giu, '$1750 ml')
     // "3x 0,5 pivo", "2 x 0,3 l kofola"
     .replace(/(^|[^\p{L}\d.,])(\d{1,2})\s?[x×]\s?(0[.,]\d{1,2})(?:\s?(?:l|litra))?(?=\s)/giu, (_all, lead, n, l) => `${lead}${plain(+n * value(l))} l`)
+    // "tá čokoláda je dobrá, dal som si celú tabuľku"
+    .replace(/^(?:[^.;]*?[^\p{L}.;])?(?:čokolád|cokolad)\p{L}*[^.;]*?[,.;]\s*((?:dal|dala|zjedol|zjedla)[^.;]*?tabuľk\p{L}*)\s*[.!]?\s*$/iu, '$1 čokolády')
     // "halušky plus žinčica"
     .replace(/(\p{L}) plus (?=\p{L})(?!(?:jed|dv|tri|štyri|styri|p[äa]ť?t?|šesť|sest|sedem|osem|dev[äa]ť?t?|des[aä]ť?t?|pol|k)(?:\p{L}{0,3}) )/giu, '$1 a ');
   // "mamina navarila kapustnicu, dala som si plný hlboký tanier": tanier je tej kapustnice
