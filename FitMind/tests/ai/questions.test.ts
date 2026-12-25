@@ -146,3 +146,20 @@ describe('fakty a appka', () => {
     expect(last.text).toMatch(expected);
   });
 });
+
+describe('zápis bez omylov', () => {
+  it.each([
+    ['dnes nohy hodina', 'exercise', { type: 'Silový tréning', duration: 60 }], ['bike 25 km hotovo', 'exercise', { type: 'Bicykel' }],
+    ['porubal som drevo, dve hodiny makačky', 'exercise', { type: 'Rúbanie dreva', duration: 120 }], ['nálada štyri z piatich', 'mood', { score: 8 }], ['Stres dnes na deviatke.', 'stress', { level: 9 }]
+  ])('%s', (message, type, data) => {
+    const saves = (talk(message).last.actions as any[]).filter(a => a.kind === 'save');
+    expect(saves).toHaveLength(1);
+    expect(saves[0]).toMatchObject({ type, data });
+  });
+  it.each([
+    'stála som pred dverami fitka desať minút a potom som sa otočila domov, lebo som dostala paniku', 'prihlásili sme sa s partiou na prekážkový beh a ja nevládzem ani dva kilometre vkuse',
+    'mal som tento týždeň aspoň jednu noc nad sedem hodín?', 'Spím osem hodín, a predsa sa ráno cítim vyčerpaný.', 'bolia ma nohy už hodinu', 'Našiel som v chladničke šošovicu, cibuľu a klobásu, poraď, čo z týchto vecí bude na obed',
+    'koľko spálim bicykel 20 km?', 'škodí proteín obličkám?'
+  ])('nič nezapíše: %s', message => expect(talk(message).saved).toBe(0));
+  it('prílohu k jedlu neberie ako ďalšiu možnosť', () => expect(text('čo je lepšie, omeleta alebo müsli s mliekom?')).not.toMatch(/• Mlieko/));
+});

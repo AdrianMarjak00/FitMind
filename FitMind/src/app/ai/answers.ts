@@ -58,15 +58,22 @@ export function nutritionLookup(hits: FoodHit[], nutrient: Nutrient | null = nul
   return lines.join('\n');
 }
 
+/** „omeleta alebo müsli s mliekom“: mlieko je súčasť müsli, nie tretia možnosť. */
+export function choices(hits: FoodHit[], text: string): FoodHit[] {
+  const base = norm(text), added = / alebo | ci | vs /.test(` ${base} `) ? /\b(?:s|so) (\w{4})/.exec(base)?.[1] : '';
+  const whole = hits.filter((h, i) => i === 0 || !added || !norm(h.item.name).startsWith(added.slice(0, 3)));
+  return whole.length > 1 ? whole : hits;
+}
+
 /** "a čo je lepšie na chudnutie?" – porovnanie dvoch a viac jedál, o ktorých bola reč. */
 export function compareFoods(hits: FoodHit[], text: string): string {
-  const nutrient = askedNutrient(text), list = hits.slice(0, 4);
+  const nutrient = askedNutrient(text), list = choices(hits, text).slice(0, 4);
   const lines = list.map(h => `  • ${h.item.name}: ${h.item.kcal} kcal a ${round(h.item.protein, 1)} g bielkovín na 100 ${isDrink(h)}`);
   const key = (h: FoodHit) => nutrient ? -h.item[nutrient] : h.item.kcal;
   const sorted = [...list].sort((a, b) => key(a) - key(b)), best = sorted[0], worst = sorted[sorted.length - 1];
   const verdict = nutrient ? `Najviac má **${best.item.name}**.`
     : Math.abs(best.item.kcal - worst.item.kcal) < 15 ? 'Kalóriami sú na tom takmer rovnako, takže rozhoduje množstvo a to, čo ti chutí.'
-      : `Na 100 ${isDrink(best)} má menej kalórií **${best.item.name}**, takže z neho zješ väčšiu porciu za rovnaký príjem.`;
+      : `Na 100 ${isDrink(best)} má menej kalórií **${best.item.name}**, takže za rovnaký príjem si dáš väčšiu porciu.`;
   const chicken = /schud|chudn|diet|zhod/.test(text) ? ' Pri chudnutí však rozhoduje množstvo a celý deň, nie jedna potravina, takže do cieľa sa zmestí oboje.' : '';
   return [`⚖️ ${verdict}${chicken}`, '', ...lines].join('\n');
 }

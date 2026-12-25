@@ -122,6 +122,9 @@ export function detectSleep(p: Parse, ctx: CoachContext): void {
     // "včerajšia noc 7,5 h", "v noci len štyri hodinky"
     (!p.question && durations(p.work).some(d => d.minutes >= 90 && d.minutes <= 840) && !findActivities(p.work).length && !/\b(?:prac\w*|robil\w*|nocn\w*|sofer\w*|cest\w*|jazd\w*|cakal\w*|hral\w*|pozeral\w*)\b/.test(p.work) ? /\bnoc[iu]?\b/.exec(p.work) : null);
   if (!word) return;
+  // "spím osem hodín, a predsa som unavený" hovorí o zvyku, "aspoň jednu noc nad sedem hodín" je otázka na denník
+  if (word[0] === 'spim' && /\b(?:predsa|aj tak|napriek|stale|vzdy|bezne|kazd\w*|zvycajne|normalne|vacsinou|denne|nestaci|priemerne)\b/.test(p.full)) return;
+  if (!/^(?:na|vy|pre|po)?spal/.test(word[0]) && /\b(?:tento tyzden|tento mesiac|aspon (?:jednu|raz))\b/.test(p.work)) return;
 
   // najbližší údaj o hodinách za slovom (alebo tesne pred ním)
   let best: { index: number; length: number; hours: number } | null = null;
@@ -162,15 +165,18 @@ const MOOD_WORDS: Array<[RegExp, number]> = [
 ];
 
 /** "stres osem z desiatich", "nálada šesť" */
-const TENTHS: Record<string, string> = { jednotk: '1', dvojk: '2', trojk: '3', stvork: '4', patk: '5', sestk: '6', sedmick: '7', osmick: '8', devatk: '9', desiatk: '10', nul: '1' };
+const TENTHS: Record<string, string> = { jednotk: '1', dvojk: '2', trojk: '3', stvork: '4', patk: '5', sestk: '6', sedmick: '7', osmick: '8', devatk: '9', deviatk: '9', desiatk: '10', nul: '1' };
+/** "nálada štyri z piatich" → "nálada 8/10" */
+const FIFTHS = /\b([1-5])\s*(?:\/|z|zo)\s*(?:5|piatich)\b/g;
+const outOfTen = (t: string) => t.replace(FIFTHS, (_all, n) => `${+n * 2}/10`);
 /** "stres na sedmičku" → "stres na 7" */
-const marks = (t: string) => t.replace(/\b(jednotk|dvojk|trojk|stvork|patk|sestk|sedmick|osmick|devatk|desiatk|nul)(?:u|a|e|y|ove|ovy|ova)\b/g, (_all, w) => TENTHS[w]);
+const marks = (t: string) => t.replace(/\b(jednotk|dvojk|trojk|stvork|patk|sestk|sedmick|osmick|devatk|deviatk|desiatk|nul)(?:u|a|e|y|ove|ovy|ova)\b/g, (_all, w) => TENTHS[w]);
 const WORDS_10 = /\b(?:jedna|dva|tri|styri|pat|sest|sedem|osem|devat|desat)\b/g;
 
 export function detectMood(p: Parse, ctx: CoachContext): void {
   // "napätie 2/10" a "som nervózna, zapíš vyšší stres" je stres
   if (!/stres/.test(p.work)) p.work = p.work.replace(/\b(?:napatie|napatia|nervozita|nervozitu)\b/g, w => 'stres'.padEnd(w.length));
-  if (/\bnalad|stres/.test(p.work)) p.work = marks(p.work).replace(WORDS_10, w => String(parseNumber(w)));
+  if (/\bnalad|stres/.test(p.work)) p.work = outOfTen(marks(p.work).replace(WORDS_10, w => String(parseNumber(w))));
   const word = /\b(nalad\w*|citim sa|mam sa(?! \w+(?:at|it|iet|ut)\b)|citil\w* som sa|som sa citil\w*)\b/.exec(p.work) || (p.question ? null : /\b(?:dnes|dneska) som (?:\w+ )?(?=(?:v pohode|stastn\w*|spokojn\w*|vesel\w*|podrazden\w*|nahnevan\w*)\b)/.exec(p.work));
   if (!word) return;
   let score: number | null = null;
@@ -281,6 +287,8 @@ export function detectExercise(p: Parse, ctx: CoachContext): void {
   if (p.question && /\b(?:kolko|kelo)\b.*\b(?:spal\w*|kcal|kalori\w*|energi\w*|to da|da to|dol[eu])\b/.test(p.work) && !/\b(?:som|sme|dnes|vcera|rano|uz|mam|bol[ai]?)\b/.test(p.work)) return;
   // "vydržím bežať 2 minúty" hovorí o kondícii, nie o tréningu
   if (/\b(?:vydrzim|nevydrzim|zvladnem|zabehnem|ubehnem|odcvicim|nevladzem|spotit|nutnych|partak)\b/.test(p.work) && !/\b(?:som|sme)\b/.test(p.work)) return;
+  // "prihlásili sme sa na beh", "stála som pred dverami fitka": k pohybu ešte neprišlo
+  if (/\bprihlasil\w*\b|\bpred (?:dvermi|dverami|vchodom|budovou)\b/.test(p.full) && !/\b(?:odcvicil\w*|zacvicil\w*|odbehol|odbehl\w*|zabehol|zabehl\w*)\b/.test(p.work)) return;
   // "autobus meškal 30 minút": čakanie nie je pohyb
   const text = p.work.replace(/\b(?:\d+|pol) ?(?:min\w*|hod\w*) (?:cas\w*|voln\w*)\b|\b(?:ziadn\w*|bez|nemam|nemame) (?:\w+ )?(?:cink\w*|fitk\w*|posilnov\w*|gym\w*|nacin\w*|vybaven\w*)\b/g, w => ' '.repeat(w.length)).replace(/\b(?:meska\w*|caka\w*|zdrza\w*)(?: \w+){0,3}? (?:\d+(?:\.\d+)?|pol|par) ?(?:min|hod)\w*/g, w => ' '.repeat(w.length)), toks = tokenize(text);
   let found = findActivities(text);
@@ -304,6 +312,13 @@ export function detectExercise(p: Parse, ctx: CoachContext): void {
   if (!found.length && !p.question && (PARTIES.test(text) && /\b(?:hotov\w*|odcvicen\w*|odmakan\w*|odjazden\w*|splnen\w*|za sebou|done|padl\w*|nalozen\w*)\b/.test(text) || strength)) {
     const at = text.search(LIFTED.test(text) ? LIFTED : PARTIES), word = Math.max(0, toks.findIndex(t => t.i >= at));
     found = [{ item: byName('Silový tréning'), tok: word, start: toks[word].i, end: toks[word].i + toks[word].t.length }];
+    sure = true;
+  }
+  // "dnes nohy hodina", "makala som nohy 45 minút": partia s časom je silový tréning
+  const part = !found.length && !p.question && PARTIES.exec(text);
+  if (part && durations(text).length === 1 && text.trim().split(/\s+/).length <= 8 && (/\b(?:maka\w*|odmaka\w*|dal\w*|robil\w*|cvic\w*|posil\w*|trening\w*|fitk\w*|gym\w*)\b/.test(text) || text.trim().split(/\s+/).length <= 5) &&
+    !/\b(?:bol\w*|masaz\w*|masir\w*|opuch\w*|trpn\w*|stuh\w*|vylozen\w*|hore|v (?:tepl|stud)\w*|ako|ci|chcem|budem|pojdem|zajtra|kurac\w*|moriak\w*|piect|peci\w*|varit)\b/.test(p.full)) {
+    found = [{ item: byName('Silový tréning'), tok: Math.max(0, toks.findIndex(t => t.i >= part.index)), start: part.index, end: part.index + part[0].length }];
     sure = true;
   }
   if (!found.length) return;

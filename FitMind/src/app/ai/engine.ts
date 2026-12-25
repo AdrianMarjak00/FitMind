@@ -266,6 +266,8 @@ function decide(message: string, first: EngineResult, ctx: CoachContext): Engine
   if (danger && guess.p >= (saves || first.firm ? 0.65 : 0.45)) return rescue(message, ctx, guess) || first;
   const full = norm(message);
   // "a stres?", "a na večeru?" nadväzuje na predošlú otázku, sama osebe nič neznamená
+  // „bolia ma nohy už hodinu“: hodina je trvanie bolesti, nie tréningu
+  if (first.intent === 'topic:injury' && guess.id === 'log_exercise') return first;
   if (first.firm || ctx.memory && /^(?:a|aj|no|a co|ale)\b/.test(full) && tokens(full).length <= 6) return first;
   if (first.intent === 'nutrition' && VALUES.test(full) && !/\b(?:denne|max\w*|norm[ae]|v poriadku|na kilo|staci|potrebuj\w*)\b/.test(full) && /^(?:sugar|protein|carbs|fats|fiber|alcohol|bread|caffeine|fits|weigh-food)$/.test(guess.id)) return first;
   // "koľko sacharidov som mal v nedeľu?": opýtal sa na svoj deň a denník odpovedal
@@ -499,7 +501,7 @@ function without(message: string, full: string, ctx: CoachContext): EngineResult
 /** "Mám doma vajcia a paradajky, čo z toho spravím?" */
 /** "mám doma jogurt a jahody" hovorí, čo má, nie čo zjedol */
 const AT_HOME = /^(?:(?:teraz|aktualne|dnes|no|tak|ahoj) )*(?:(?:mam|mame|ostal\w*|zostal\w*|zvysil\w*)(?: mi| nam)?(?: uz| este| len| iba)? (?:doma|v (?:chladnick\w*|spajz\w*|mraznick\w*|kuchyni))|(?:doma|v (?:chladnick\w*|spajz\w*|mraznick\w*|kuchyni)) (?:mam|mame|mi ostal\w*|mi zostal\w*|je|su))\b/;
-const PANTRY = /\b(?:mam|mame|ostal\w*|zostal\w*|zvysil\w*)\b.*\b(?:doma|v chladnicke|v spajzi|len|iba|este)\b.*\b(?:co|recept|napad\w*|navrhn\w*|porad\w*|uvarit|navarit|spravit|vymysli\w*)\b|\bco (?:mam |by som |sa da |mozem |si )*(?:z toho|s tym|z tychto|z tohto|z tejto|z tych)\b|\bco (?:mam |by som |sa da |mozem |viem |si )*(?:uvar\w*|navar\w*|sprav\w*|urob\w*|pripravi\w*) (?:z|zo|s|so) /;
+const PANTRY = /\b(?:mam|mame|ostal\w*|zostal\w*|zvysil\w*|nasiel|nasla|nasli|objavil\w*)\b.*\b(?:doma|v chladnicke|v spajzi|len|iba|este)\b.*\b(?:co|recept|napad\w*|navrhn\w*|porad\w*|uvarit|navarit|spravit|vymysli\w*)\b|\bco (?:mam |by som |sa da |mozem |si )*(?:z toho|s tym|z tychto|z tohto|z tejto|z tych)\b|\bco (?:mam |by som |sa da |mozem |viem |si )*(?:uvar\w*|navar\w*|sprav\w*|urob\w*|pripravi\w*) (?:z|zo|s|so) /;
 /** "z vajec a zemiakov čo navariť", "čo so zvyškami ryže a vajec" */
 const COOK_FROM = /^(?:(?:a|no|prosim|tak) )*(?:mam )?(?:z|zo|s|so) (?:\w+ ){1,9}?(?:co|nieco) (?:(?:sa|by|mam|mozem|viem|si|som|da|rychle|dobre) )*(?:navar\w*|uvar\w*|sprav\w*|urob\w*|priprav\w*|vymysl\w*|upiect|upecie\w*)\b|\bco (?:(?:mam|mozem|spravit|urobit|robit|sa da|by som) )*(?:s|so) (?:zvysk\w*|zostatk\w*|zvysnut\w*|ostatn\w*) \w+/;
 /** "ja som sa len pýtal na nápad", "to som nejedol" */
@@ -525,7 +527,7 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   if (!full) return { text: FALLBACK, actions: [], intent: 'empty', fallback: true };
 
   // "z vajec a zemiakov čo navariť" je otázka aj bez otáznika
-  const cooks = COOK_FROM.test(full) && !EAT_VERB.test(full);
+  const cooks = !EAT_VERB.test(full) && (COOK_FROM.test(full) || PANTRY.test(full) && /\b(?:porad\w*|navrhn\w*|vymysl\w*)\b/.test(full) && !/\bvzdy\b|\beur/.test(full));
   const question = cooks || /\?/.test(message) || !/^\s*(?:a |ale |no )*[čc]o\s*,/i.test(message) && (ASKS.test(full) || ASKS_LAST.test(full) || /^(?:a |no )*v ktor\w*\b/.test(full) || /\b(?:jedol|jedla|mal|mala|pil|pila|robil|robila|zjedol|zjedla) (?:som )?co$/.test(full));
   const parts = segment(message, ctx.now);
   // "100 g ryže kcal", "bicykel 40 min spálené": hodnota na konci je otázka, nie zápis
