@@ -1,5 +1,5 @@
 // Všetky texty obrazovky v oboch jazykoch. Jadro (core, parse, link) vety nepozná.
-import { ShareUnit } from './core';
+import { Hands, ShareUnit } from './core';
 import { Lang } from './parse';
 
 type Forms = [one: string, few: string, many: string, part: string];
@@ -15,6 +15,8 @@ const EN: Record<ShareUnit, [string, string]> = {
 };
 const pickSk = (n: number, f: Forms) => !Number.isInteger(n) ? f[3] : n === 1 ? f[0] : n >= 2 && n <= 4 ? f[1] : f[2];
 const pickEn = (n: number, f: [string, string]) => n > 0 && n <= 1 ? f[0] : f[1];
+/** "sú 3 naberačky", ale "je 5 naberačiek" a "je 2,5 naberačky". */
+const are = (n: number) => n >= 2 && n <= 4 && Number.isInteger(n) ? 'sú' : 'je';
 const count = (n: number, one: string, few: string, many: string, part: string) => `${n.toLocaleString('sk')} ${pickSk(n, [one, few, many, part])}`;
 const countEn = (n: number, one: string, many: string) => `${n} ${pickEn(n, [one, many])}`;
 
@@ -44,13 +46,15 @@ const sk = {
   empty: 'Hrniec je zatiaľ prázdny',
   unknown: (what: string) => `Nepoznám „${what}“`,
   closest: 'Vyber najbližšiu surovinu',
-  skip: 'Vynechať',
+  skip: 'Vynechať', leftOut: 'Vynechané suroviny', putBack: 'Vrátiť', putBackName: (name: string) => `Vrátiť: ${name}`,
+  fresh: 'Nový hrniec', when: 'Kedy sa to varilo?',
+  day: (ago: number, name: string) => ago === 0 ? 'Dnes' : ago === 1 ? 'Včera' : name.charAt(0).toUpperCase() + name.slice(1),
   skipped: 'V odkaze bude poznámka, že niečo v súčte chýba.',
   fatQ: 'Na čom sa to smažilo?',
   fatHint: 'Olej a masť sa ľahko zabudnú. Jedna lyžica má asi 120 kcal.',
   fatOptions: [['Na ničom', 0], ['1 lyžica', 1], ['2 lyžice', 2], ['4 lyžice', 4]] as Array<[string, number]>,
   splitBy: 'Ako sa to bude deliť?',
-  potHolds: (u: ShareUnit): string => u === 'gram' ? 'Hotové jedlo váži' : 'V hrnci je asi',
+  potHolds: (u: ShareUnit, n: number): string => u === 'gram' ? 'Hotové jedlo váži' : `V hrnci ${are(n)} asi`,
   partsHint: { ladle: 'Počítam 150 ml na naberačku. Ak vieš presnejší počet, zmeň ho.', piece: 'Na koľko rovnakých kúskov to nakrájaš.', box: 'Na koľko rovnakých porcií to rozdelíš.', gram: 'Najpresnejšie je odvážiť hrniec s jedlom a odrátať prázdny.', cup: 'Počítam 240 ml na šálku.' } as Record<ShareUnit, string>,
   less: 'Menej', more: 'Viac',
   quiet: 'Poslať bez čísel',
@@ -69,21 +73,22 @@ const sk = {
   noName: 'Hrniec na rozdelenie',
   cooked: (days: number, date: string) => days <= 0 ? 'Uvarené dnes' : days === 1 ? 'Uvarené včera' : `Uvarené ${date}, pred ${days} dňami`,
   keep: (days: number): string => days < 1 ? '' : days <= 3 ? 'V chladničke vydrží varené jedlo 3 až 4 dni.' : 'Zvyšky z chladničky sa odporúča zjesť do 3 až 4 dní.',
-  holds: (n: number, u: ShareUnit) => u === 'gram' ? `v hrnci je ${n.toLocaleString('sk')} g jedla` : `v hrnci je asi ${count(n, ...SK[u])}`,
+  holds: (n: number, u: ShareUnit) => u === 'gram' ? `v hrnci je ${n.toLocaleString('sk')} g jedla` : `v hrnci ${are(n)} asi ${count(n, ...SK[u])}`,
   yours: 'Koľko máš na tanieri?',
   about: 'asi', protein: 'Bielkoviny', carbs: 'Sacharidy', fats: 'Tuky',
   estimateNote: 'Je to odhad z kuchárových surovín, nie laboratórne meranie.',
-  partialNote: 'Kuchár pridal aj niečo, čo sa nedalo zrátať. V skutočnosti je toho o trochu viac.',
+  partialNote: 'Kuchár pridal aj niečo, čo sa nedalo zrátať. Skutočné číslo je vyššie.',
   showNumbers: 'Ukázať čísla', hideNumbers: 'Bez čísel',
-  hands: (h: { palm: number; veg: number; side: number; thumb: number }) => [
+  hands: (h: Hands) => [
     h.palm && ['m', count(h.palm, 'dlaň', 'dlane', 'dlaní', 'dlane'), 'mäsa, rýb alebo vajec'],
     h.veg && ['v', count(h.veg, 'hrsť', 'hrste', 'hrstí', 'hrste'), 'zeleniny'],
     h.side && ['s', count(h.side, 'hrsť', 'hrste', 'hrstí', 'hrste'), 'prílohy a strukovín'],
+    h.dairy && ['d', count(h.dairy, 'päsť', 'päste', 'pästí', 'päste'), 'syra, smotany alebo mlieka'],
     h.thumb && ['f', count(h.thumb, 'palec', 'palce', 'palcov', 'palca'), 'tuku'],
   ].filter(Boolean) as Array<[string, string, string]>,
-  handsEmpty: 'Z tohto hrnca si zatiaľ nemáš skoro nič.',
-  left: (kcal: number, n: string) => `Do dnešného cieľa ti ostáva ${kcal.toLocaleString('sk')} kcal${n && `, to je asi ${n}`}.`,
-  save: 'Uložiť do denníka', saving: 'Ukladám…', saved: 'Zapísané v denníku', saveFailed: 'Zápis sa nepodaril. Skús to znova.',
+  handsEmpty: 'Z tohto hrnca zatiaľ nemáš skoro nič.', handsBit: 'Kúsok z hrnca, menej než pol hrste z každej časti.',
+  left: (kcal: number, n: string, much: number) => `Do dnešného cieľa ti ostáva ${kcal.toLocaleString('sk')} kcal${n && `, to ${are(much)} asi ${n}`}.`,
+  save: 'Uložiť do denníka', saving: 'Ukladám…', saved: 'Zapísané v denníku', saveWaiting: 'Si bez internetu. Zapíše sa po pripojení, nechaj túto stránku otvorenú.', saveFailed: 'Zápis sa nepodaril. Skús to znova.',
   copyMeal: 'Kopírovať zápis', mealCopied: 'Zápis je skopírovaný',
   mealText: (dish: string, amount: string, k: number, p: number, c: number, f: number) => `${dish}, ${amount}: ${k} kcal, bielkoviny ${p} g, sacharidy ${c} g, tuky ${f} g`,
   inside: 'Čo je v hrnci',
@@ -118,13 +123,15 @@ const en: typeof sk = {
   empty: 'The pot is empty so far',
   unknown: what => `I don’t know “${what}”`,
   closest: 'Pick the closest ingredient',
-  skip: 'Leave it out',
+  skip: 'Leave it out', leftOut: 'Left out', putBack: 'Put back', putBackName: name => `Put back ${name}`,
+  fresh: 'New pot', when: 'When was it cooked?',
+  day: (ago, name) => ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : name,
   skipped: 'The link will say that something is missing from the total.',
   fatQ: 'What did you fry it in?',
   fatHint: 'Oil and butter are the easiest to forget. A tablespoon has about 120 calories.',
   fatOptions: [['Nothing', 0], ['1 tbsp', 1], ['2 tbsp', 2], ['1/4 cup', 4]],
   splitBy: 'How will you split it?',
-  potHolds: u => u === 'gram' ? 'The cooked food weighs' : 'The pot holds about',
+  potHolds: (u, _n) => u === 'gram' ? 'The cooked food weighs' : 'The pot holds about',
   partsHint: { ladle: 'I count 5 fl oz per ladle. Change it if you know better.', piece: 'How many equal slices you’ll cut.', box: 'How many equal portions you’ll make.', gram: 'Most exact: weigh the full pot and subtract the empty one.', cup: 'I count 8 fl oz per cup. Change it if you know better.' },
   less: 'Less', more: 'More',
   quiet: 'Send without numbers',
@@ -146,17 +153,18 @@ const en: typeof sk = {
   yours: 'How much is on your plate?',
   about: 'about', protein: 'Protein', carbs: 'Carbs', fats: 'Fat',
   estimateNote: 'This is an estimate from the cook’s ingredients, not a lab measurement.',
-  partialNote: 'The cook added something that couldn’t be counted. The real number is a bit higher.',
+  partialNote: 'The cook added something that couldn’t be counted. The real number is higher.',
   showNumbers: 'Show numbers', hideNumbers: 'Hide numbers',
   hands: h => [
     h.palm && ['m', countEn(h.palm, 'palm', 'palms'), 'of meat, fish or eggs'],
     h.veg && ['v', countEn(h.veg, 'handful', 'handfuls'), 'of vegetables'],
     h.side && ['s', countEn(h.side, 'handful', 'handfuls'), 'of starch and beans'],
+    h.dairy && ['d', countEn(h.dairy, 'fist', 'fists'), 'of cheese, cream or milk'],
     h.thumb && ['f', countEn(h.thumb, 'thumb', 'thumbs'), 'of fat'],
   ].filter(Boolean) as Array<[string, string, string]>,
-  handsEmpty: 'There’s almost nothing on your plate yet.',
-  left: (kcal, n) => `You have ${kcal.toLocaleString('en-US')} calories left today${n && `, about ${n}`}.`,
-  save: 'Save to my diary', saving: 'Saving…', saved: 'Saved to your diary', saveFailed: 'Couldn’t save. Try again.',
+  handsEmpty: 'There’s almost nothing on your plate yet.', handsBit: 'A little of everything, less than half a handful each.',
+  left: (kcal, n, _much) => `You have ${kcal.toLocaleString('en-US')} calories left today${n && `, about ${n}`}.`,
+  save: 'Save to my diary', saving: 'Saving…', saved: 'Saved to your diary', saveWaiting: 'You’re offline. It will be saved once you reconnect, keep this page open.', saveFailed: 'Couldn’t save. Try again.',
   copyMeal: 'Copy for my tracker', mealCopied: 'Copied',
   mealText: (dish, amount, k, p, c, f) => `${dish}, ${amount}: ${k} calories, protein ${p} g, carbs ${c} g, fat ${f} g`,
   inside: 'What’s in the pot',

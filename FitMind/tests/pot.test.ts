@@ -7,6 +7,7 @@ import { INGREDIENTS } from '../src/app/pot/foods';
 import { decodePot, encodePot } from '../src/app/pot/link';
 import { Lang, parsePot, readAs } from '../src/app/pot/parse';
 import { qrMatrix } from '../src/app/pot/qr';
+import { TEXT } from '../src/app/pot/text';
 
 const names = (text: string, lang: Lang = 'sk') => Object.fromEntries(parsePot(text, lang).items.map(i => [INGREDIENTS[i.id][lang], i.grams]));
 const kcal = (text: string, lang: Lang = 'sk') => Math.round(totals(parsePot(text, lang).items).kcal);
@@ -40,6 +41,58 @@ describe('čítanie vety', () => {
       'Hovädzie 1 kg, cibuľa 3 ks, masť 2 PL, voda 1 l',
       'hovädzie 1kg cibuľa 300g masť 2 lyžice voda 1l'
     ]) expect(names(text), text).toEqual(want);
+  });
+
+  test('množstvá, ako ich ľudia naozaj píšu', () => {
+    expect(names('kilo a pol hovädzieho, liter a pol mlieka, 1 a 1/2 kg zemiakov, kilo a štvrť cibule')).toEqual({ 'Hovädzie': 1500, 'Mlieko': 1544, 'Zemiaky': 1500, 'Cibuľa': 1250 });
+    expect(names('1 and 1/2 cups sugar, a pound and a half of ground beef', 'en')).toEqual({ 'Sugar': 300, 'Ground beef': 680 });
+    expect(names('500 gr múky, 100 gr masla, 3 lyž. oleja')).toEqual({ 'Múka': 500, 'Maslo': 100, 'Olej': 42 });
+    expect(names('2 lbs. chicken thighs, 1 tbsp. olive oil, 8 oz. cream cheese, 2 c flour, 1 t salt', 'en')).toEqual({ 'Chicken thighs': 907, 'Olive oil': 14, 'Cream cheese': 227, 'Flour': 250, 'Salt, herbs, vinegar': 2 });
+    expect(names('1-1/2 pounds ground beef, 2-1/2 cups flour, 3\u20444 cup sugar', 'en')).toEqual({ 'Ground beef': 680, 'Flour': 313, 'Sugar': 150 });
+    expect(names('smotana na varenie 12% 500 ml, tvaroh 5 % 250 g, 2 x 400 g cícer, 2x 250 g mozzarella')).toEqual({ 'Smotana na varenie': 500, 'Tvaroh': 250, 'Cícer': 800, 'Mozzarella': 500 });
+    expect(names('2x 400g plechovka paradajok')).toEqual({ 'Paradajky z konzervy': 800 });
+    expect(names('päťsto gramov hovädzieho, dvesto gramov cibule, dvadsať deka slaniny')).toEqual({ 'Hovädzie': 500, 'Cibuľa': 200, 'Slanina': 200 });
+    expect(names('five hundred grams chicken, fifteen ounces ricotta, three quarters of a pound of bacon', 'en')).toEqual({ 'Chicken breast': 500, 'Ricotta': 425, 'Bacon': 340 });
+  });
+
+  test('váha v zátvorke patrí všetkým kusom spolu, pri konzervách každej zvlášť', () => {
+    expect(names('6 chicken thighs (about 2 lbs), 4 carrots (about 1/2 lb), 1 cup (120 g) flour', 'en')).toEqual({ 'Chicken thighs': 907, 'Carrots': 227, 'Flour': 120 });
+    expect(names('4 kuracie prsia (600 g), 2 plechovky paradajok (spolu 800 g)')).toEqual({ 'Kuracie prsia': 600, 'Paradajky z konzervy': 800 });
+    expect(names('2 (10 3/4 oz) cans cream of chicken soup, 1 (14 1/2 oz) can diced tomatoes', 'en')).toEqual({ 'Condensed cream soup': 610, 'Canned tomatoes': 411 });
+  });
+
+  test('varená ryža nie je suchá a suchá fazuľa nie je z konzervy', () => {
+    expect(kcal('3 cups cooked rice', 'en')).toBeGreaterThan(550);
+    expect(kcal('3 cups cooked rice', 'en')).toBeLessThan(700);
+    expect(kcal('500 g uvarenej ryže')).toBeCloseTo(652, -1.5);
+    expect(kcal('500 g uvarenej fazule')).toBeLessThan(750);
+    expect(names('1 lb dried red kidney beans', 'en')).toEqual({ 'Beans (dry)': 454 });
+  });
+
+  test('surovinu určuje podstatné meno, nie prívlastok', () => {
+    const en = (text: string) => Object.keys(names(text, 'en'))[0], sk = (text: string) => Object.keys(names(text))[0];
+    expect(['1 can butter beans', '1 cup almond milk', '6 cups turkey stock', '1/2 cup corn oil', '2 tbsp coconut oil', '1/2 cup basil pesto', '8 hamburger buns', '1 can beans in tomato sauce'].map(en))
+      .toEqual(['Beans (canned)', 'Plant milk', 'Broth', 'Oil', 'Oil', 'Pesto', 'Bread', 'Beans (canned)']);
+    expect(['liter morčacieho vývaru', 'mletá rasca', '200 g údeného tofu', '1 kg kuracích krídel', '300 g údenej slaniny', '200 g smotany na varenie', 'kilo hovädzieho s kosťou'].map(sk))
+      .toEqual(['Vývar', 'Mletá paprika a suché korenie', 'Tofu', 'Kuracie stehná', 'Slanina', 'Smotana na varenie', 'Hovädzie s kosťou']);
+  });
+
+  test('balíčky a chlieb majú rozumnú váhu', () => {
+    expect(names('1 balíček cestovín, 1 bochník chleba')).toEqual({ 'Cestoviny (suché)': 500, 'Chlieb alebo rožky': 450 });
+    expect(names('1 loaf French bread', 'en')).toEqual({ 'Bread': 450 });
+    expect(names('12 cups bread cubes, 2 cups diced ham', 'en')).toEqual({ 'Bread': 540, 'Ham or smoked pork': 270 });
+  });
+
+  test('vlastné ukážky na stránke prečíta bez otázok', () => {
+    for (const lang of ['sk', 'en'] as const) for (const text of [TEXT[lang].placeholder.replace(/^.*?: /, ''), ...TEXT[lang].exampleList.map(e => e[1])]) {
+      const read = parsePot(text, lang);
+      expect(read.unknown, text).toEqual([]);
+      expect(read.title, text).not.toBe('');
+    }
+    expect(parsePot('Dnes som varila guláš z kila hovädzieho, 3 cibule', 'sk')).toMatchObject({ title: 'Guláš', unknown: [] });
+    expect(parsePot('beef stew with 2 lb chuck, 4 potatoes', 'en')).toMatchObject({ title: 'Beef stew', unknown: [] });
+    expect(names('kuracie stehná s 3 cibuľami, 2 mrkvy')).toMatchObject({ 'Kuracie stehná': 500, 'Cibuľa': 300 });
+    expect(parsePot('kilo hovädzieho, 200 g jaterníc', 'sk').unknown).toEqual(['200 g jaterníc']);
   });
 
   test('názov jedla', () => {
@@ -94,6 +147,13 @@ describe('čítanie vety', () => {
 });
 
 describe('tanier', () => {
+  test('ryža a cestoviny nasajú vodu, aj keď ju kuchár nenapísal', () => {
+    const grams = (text: string, lang: Lang = 'sk') => cookedGrams(parsePot(text, lang).items);
+    expect(grams('400 g ryže, 600 g kuracích pŕs, 200 g hrášku, 3 PL oleja, 100 g syra')).toBeCloseTo(2062, -1.5);
+    expect(grams('500 g cestovín, 3 l vody')).toBe(500 + 2550);          // vody je dosť, nič sa nepridáva
+    expect(grams('300 g múky, 4 vajcia, 200 g cukru, 200 g masla')).toBe(920);   // koláč vodu nedostane
+  });
+
   test('všetky taniere spolu dajú celý hrniec', () => {
     const p = pot(), all = totals(p.items);
     const sum = [2, 3.5, 4, 4.5].map(n => plate(p, n).kcal).reduce((a, b) => a + b);
@@ -105,11 +165,18 @@ describe('tanier', () => {
     expect(suggestParts('Guláš', goulash.items, 'sk')).toEqual({ unit: 'ladle', parts: Math.round(cookedGrams(goulash.items) / 150) });
     expect(suggestParts('Lasagne', goulash.items, 'sk').unit).toBe('piece');
     expect(suggestParts('Beef chili', goulash.items, 'en').unit).toBe('cup');
+    expect(suggestParts('Chicken tortilla soup', goulash.items, 'en').unit).toBe('cup');
+    expect(suggestParts('Tortilla polievka', goulash.items, 'sk').unit).toBe('ladle');
+    expect(suggestParts('Čokoládová torta', goulash.items, 'sk').unit).toBe('piece');
     expect(firstShare({ unit: 'piece', parts: 0.5 })).toBe(0.5);
   });
 
   test('tanier v dlaniach a hrstiach', () => {
-    expect(hands(pot({ parts: 10 }), 2)).toEqual({ palm: 2, veg: 1, side: 0, thumb: 0.5 });
+    expect(hands(pot({ parts: 10 }), 2)).toEqual({ palm: 2, veg: 1, side: 0, dairy: 0, thumb: 0.5 });
+    // kokosové mlieko nie je čistý tuk a syr nezmizne
+    const curry = parsePot('500 g kuracích pŕs, 1 cibuľa, 400 ml kokosového mlieka, 1 PL oleja, 250 g ryže', 'sk').items;
+    expect(hands({ items: curry, parts: 9 }, 2).thumb).toBeLessThanOrEqual(2);
+    expect(hands({ items: parsePot('300 g syra, 200 ml smotany', 'sk').items, parts: 4 }, 1).dairy).toBeGreaterThan(0.5);
   });
 
   test('na tuk sa pýta, len keď chýba', () => {

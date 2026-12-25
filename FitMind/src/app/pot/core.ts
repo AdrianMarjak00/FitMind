@@ -1,6 +1,6 @@
 // Jadro „jeden hrniec, viac tanierov“: čo je v hrnci, na koľko dielov sa delí a čo z toho má jeden tanier.
 // Vracia čísla a kódy, nikdy nie vety. Texty sú v text.ts.
-import { Group, INGREDIENTS } from './foods';
+import { CORNMEAL, Group, INGREDIENTS, MILK } from './foods';
 import { Lang, PotItem, plain } from './parse';
 
 /** Čím sa delí. Poradie je natrvalo, číslo je v odkazoch. */
@@ -32,18 +32,29 @@ export function totals(items: Pot['items']): Macros {
   return sum;
 }
 
-/** Hmotnosť hotového jedla: z vody a vývaru sa varením asi sedmina vyparí, ostatné ostáva v hrnci. */
+/**
+ * Hmotnosť hotového jedla: z vody a vývaru sa varením asi sedmina vyparí, ostatné ostáva v hrnci.
+ * Ryža, cestoviny a strukoviny nasajú vodu; čo nepokryje tekutina v recepte, dostali z vody, ktorú kuchár nenapísal.
+ */
 export function cookedGrams(items: Pot['items']): number {
-  return Math.round(items.reduce((s, { id, grams }) => s + grams * (INGREDIENTS[id].group === 'w' ? 0.85 : 1), 0));
+  let sum = 0, soak = 0, liquid = 0;
+  for (const { id, grams } of items) {
+    const { group, swell } = INGREDIENTS[id], kept = grams * (group === 'w' ? 0.85 : 1);
+    sum += kept;
+    if (group === 'w' || id === MILK) liquid += kept;
+    if (swell && swell >= 2 && id !== CORNMEAL) soak += grams * (swell - 1);
+  }
+  return Math.round(sum + Math.max(0, soak - liquid));
 }
 
 /** Jedna naberačka 150 ml, americká šálka 240 ml. */
 export const PART_GRAMS: Partial<Record<ShareUnit, number>> = { ladle: 150, cup: 240 };
 
-const SLICED = /lasagn|kolac|babovk|bublanin|pizz|zapecen|zapekan|francuzsk|bucht|strudl|zavin|tort|musak|nakyp|rezy|kysn|slany kolac|cake|\bpies?\b|casserole|brownie|cornbread|meatloaf|quiche|\bbars?\b|frittata/;
+const SPOONED = /polievk|gulas|kari\b|privarok|soup|stew|chili|curry/;
+const SLICED = /lasagn|kolac|babovk|bublanin|pizz|zapecen|zapekan|francuzsk|bucht|strudl|zavin|\btort(?:a|y|e|u|ou|icka)\b|musak|nakyp|rezy|kysn|slany kolac|cake|\bpies?\b|casserole|brownie|cornbread|meatloaf|quiche|\bbars?\b|frittata/;
 
 export function suggestParts(title: string, items: Pot['items'], lang: Lang): { unit: ShareUnit; parts: number } {
-  if (SLICED.test(plain(title))) return { unit: 'piece', parts: Math.min(16, Math.max(4, 2 * Math.round(totals(items).kcal / 700))) };
+  if (SLICED.test(plain(title)) && !SPOONED.test(plain(title))) return { unit: 'piece', parts: Math.min(16, Math.max(4, 2 * Math.round(totals(items).kcal / 700))) };
   const unit = lang === 'sk' ? 'ladle' : 'cup';
   return { unit, parts: partsFor(unit, items) };
 }
@@ -91,11 +102,15 @@ export function groups(items: Pot['items']): Record<'m' | 'v' | 's' | 'd' | 'f' 
   return out;
 }
 
-/** Tanier bez čísel: dlane mäsa, hrste zeleniny, hrste prílohy, palce tuku. Zaokrúhlené na polovice. */
-export function hands(pot: Pick<Pot, 'items' | 'parts'>, n: number): { palm: number; veg: number; side: number; thumb: number } {
+export interface Hands { palm: number; veg: number; side: number; dairy: number; thumb: number; }
+
+/** Tanier bez čísel: dlane mäsa, hrste zeleniny a prílohy, päste mliečneho, palce tuku. Zaokrúhlené na polovice. */
+export function hands(pot: Pick<Pot, 'items' | 'parts'>, n: number): Hands {
   const g = groups(pot.items), k = Math.min(1, n / pot.parts);
+  // palec tuku je 14 g čistého tuku; orechy či kokosové mlieko ho majú len časť
+  const fat = pot.items.reduce((s, { id, grams }) => s + (INGREDIENTS[id].group === 'f' ? grams * INGREDIENTS[id].fats / 100 : 0), 0);
   const half = (x: number) => Math.round(x * 2) / 2;
-  return { palm: half(g.m * k / 100), veg: half(g.v * k / 80), side: half(g.s * k / 100), thumb: half(g.f * k / 14) };
+  return { palm: half(g.m * k / 100), veg: half(g.v * k / 80), side: half(g.s * k / 100), dairy: half(g.d * k / 150), thumb: half(fat * k / 14) };
 }
 
 /** Tuk na smaženie sa v recepte zabúda najčastejšie. Opýtame sa, keď je v hrnci čo smažiť a tuk chýba. */

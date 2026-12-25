@@ -34,7 +34,7 @@ const ROWS: Row[] = [
   ['m', 'Kuracie stehná', 'Chicken thighs', 'kuracie stehno|stehno|kuracie horne stehno|kuracie dolne stehno|kuracie stehienko|stehienko|kuracie kridlo|kridlo', 'chicken thigh|chicken leg|chicken drumstick|drumstick|chicken wing|bone in chicken', 170, 13, 0, 12.8, 170],
   ['m', 'Celé kura', 'Whole chicken', 'cele kura|kura|kurca|sliepka|cela sliepka', 'whole chicken', 146, 12.6, 0, 10.2, 1500],
   ['m', 'Morčacie prsia', 'Turkey breast', 'morcacie prsia|morcacie|morcacie maso|morka', 'turkey breast|turkey', 114, 23.7, 0, 1.5],
-  ['m', 'Kačica alebo hus', 'Duck', 'kacica|kacacie|kacka|hus|husacie', 'duck|goose', 290, 8.3, 0, 28, 2000],
+  ['m', 'Kačica alebo hus', 'Duck', 'kacica|kacacie|kacka|hus|husacie|kacacie stehno|kacacie prsia|husacie stehno', 'duck|goose', 290, 8.3, 0, 28, 2000],
   ['m', 'Údené mäso', 'Ham or smoked pork', 'udene maso|udene|udene koleno|udene rebro|udenina|sunka', 'ham|smoked ham|ham hock|ham bone|smoked pork|smoked turkey', 210, 19, 0.5, 14.5, 400, none, 135],
   ['m', 'Klobása', 'Sausage', 'klobasa|klobaska|cabajka|saláma|chorizo', 'sausage|smoked sausage|kielbasa|italian sausage|andouille|chorizo|sausage link', 330, 15, 1.5, 29, 100],
   ['m', 'Slanina', 'Bacon', 'slanina|slaninka|spek|anglicka slanina|pancetta', 'bacon|pancetta', 417, 12.6, 1.3, 39.7, 28],
@@ -142,6 +142,8 @@ const ROWS: Row[] = [
   ['f', 'Strúhaný kokos', 'Shredded coconut', 'kokos|struhany kokos', 'coconut|shredded coconut|coconut flake', 660, 6.9, 23.7, 64.5, none, 5, 85],
   ['v', 'Listový šalát', 'Lettuce', 'salat|hlavkovy salat|ladovy salat|rukola', 'lettuce|romaine|salad green|arugula', 16, 1.2, 3, 0.2, 400, none, 50],
   ['v', 'Zázvor', 'Ginger', 'zazvor|cerstvy zazvor', 'ginger|fresh ginger|ginger root', 80, 1.8, 17.8, 0.8, 15, 6, 96],
+  ['d', 'Rastlinné mlieko', 'Plant milk', 'mandlove mlieko|ovsene mlieko|sojove mlieko|ryzove mlieko|rastlinne mlieko', 'almond milk|oat milk|soy milk|rice milk|plant milk|cashew milk', 35, 1.5, 3.5, 1.7, none, 15, 240],
+  ['s', 'Plnené cestoviny', 'Ravioli or tortellini', 'tortellini|ravioli|plnena cestovina|pirohy', 'tortellini|ravioli|cheese ravioli|cheese tortellini|pierogi', 280, 11, 42, 7.5, 15, none, 105, 1.7],
 ];
 
 export const INGREDIENTS: readonly Ingredient[] = ROWS.map(([group, sk, en, skAlias, enAlias, kcal, protein, carbs, fats, piece, spoon, cup, swell]) =>
@@ -150,6 +152,8 @@ export const INGREDIENTS: readonly Ingredient[] = ROWS.map(([group, sk, en, skAl
 const find = (en: string) => INGREDIENTS.findIndex(i => i.en === en);
 export const OIL = find('Oil');
 export const EGGS = find('Eggs');
+export const MILK = find('Milk');
+export const CORNMEAL = find('Cornmeal');
 export const TOMATO_PASTE = find('Tomato paste');
 export const GINGER = find('Ginger');
 export const PEPPER = find('Bell pepper');
@@ -157,6 +161,9 @@ export const SPICES = find('Dry spices');
 export const GARLIC = find('Garlic');
 export const DRY_BEANS = find('Beans (dry)');
 export const CANNED_BEANS = find('Beans (canned)');
+/** Fazule, pri ktorých slovo „suchá“ znamená suchú váhu. */
+export const BEANS = [CANNED_BEANS, find('Chickpeas')];
+export const BREAD = find('Bread');
 export const TOMATOES = find('Tomatoes');
 export const CANNED_TOMATOES = find('Canned tomatoes');
 export const PASTA = find('Pasta (dry)');

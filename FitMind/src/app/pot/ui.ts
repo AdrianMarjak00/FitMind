@@ -8,14 +8,14 @@ import { Lang, parsePot, PotItem, readAs } from './parse';
 import { qrMatrix } from './qr';
 import { PotText, TEXT } from './text';
 
-export interface PotEntry { name: string; amount: string; grams: number; kcal: number; protein: number; carbs: number; fats: number; }
+export interface PotEntry { name: string; amount: string; /** Človek si vypol čísla: ani potvrdenie zápisu ich neukáže. */ quiet: boolean; grams: number; kcal: number; protein: number; carbs: number; fats: number; }
 
 export interface PotOptions {
   lang: Lang;
   /** Začiatok odkazu vrátane #, napr. https://fit-mind.sk/hrniec/# */
   linkBase: string;
   /** Uloží tanier do denníka; false = ešte neuložené (ide sa prihlásiť). Bez neho sa tlačidlo neukáže. */
-  onSave?: (entry: PotEntry, hash: string) => Promise<boolean>;
+  onSave?: (entry: PotEntry, hash: string) => Promise<boolean | 'waiting'>;
   /** Má sa tento tanier uložiť hneď? Áno len po ťuknutí na Uložiť na inej obrazovke, nikdy nie zo samotného odkazu. */
   autoSave?: (hash: string) => boolean;
   /** Koľko kcal ostáva do dnešného cieľa, null = nevieme. */
@@ -56,13 +56,32 @@ interface Draft {
   fat: number | null;
   unit: ShareUnit | null; parts: number | null;
   quiet: boolean;
+  /** Deň varenia (dayNumber). Zapíše sa, keď kuchár začne písať, nie keď o štyri dni tlačí štítok. */
+  cooked: number | null;
 }
-const emptyDraft = (): Draft => ({ text: '', title: null, grams: {}, known: {}, fat: null, unit: null, parts: null, quiet: false });
-const DRAFT_KEY = 'fm-pot-draft';
+const emptyDraft = (): Draft => ({ text: '', title: null, grams: {}, known: {}, fat: null, unit: null, parts: null, quiet: false, cooked: null });
+/** Každý jazyk má vlastný rozpísaný hrniec, slovenskú vetu by anglická stránka neprečítala. */
+const draftKey = (lang: Lang) => lang === 'sk' ? 'fm-pot-draft' : `fm-pot-draft-${lang}`;
 
-function loadDraft(): Draft {
-  try { return { ...emptyDraft(), ...JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}') }; } catch { return emptyDraft(); }
+function loadDraft(lang: Lang): Draft {
+  try { return { ...emptyDraft(), ...JSON.parse(localStorage.getItem(draftKey(lang)) ?? '{}') }; } catch { return emptyDraft(); }
 }
+
+/** Prepísal kuchár celý text (iné jedlo), alebo len niečo doplnil či opravil? */
+function replaced(before: string, after: string): boolean {
+  const a = before.trim(), b = after.trim();
+  if (a.length < 12) return false;
+  if (!b) return true;
+  let start = 0, end = 0;
+  while (start < Math.min(a.length, b.length) && a[start] === b[start]) start++;
+  while (end < Math.min(a.length, b.length) - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  return start + end < a.length * 0.25;
+}
+
+// voľba „bez čísel“ platí pre človeka, nie pre jeden hrniec: ide s ním z verejnej stránky do appky
+const QUIET_KEY = 'fm-pot-quiet';
+const loadQuiet = (): boolean | null => { try { const v = sessionStorage.getItem(QUIET_KEY); return v === null ? null : v === '1'; } catch { return null; } };
+const saveQuiet = (v: boolean) => { try { sessionStorage.setItem(QUIET_KEY, v ? '1' : '0'); } catch { /* súkromný režim */ } };
 
 async function copyText(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* starší prehliadač alebo bez povolenia */ }
@@ -74,33 +93,43 @@ async function copyText(text: string): Promise<boolean> {
 /** Mení len to, čo sa naozaj zmenilo, aby čítačka obrazovky neopakovala to isté. */
 const setText = (el: HTMLElement, s: string) => { if (el.textContent !== s) el.textContent = s; };
 
-export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): void } {
+export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): void; /** Adresa sa mohla zmeniť bez udalosti hashchange. */ refresh(): void } {
   const t = TEXT[options.lang];
   const abort = new AbortController();
-  const draft = loadDraft();
-  let quietChoice: boolean | null = null;   // stolovník si prepol čísla
-  let cleanup = () => {};
+  const draft = loadDraft(options.lang);
+  const usOunces = options.lang === 'en' && !/-(GB|IE|AU|NZ|IN|ZA|CA)$/i.test(navigator.language);
+  let quietChoice = loadQuiet();   // stolovník si prepol čísla
+  let shown: string | null = null;
+
+  /** Množstvo s jednotkou; hmotnosť v USA v unciach. V odkaze sú vždy gramy. */
+  const inOunces = (u: ShareUnit) => u === 'gram' && usOunces;
+  const amountOf = (u: ShareUnit, n: number): [string, string] => inOunces(u) ? [t.num(Math.round(n / 28.35)), 'oz'] : [t.num(n), t.unit(u, n)];
 
   const go = (hash: string) => {
+    // z kotvy (#otazky) by Späť nenašlo cestu na túto obrazovku, preto jej najprv vrátime vlastnú adresu
+    if (shown !== null && location.hash.slice(1) !== shown) history.replaceState(history.state, '', `${location.pathname}${location.search}${shown ? '#' + shown : ''}`);
     if (location.hash.slice(1) === hash) show();
     else location.hash = hash;
   };
 
   function show(): void {
-    cleanup();
     const hash = location.hash.slice(1);
-    // kotvy stránky (#otazky) nie sú hrniec
-    const isPot = hash.length > 7 && /^[\w-]+(\.[\d.]+)?$/.test(hash) && !document.getElementById(hash);
+    // kotvy stránky (#otazky) nie sú hrniec a to, čo je otvorené, nezahodia
+    const anchor = !!hash && !!document.getElementById(hash);
+    if (anchor && shown !== null) return;
+    const isPot = !anchor && hash.length > 7 && /^[\w-]+(\.[\d.]+)?$/.test(hash), first = shown === null;
+    shown = isPot ? hash : '';
     host.dataset['view'] = isPot ? 'plate' : 'cook';
     host.replaceChildren(isPot ? plateView(hash) : cookView());
     if (isPot) window.scrollTo({ top: 0, behavior: 'instant' });
+    // po prepnutí obrazovky je kurzor na jej nadpise, čítačka ho prečíta
+    if (!first) host.querySelector('h1')?.focus({ preventScroll: true });
   }
 
   // ------------------------------------------------------------------ kuchár
 
   function cookView(): HTMLElement {
-    const save = () => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* súkromný režim */ } };
-    const usOunces = options.lang === 'en' && !/-(GB|IE|AU|NZ|IN|ZA|CA)$/i.test(navigator.language);
+    const save = () => { try { localStorage.setItem(draftKey(options.lang), JSON.stringify(draft)); } catch { /* súkromný režim */ } };
     const mass = usOunces
       ? { unit: 'oz', to: (g: number) => Math.round(g / 28.35 * 10) / 10, from: (v: number) => v * 28.35, step: 0.5 }
       : { unit: 'g', to: (g: number) => g, from: (v: number) => v, step: 10 };
@@ -108,20 +137,32 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
     const text = h('textarea', {
       id: 'pt-text', class: 'pt-text', rows: 4, value: draft.text, placeholder: t.placeholder, maxLength: 3000, spellcheck: false, autocapitalize: 'sentences',
       'aria-describedby': 'pt-hint',
-      oninput: () => { draft.text = text.value; update(); }
+      oninput: () => {
+        // nové jedlo nezdedí názov, počet naberačiek ani olej z predošlého hrnca
+        if (replaced(draft.text, text.value)) Object.assign(draft, emptyDraft(), { quiet: draft.quiet });
+        draft.text = text.value;
+        if (!draft.text.trim()) draft.cooked = null; else draft.cooked ??= dayNumber(new Date());
+        update();
+      }
     });
+    const start = (value: string) => {
+      Object.assign(draft, emptyDraft(), { text: value, quiet: draft.quiet, cooked: value ? dayNumber(new Date()) : null });
+      text.value = value; parts.value = ''; update();
+    };
+    const fresh = h('button', { type: 'button', class: 'pt-link', onclick: () => { start(''); text.focus(); } }, t.fresh);
     const examples = h('div', { class: 'pt-chips', role: 'group', 'aria-label': t.examples }, ...t.exampleList.map(([name, value]) =>
-      h('button', { type: 'button', class: 'pt-chip', onclick: () => { Object.assign(draft, emptyDraft(), { text: value }); text.value = value; update(); } }, name)));
+      h('button', { type: 'button', class: 'pt-chip', onclick: () => start(value) }, name)));
 
     const list = h('ul', { class: 'pt-rows' });
-    const rows = new Map<number, { el: HTMLLIElement; input: HTMLInputElement; kcal: HTMLElement; note: HTMLElement }>();
+    const rows = new Map<number, { el: HTMLLIElement; input: HTMLInputElement; kcal: HTMLElement; note: HTMLElement; gone: boolean }>();
     const unknownBox = h('div', { class: 'pt-unknown' });
     let unknownKey = '';
+    const leftOut = h('ul', { class: 'pt-out', 'aria-label': t.leftOut });
     const fat = h('fieldset', { class: 'pt-ask' },
       h('legend', {}, t.fatQ), h('p', { class: 'pt-small' }, t.fatHint),
       h('div', { class: 'pt-chips' }, ...t.fatOptions.map(([name, spoons]) =>
         h('button', { type: 'button', class: 'pt-chip', onclick: () => { draft.fat = spoons; update(); } }, name))));
-    const read = h('section', { class: 'pt-block', 'aria-labelledby': 'pt-read' }, h('h2', { id: 'pt-read' }, t.read), list, unknownBox, fat);
+    const read = h('section', { class: 'pt-block', 'aria-labelledby': 'pt-read' }, h('h2', { id: 'pt-read' }, t.read), list, unknownBox, leftOut, fat);
 
     const drawing = new PotDrawing(t.potAlt);
     const title = h('input', { class: 'pt-title', type: 'text', maxLength: 60, placeholder: t.dishPlaceholder, 'aria-label': t.dish, oninput: () => { draft.title = title.value; update(); } });
@@ -131,8 +172,8 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
     const units = h('div', { class: 'pt-seg', role: 'group', 'aria-label': t.splitBy }, ...t.offered.map(u =>
       h('button', { type: 'button', 'data-unit': u, onclick: () => { draft.unit = u; draft.parts = null; update(); } }, t.units[u])));
     const holds = h('span'), partsUnit = h('span'), partsHint = h('p', { class: 'pt-small' });
-    const parts = h('input', { class: 'pt-count', type: 'number', inputMode: 'decimal', min: '0.5', max: '100000', step: 'any', oninput: () => { const v = parseFloat(parts.value); if (v > 0) { draft.parts = Math.min(100000, Math.round(v * 2) / 2); update(true); } }, onblur: () => update() });
-    const bump = (d: number) => { const p = current(); const step = p.unit === 'gram' ? 50 : 1; draft.parts = Math.max(step, Math.round(p.parts / step) * step + d * step); update(); };
+    const parts = h('input', { class: 'pt-count', type: 'number', inputMode: 'decimal', min: '0.5', max: '100000', step: 'any', oninput: () => { const v = parseFloat(parts.value); if (v > 0) { draft.parts = Math.min(100000, inOunces(current().unit) ? Math.round(v * 28.35) : Math.round(v * 2) / 2); update(true); } }, onblur: () => update() });
+    const bump = (d: number) => { const p = current(); const step = p.unit === 'gram' ? inOunces(p.unit) ? 28.35 * 2 : 50 : 1; draft.parts = Math.round(Math.max(step, Math.round(p.parts / step) * step + d * step) * 2) / 2; update(); };
     const split = h('section', { class: 'pt-block', 'aria-labelledby': 'pt-split' }, h('h2', { id: 'pt-split' }, t.splitBy), units,
       h('div', { class: 'pt-parts' }, holds,
         h('div', { class: 'pt-stepper' },
@@ -140,6 +181,14 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
           h('button', { type: 'button', 'aria-label': t.more, onclick: () => bump(1) }, icon(PLUS))),
         partsUnit), partsHint);
 
+    const when = h('select', { id: 'pt-when', onchange: () => { draft.cooked = +when.value; update(); } });
+    const drawDays = (day: number) => {
+      const today = dayNumber(new Date()), days = [0, 1, 2, 3, 4, 5, 6].map(d => today - d);
+      if (!days.includes(day)) days.push(day);
+      const key = days.join();
+      if (when.dataset['days'] !== key) { when.dataset['days'] = key; when.replaceChildren(...days.map(d => h('option', { value: String(d) }, t.day(today - d, dayName(d))))); }
+      when.value = String(day);
+    };
     const quiet = h('input', { type: 'checkbox', id: 'pt-quiet', checked: draft.quiet, onchange: () => { draft.quiet = quiet.checked; update(); } });
     const status = h('p', { class: 'pt-status', role: 'status' });
     const url = h('input', { class: 'pt-url', type: 'text', readOnly: true, 'aria-label': t.copy, hidden: true, onfocus: () => url.select() });
@@ -168,11 +217,12 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
     const side = h('div', { class: 'pt-side' },
       h('div', { class: 'pt-card' }, title, drawing.el, sums),
       h('div', { class: 'pt-finish' },
+        h('label', { class: 'pt-when', htmlFor: 'pt-when' }, h('span', {}, t.when), when),
         h('label', { class: 'pt-switch', htmlFor: 'pt-quiet' }, quiet, h('span', { class: 'pt-switch__track', 'aria-hidden': 'true' }), h('span', {}, h('b', {}, t.quiet), h('span', { class: 'pt-small' }, t.quietHint))),
         actions, status, url, labelBox, h('p', { class: 'pt-small' }, t.private)));
 
     /** Suroviny z vety + odpovede používateľa. */
-    function items(): { list: PotItem[]; unknown: string[]; partial: boolean; title: string } {
+    function items(): { list: PotItem[]; unknown: string[]; out: string[]; partial: boolean; title: string } {
       const parsed = parsePot(draft.text, options.lang);
       const all: PotItem[] = parsed.items.map(i => {
         const own = draft.grams[i.id];
@@ -188,8 +238,8 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
         const id = draft.known[u];
         if (id >= 0) add(readAs(u, id, options.lang)); else partial = true;
       }
-      if (draft.fat) add({ id: OIL, grams: draft.fat * 14, sure: true });
-      return { list: all, unknown: parsed.unknown.filter(u => draft.known[u] === undefined), partial, title: parsed.title };
+      if (draft.fat && fatMissing(all)) add({ id: OIL, grams: draft.fat * 14, sure: true });
+      return { list: all, unknown: parsed.unknown.filter(u => draft.known[u] === undefined), out: parsed.unknown.filter(u => draft.known[u] === -1), partial, title: parsed.title };
     }
 
     function current(): Pot {
@@ -198,21 +248,30 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
       const name = cleanTitle(draft.title ?? named);
       const hint = suggestParts(name, used, options.lang);
       const unit = draft.unit ?? hint.unit;
-      return { title: name, items: used, unit, parts: draft.parts ?? (unit === hint.unit ? hint.parts : partsFor(unit, used)), cooked: dayNumber(new Date()), quiet: draft.quiet, partial };
+      return { title: name, items: used, unit, parts: draft.parts ?? (unit === hint.unit ? hint.parts : partsFor(unit, used)), cooked: draft.cooked ?? dayNumber(new Date()), quiet: draft.quiet, partial };
     }
 
     function update(typingParts = false): void {
+      const { list: all, unknown, out, title: named } = items();
+      // ručná zmena platí, len kým je surovina vo vete
+      for (const id of Object.keys(draft.grams)) if (!all.some(i => i.id === +id)) delete draft.grams[+id];
       save();
-      const { list: all, unknown, title: named } = items(), pot = current();
+      const pot = current();
       const any = pot.items.length > 0;
 
       // riadky: meníme existujúce, aby sa pri písaní nestratil kurzor
-      const seen = new Set(all.filter(i => i.grams > 0 || draft.grams[i.id]?.to === undefined).map(i => i.id));
+      const seen = new Set(all.map(i => i.id));
       for (const [id, r] of rows) if (!seen.has(id)) { r.el.remove(); rows.delete(id); }
       for (const i of all) {
-        if (!seen.has(i.id)) continue;
-        const f = INGREDIENTS[i.id], name = f[options.lang];
+        const f = INGREDIENTS[i.id], name = f[options.lang], gone = i.grams === 0 && draft.grams[i.id]?.to === 0;
         let r = rows.get(i.id);
+        if (r && r.gone !== gone) { r.el.remove(); rows.delete(i.id); r = undefined; }
+        if (!r && gone) {
+          // odstránená surovina ostáva vidno, aby nikdy nechýbala potichu
+          const back = h('button', { type: 'button', class: 'pt-chip', 'aria-label': t.putBackName(name), onclick: () => { delete draft.grams[i.id]; update(); rows.get(i.id)?.input.focus(); } }, t.putBack);
+          r = { el: h('li', { class: 'pt-row pt-row--gone' }, h('i', { class: 'pt-dot', 'aria-hidden': 'true' }), h('s', { class: 'pt-row__name' }, name), back), input: h('input'), kcal: h('span'), note: h('span'), gone };
+          rows.set(i.id, r);
+        }
         if (!r) {
           const set = (grams: number) => {
             const base = parsedGrams(i.id);
@@ -223,8 +282,8 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
           const kcal = h('span', { class: 'pt-row__kcal' }), note = h('span', { class: 'pt-tag' }, t.estimate);
           const el = h('li', { class: 'pt-row' }, h('i', { class: `pt-dot pt-fill-${({ x: 's', o: 'w' } as Record<string, string>)[f.group] ?? f.group}`, 'aria-hidden': 'true' }), h('span', { class: 'pt-row__name' }, name, ' ', note),
             h('span', { class: 'pt-row__amount' }, input, mass.unit), kcal,
-            h('button', { type: 'button', class: 'pt-x', 'aria-label': t.remove(name), onclick: () => set(0) }, icon(CROSS)));
-          r = { el, input, kcal, note };
+            h('button', { type: 'button', class: 'pt-x', 'aria-label': t.remove(name), onclick: () => { set(0); rows.get(i.id)?.el.querySelector('button')?.focus(); } }, icon(CROSS)));
+          r = { el, input, kcal, note, gone };
           rows.set(i.id, r);
         }
         if (document.activeElement !== r.input) r.input.value = String(mass.to(i.grams));
@@ -237,34 +296,38 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
       if (key !== unknownKey) {
         unknownKey = key;
         unknownBox.replaceChildren(...unknown.map(u => {
-          const select = h('select', { 'aria-label': t.closest, onchange: () => { if (select.value) { draft.known[u] = +select.value; update(); } } },
+          const select = h('select', { 'aria-label': t.closest, onchange: () => { if (select.value) { draft.known[u] = +select.value; update(); rows.get(+select.value)?.input.focus(); } } },
             h('option', { value: '' }, t.closest),
             ...INGREDIENTS.map((f, id) => ({ id, name: f[options.lang] })).sort((a, b) => a.name.localeCompare(b.name, options.lang)).map(o => h('option', { value: String(o.id) }, o.name)));
-          return h('div', { class: 'pt-ask' }, h('p', {}, t.unknown(u)), h('div', { class: 'pt-ask__row' }, select, h('button', { type: 'button', class: 'pt-chip', onclick: () => { draft.known[u] = -1; update(); } }, t.skip)), h('p', { class: 'pt-small' }, t.skipped));
+          return h('div', { class: 'pt-ask' }, h('p', {}, t.unknown(u)), h('div', { class: 'pt-ask__row' }, select, h('button', { type: 'button', class: 'pt-chip', onclick: () => { draft.known[u] = -1; update(); leftOut.querySelector<HTMLButtonElement>('li:last-child button')?.focus(); } }, t.skip)), h('p', { class: 'pt-small' }, t.skipped));
         }));
       }
+      leftOut.replaceChildren(...out.map(u => h('li', { class: 'pt-row pt-row--gone' }, h('i', { class: 'pt-dot', 'aria-hidden': 'true' }), h('s', { class: 'pt-row__name' }, u),
+        h('button', { type: 'button', class: 'pt-chip', 'aria-label': t.putBackName(u), onclick: () => { delete draft.known[u]; update(); unknownBox.querySelector('select')?.focus(); } }, t.putBack))));
       const withoutOil = all.filter(i => !(i.id === OIL && draft.fat));
       fat.hidden = !fatMissing(withoutOil);
       fat.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(draft.fat === t.fatOptions[i][1])));
-      read.hidden = !any && !unknown.length;
+      read.hidden = !all.length && !unknown.length && !out.length;
+      fresh.hidden = !draft.text.trim();
+      drawDays(pot.cooked);
 
       if (document.activeElement !== title) title.value = draft.title ?? named;
       drawing.update(pot.items, 1, pot.unit === 'gram' ? 0 : pot.parts);
       const sum = totals(pot.items);
-      const per = pot.unit === 'gram' ? 100 : 1;
+      const per = inOunces(pot.unit) ? 28.35 * 4 : pot.unit === 'gram' ? 100 : 1;
       setText(whole, any ? `${t.num(round10(sum.kcal))} ${t.kcal}` : '–');
-      setText(oneLabel, t.one(pot.unit));
+      setText(oneLabel, inOunces(pot.unit) ? '4 oz' : t.one(pot.unit));
       setText(one, any ? `${t.num(round10(plate(pot, per).kcal))} ${t.kcal}` : '–');
       units.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset['unit'] === pot.unit)));
-      setText(holds, t.potHolds(pot.unit));
-      setText(partsUnit, t.unit(pot.unit, pot.parts));
+      setText(holds, t.potHolds(pot.unit, pot.parts));
+      setText(partsUnit, amountOf(pot.unit, pot.parts)[1]);
       setText(partsHint, t.partsHint[pot.unit]);
-      parts.setAttribute('aria-label', `${t.potHolds(pot.unit)}, ${t.units[pot.unit]}`);
-      if (!typingParts || document.activeElement !== parts) parts.value = String(pot.parts);
+      parts.setAttribute('aria-label', `${t.potHolds(pot.unit, pot.parts)}, ${t.units[pot.unit]}`);
+      if (!typingParts || document.activeElement !== parts) parts.value = String(inOunces(pot.unit) ? Math.round(pot.parts / 28.35) : pot.parts);
       split.hidden = !any;
       side.classList.toggle('is-empty', !any);
       for (const b of [send, take, labelBtn]) b.disabled = !any;
-      setText(status, any ? '' : t.empty);
+      setText(status, !any ? t.empty : unknown.length ? t.unknown(unknown[0]) : '');
       url.hidden = true;
       if (!labelBox.hidden && any) drawLabel(labelBox, pot, link());
     }
@@ -277,13 +340,12 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
     };
 
     const view = h('div', { class: 'pt-view pt-cook' },
-      h('div', { class: 'pt-head' }, h('h1', {}, t.title), h('p', { class: 'pt-lead' }, t.lead)),
+      h('div', { class: 'pt-head' }, h('h1', { tabIndex: -1 }, t.title), h('p', { class: 'pt-lead' }, t.lead)),
       h('div', { class: 'pt-main' },
-        h('section', { class: 'pt-block' }, h('label', { class: 'pt-h2', htmlFor: 'pt-text' }, t.inPot), text, h('p', { class: 'pt-small', id: 'pt-hint' }, t.hint), examples),
+        h('section', { class: 'pt-block' }, h('label', { class: 'pt-h2', htmlFor: 'pt-text' }, t.inPot), text, h('p', { class: 'pt-small', id: 'pt-hint' }, t.hint), h('div', { class: 'pt-under' }, examples, fresh)),
         read, split),
       side);
     update();
-    cleanup = () => {};
     return view;
   }
 
@@ -314,6 +376,8 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
     box.replaceChildren(canvas, h('div', {}, h('p', { class: 'pt-small' }, t.labelHint), download));
   }
 
+  /** "pondelok 21. decembra" do výberu dňa varenia. */
+  const dayName = (day: number) => dayDate(day).toLocaleDateString(options.lang === 'sk' ? 'sk' : navigator.language.startsWith('en') ? navigator.language : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
   const round10 = (n: number) => n < 100 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10;
   function dateText(day: number, long = false): string {
     const days = dayNumber(new Date()) - day;
@@ -326,7 +390,7 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
   function plateView(hash: string): HTMLElement {
     const read = decodePot(hash);
     if ('error' in read) {
-      return h('div', { class: 'pt-view pt-error' }, h('h1', {}, read.error === 'newer' ? t.newer : t.broken), h('p', { class: 'pt-lead' }, read.error === 'newer' ? t.newerText : t.brokenText),
+      return h('div', { class: 'pt-view pt-error' }, h('h1', { tabIndex: -1 }, read.error === 'newer' ? t.newer : t.broken), h('p', { class: 'pt-lead' }, read.error === 'newer' ? t.newerText : t.brokenText),
         h('button', { type: 'button', class: 'pt-btn', onclick: () => go('') }, t.own));
     }
     const { pot } = read, code = hash.split('.')[0], name = pot.title || t.noName;
@@ -336,14 +400,17 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
 
     const potPic = new PotDrawing(t.potAlt), platePic = new PlateDrawing(t.plateAlt);
     const amount = h('output', { class: 'pt-amount' }), amountUnit = h('span', { class: 'pt-amount__unit' });
-    const step = STEP[pot.unit];
+    const step = inOunces(pot.unit) ? 28.35 * 2 : STEP[pot.unit];
     const move = (d: number) => {
+      if (saving || (d < 0 ? n <= step : n >= pot.parts)) return;
       n = Math.min(pot.parts, Math.max(step, Math.round((n + d * step) / step) * step));
+      n = Math.round(n * 100) / 100;
       if (save && isSaved) { save.disabled = false; isSaved = false; }   // iné množstvo je nový zápis
       setText(status, '');
       update();
       // celá adresa, lebo appka má <base href="/"> a samotné #… by viedlo na úvodnú stránku
-      history.replaceState(history.state, '', `${location.pathname}${location.search}#${code}.${n}`);
+      shown = `${code}.${n}`;
+      history.replaceState(history.state, '', `${location.pathname}${location.search}#${shown}`);
     };
     const less = h('button', { type: 'button', 'aria-label': t.less, onclick: () => move(-1) }, icon(MINUS));
     const more = h('button', { type: 'button', 'aria-label': t.more, onclick: () => move(1) }, icon(PLUS));
@@ -353,7 +420,7 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
       h('p', { class: 'pt-kcal' }, `${t.about} `, kcal, ` ${t.kcalLong}`),
       h('dl', { class: 'pt-macros' }, ...macros.map(m => h('div', {}, h('dt', {}, m.label), m.value))));
     const handsBox = h('ul', { class: 'pt-hands' });
-    const toggle = h('button', { type: 'button', class: 'pt-link', onclick: () => { numbers = !numbers; quietChoice = !numbers; update(); } });
+    const toggle = h('button', { type: 'button', class: 'pt-link', onclick: () => { numbers = !numbers; quietChoice = !numbers; saveQuiet(!numbers); update(); } });
     const left = h('p', { class: 'pt-left', hidden: true });
     let remaining: number | null = null;
     const askRemaining = () => options.remaining?.().then(v => { remaining = v; update(); }).catch(() => { /* bez cieľa sa zaobídeme */ });
@@ -361,20 +428,22 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
 
     const status = h('p', { class: 'pt-status', role: 'status' });
     const entry = (): PotEntry => {
-      const p = plate(pot, n), amountText = `${t.num(n)} ${t.unit(pot.unit, n)}`;
-      return { name, amount: amountText, grams: Math.round(p.grams), kcal: Math.round(p.kcal), protein: Math.round(p.protein), carbs: Math.round(p.carbs), fats: Math.round(p.fats) };
+      const p = plate(pot, n);
+      return { name, amount: amountOf(pot.unit, n).join(' '), quiet: !numbers, grams: Math.round(p.grams), kcal: Math.round(p.kcal), protein: Math.round(p.protein), carbs: Math.round(p.carbs), fats: Math.round(p.fats) };
     };
     const save = options.onSave && h('button', {
       type: 'button', class: 'pt-btn pt-btn--main', onclick: async () => {
-        save!.disabled = true; setText(status, t.saving);
+        // kým sa ukladá, množstvo sa nedá meniť, aby na obrazovke bolo to, čo je v denníku
+        saving = true; save!.disabled = true; setText(status, t.saving); update();
         try {
           const done = await options.onSave!(entry(), `${code}.${n}`);
-          isSaved = done; save!.disabled = done; setText(status, done ? t.saved : '');
+          isSaved = !!done; save!.disabled = !!done; setText(status, done === 'waiting' ? t.saveWaiting : done ? t.saved : '');
           if (done) askRemaining();
         } catch { setText(status, t.saveFailed); save!.disabled = false; }
+        saving = false; update();
       }
     }, t.save);
-    let isSaved = false;
+    let isSaved = false, saving = false;
     const copy = h('button', { type: 'button', class: save ? 'pt-btn' : 'pt-btn pt-btn--main', onclick: async () => {
       const e = entry();
       setText(status, await copyText(t.mealText(e.name, e.amount, e.kcal, e.protein, e.carbs, e.fats)) ? t.mealCopied : t.copyFailed);
@@ -388,40 +457,44 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
 
     function update(): void {
       const p = plate(pot, n);
-      setText(amount, t.num(n)); setText(amountUnit, t.unit(pot.unit, n));
-      less.disabled = n <= step; more.disabled = n >= pot.parts;
+      const [much, unit] = amountOf(pot.unit, n);
+      setText(amount, much); setText(amountUnit, unit);
+      // vypnuté tlačidlo by stratilo kurzor klávesnice, preto len aria-disabled
+      for (const [b, off] of [[less, saving || n <= step], [more, saving || n >= pot.parts]] as const) b.setAttribute('aria-disabled', String(off));
       potPic.update(pot.items, 1 - p.share, pot.unit === 'gram' ? 0 : pot.parts);
       platePic.update(pot.items, p.share);
       numbersBox.hidden = !numbers; handsBox.hidden = numbers; copy.hidden = !numbers;
       setText(kcal, t.num(round10(p.kcal)));
       [p.protein, p.carbs, p.fats].forEach((v, i) => setText(macros[i].value, `${t.num(Math.round(v))} g`));
-      const parts = t.hands(hands(pot, n));
-      handsBox.replaceChildren(...(parts.length ? parts.map(([g, much, what]) => h('li', {}, h('i', { class: `pt-dot pt-fill-${g}`, 'aria-hidden': 'true' }), h('span', {}, h('b', {}, much), ' ', what))) : [h('li', {}, t.handsEmpty)]));
+      const parts = p.kcal < 25 ? [] : t.hands(hands(pot, n));
+      handsBox.replaceChildren(...(parts.length ? parts.map(([g, count, what]) => h('li', {}, h('i', { class: `pt-dot pt-fill-${g}`, 'aria-hidden': 'true' }), h('span', {}, h('b', {}, count), ' ', what))) : [h('li', {}, p.kcal < 40 ? t.handsEmpty : t.handsBit)]));
       setText(toggle, numbers ? t.hideNumbers : t.showNumbers);
       const fits = remaining !== null && remaining > 0 && p.share > 0 ? Math.round(remaining / (p.kcal / n) / step) * step : 0;
       left.hidden = !numbers || !(fits >= step);
       // koľko dielov to je, má zmysel len pri bežnej porcii, nie „ostáva ti 16 naberačiek“
-      if (!left.hidden) setText(left, t.left(Math.round(remaining!), fits <= 2 * firstShare(pot) ? `${t.num(fits)} ${t.unit(pot.unit, fits)}` : ''));
+      if (!left.hidden) setText(left, t.left(Math.round(remaining!), fits <= 2 * firstShare(pot) ? amountOf(pot.unit, fits).join(' ') : '', fits));
     }
 
     const view = h('div', { class: 'pt-view pt-eat' },
-      h('div', { class: 'pt-head' }, h('h1', {}, name),
-        h('p', { class: 'pt-lead' }, `${dateText(pot.cooked)}, ${t.holds(pot.parts, pot.unit)}.`), t.keep(days) && h('p', { class: 'pt-small' }, t.keep(days))),
+      h('div', { class: 'pt-head' }, h('h1', { tabIndex: -1 }, name),
+        h('p', { class: 'pt-lead' }, `${dateText(pot.cooked)}, ${inOunces(pot.unit) ? `the pot holds ${amountOf('gram', pot.parts).join(' ')} of food` : t.holds(pot.parts, pot.unit)}.`), t.keep(days) && h('p', { class: 'pt-small' }, t.keep(days))),
       h('div', { class: 'pt-scene' }, potPic.el, platePic.el),
       h('div', { class: 'pt-take' },
         h('h2', { class: 'pt-h2' }, t.yours),
-        h('div', { class: 'pt-big' }, less, h('p', { 'aria-live': 'polite' }, amount, amountUnit), more),
-        numbersBox, handsBox, left,
+        h('div', { class: 'pt-big' }, less, h('p', {}, amount, amountUnit), more),
+        h('div', { role: 'status', class: 'pt-result' }, numbersBox, handsBox), left,
         h('p', { class: 'pt-small' }, pot.partial ? t.partialNote : t.estimateNote, ' ', toggle),
         h('div', { class: 'pt-actions' }, save, copy), status),
       h('div', { class: 'pt-more' }, inside, h('button', { type: 'button', class: 'pt-link', onclick: () => go('') }, t.own)));
     update();
-    cleanup = () => {};
     if (save && options.autoSave?.(hash)) save.click();
     return view;
   }
 
   addEventListener('hashchange', show, { signal: abort.signal });
   show();
-  return { destroy: () => { abort.abort(); cleanup(); host.replaceChildren(); } };
+  return {
+    destroy: () => { abort.abort(); host.replaceChildren(); },
+    refresh: () => { if (location.hash.slice(1) !== shown) show(); }
+  };
 }
