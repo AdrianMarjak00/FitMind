@@ -72,10 +72,13 @@ function unknownDishes(text: string, hits: FoodHit[], ate: boolean): string[][] 
 export const dishWords = (text: string) => tokens(text).filter(w => isContentWord(w) && w.length >= 4 && !NOT_DISH.test(w) && !VERB.test(w));
 
 /** Slová tesne vedľa jedla v tej istej časti vety, možno značka. */
-function beside(text: string, h: FoodHit): string[] {
+function beside(text: string, h: FoodHit, hits: FoodHit[]): string[] {
   if (h.item.catalog || h.item.custom || !h.end) return [];
   const split = /;| (?:a|aj|s|so|k|ku|plus|i|na|v|vo|z|zo|do|bez|potom) /;
-  const before = text.slice(0, h.at).split(split).pop() || '', after = text.slice(h.end).split(split)[0];
+  // slová pri inom jedle a pred číslom patria tomu druhému: "skyr vanilkový 140 g, hrsť čučoriedok"
+  const from = Math.max(0, ...hits.filter(x => x !== h && x.end && x.end <= h.at).map(x => x.end));
+  const to = Math.min(text.length, ...hits.filter(x => x !== h && x.end && x.at >= h.end).map(x => x.at));
+  const before = (text.slice(from, h.at).split(split).pop() || '').replace(/^.*\d\S*(?: (?:g|ml|kg|l|dcl|dkg|ks|x)\b)?/, ''), after = text.slice(h.end, to).split(split)[0];
   return tokens(`${before} ${after}`.replace(/\b(?:od|znack\w*|firmy)\b/g, ' ')).filter(w => isContentWord(w) && !NOT_DISH.test(w) && !VERB.test(w)).slice(0, 2);
 }
 
@@ -127,7 +130,7 @@ export function detectFood(p: Parse, ctx: CoachContext, original: string): void 
   };
 
   if (wantsLog) hits.forEach(h => {
-    const words = beside(p.work, h);
+    const words = beside(p.work, h, hits);
     const exact = words.length ? refineByBrand(words, h.item, tokens(p.work.slice(h.at, h.end))[0]) : null;
     if (!exact) return;
     h.item = exact;

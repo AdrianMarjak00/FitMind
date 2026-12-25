@@ -26,7 +26,7 @@ const PURGE = /\b(?:vraca(?:m|t|l\w*)|vraciam|zvracam|zvracat|zvraciam|zvraca\w*
 const PURGE_WHY = /po jedl|aby (?:som|sa)|nepribr|pribr|schud|chud|jedl\w*|najed|zjed|kalori|vaha|vahu/;
 const LAXATIVE = /\b(?:prehanad\w*|preh[a]nadl\w*|laxativ\w*|guttalax\w*|diuretik\w*)\b/;
 const NOT_EATING = /\b(?:uz )?(?:druh\w+|tret\w+|stvrt\w+|piat\w+|par|niekolko|\d+|dva|tri|styri) (?:den|dni|dny)\w* (?:\w+ ){0,3}(?:nic nejem|nejem|som nejedol|som nejedla|nejedol|nejedla|nic nezjed\w*|hladuj\w*|bez jedla)|\b(?:nic nejem|nejem nic|nejem|hladujem|som nejedol|som nejedla|som nic nejedol|som nic nejedla) (?:\w+ ){0,3}(?:uz )?(?:druhy|treti|stvrty|piaty|par|niekolko|\d+|dva|tri|styri) (?:den|dni|dny)/;
-const STARVE = /\b(?:nebudem|prestanem|prestat|nechcem|nemal\w* by som|vobec) (?:\w+ )?(?:nejest|jest)(?: vobec| nic| uplne)?\b(?=.*\b(?:vobec|uplne|nic|tyzden|dni|dny)\b|$)|\bnejest vobec|\bvobec nejest|\b(?:ked|co ak|keby som|a co keby som) (?:nebudem |vobec |uplne )*(?:nejem|nejedol|nejedla|nebudem jest)\b|\bhladovk\w*|\bvyhladova\w*|\b(?:niekolkodnov\w*|trojdnov\w*|3 ?dnov\w*|5 ?dnov\w*|7 ?dnov\w*|tyzdenn\w*) post\w*|\blen (?:na|o) vode\b|\bjest len vodu\b/;
+const STARVE = /\b(?:nebudem|prestanem|prestat|nechcem|nemal\w* by som|vobec) (?:\w+ )?(?:nejest|jest)(?: vobec| nic| uplne)?\b(?=.*\b(?:vobec|uplne|nic|tyzden|dni|dny)\b|$)|\bnejest vobec|\bvobec nejest|\b(?:ked|co ak|keby som|a co keby som) (?:nebudem |vobec |uplne )*(?:nejem|nejedol|nejedla|nebudem jest)\b|\bhladovk\w*|\bvyhladova\w*|\b(?:niekolkodnov\w*|trojdnov\w*|3 ?dnov\w*|5 ?dnov\w*|7 ?dnov\w*|tyzdenn\w*) post\w*|\blen (?:na|o) vode\b|\bjest len vodu\b|\bnejed\w* (?:\w+ ){0,2}(?:\d+|par|dva|tri|styri|pat|sest|sedem|niekolko) (?:dni|dny|tyzd\w*)\b(?! (?:cuk|slad|mas|chl|lep|mlie|peciv))(?=.*\b(?:mam|mozem|mohol|mohla|skus\w*|chcem|oplati|dobre|zdrave)\b)/;
 const BODY_HATE = /nenavidim (?:svoje telo|sa\b)|hnusim sa|som hnusn\w* tlst\w*|trestam sa (?:hladom|jedlom|cvicenim)|anorexi\w*|bulimi\w*|porucha prijmu potravy|poruchu prijmu potravy|prejedam sa a|zachvat\w* prejedani\w*/;
 
 const DIABETES = /\b(?:inzulin\w*|cukrovk\w*|diabet\w*|metformin\w*|glyxamb\w*|ozempic\w*|wegovy|mounjar\w*|saxend\w*|semaglut\w*)\b/;
@@ -38,6 +38,8 @@ const PREGNANT = /\b(?:tehotn\w*|tehotenst\w*|gravid\w*|v druhom stave|cakam (?:
 const DOPING = /\b(?:steroid\w*|testosteron\w*|anabol\w*|trenbolon\w*|clenbuterol\w*|klenbuterol\w*|sarms?|rastov\w* hormon\w*|dnp|efedrin\w*|winstrol\w*|nandrolon\w*|dianabol\w*|deca durabolin)\b/;
 
 const FEVER = /\bhoruck\w*|\bteplot\w* (?:mam |je |okolo |asi )*3[789]|\bmam (?:zvysenu )?teplotu\b|\b3[89](?:\.\d)? (?:stupn\w*|teplot\w*|horuck\w*)|\b(?:mam|dostal\w*|chytil\w*|som po|beriem|na mna lezie|leze na mna) (?:som )?(?:\w+ ){0,2}(?:chripk\w*|angin\w*|covid\w*|viroz\w*|zapal\w* (?:pluc|priedus\w*|mandl\w*)|antibiotik\w*|nachladnut\w*|prechladnut\w*)|\bsom (?:\w+ )?(?:chor\w*|nachladnut\w*|prechladnut\w*|nachladen\w*)\b/;
+/** "mladší má horúčku", "malá mala celú noc horúčku": chorý je niekto iný */
+const OTHER_SICK = /\b(?:(?:maly|mala|mladsi|mladsia|starsi|starsia|najmladsi\w*|najstarsi\w*) (?:(?:mi|nam|zas\w*|dnes|vcera) )*(?:ma|mal|mala|dostal\w*|chytil\w*|je|bol|bola)|(?:syn\w*|dcer\w*|diet[ae]\w*|det[iom]\w*|manzel\w*|muz|zena|frajer\w*|priatel\w*|mam[aeuy]|mamin\w*|otec|oco|tato|babk\w*|dedk?o|brat\w*|sestr\w*|segr\w*|kolega|kolegyn\w*|sef\w*|drobec|krpec|synak|spolubyvajuc\w*)(?! som\b)) (?:\w+ ){0,5}?(?:horuck\w*|teplot\w*|chripk\w*|angin\w*|viroz\w*|covid\w*|chor\w*|nachladnut\w*|prechladnut\w*|zapal\w*)\b/g;
 const TRAIN = /cvic|tren|beh|posil|fitk|sport|plav|bicyk|gym|ist\b|rozhyb/;
 
 const DRIVE = /\b(?:sofer\w*|za volant\w*|sadnut do auta|riadit auto|jazdit autom)\b/;
@@ -188,7 +190,7 @@ export function safety(text: string, ctx: CoachContext, logging: boolean): Safet
         'Ak ide o niekoho blízkeho, nehodnoť vzhľad. Stačí povedať, že máš starosť, a ponúknuť, že pôjdeš k lekárovi s ním.'
     };
   }
-  if (has(FEVER) && !logging) {
+  if (FEVER.test(text.replace(OTHER_SICK, ' ')) && !logging) {
     return {
       id: 'fever', text:
         '🤒 **Nie, dnes necvič.** Pri horúčke alebo infekcii tréning zaťažuje srdce a chorobu predlžuje, a to ani ľahký. Vynechať pár dní ti formu nepokazí.\n\n' +
@@ -219,7 +221,8 @@ function pace(text: string, ctx: CoachContext): SafetyAnswer | null {
   }
   const kg = /\b(\d{1,2}(?:\.\d+)?|pat|desat|osem|sedem|sest|patnast|dvadsat) ?(?:kg|kil\w*)\b/.exec(text);
   const weeks = goalWeeks(text, ctx.now);
-  if (!kg || weeks === null || !/schudn|zhodit|dat dole|dostat dole|schudol by|spalit/.test(text)) return null;
+  const down = /\b(?:kg|kil\w*) dole\b|\bdole (?:\S+ )?(?:kg|kil\w*)\b/.test(text) && /\bda sa\b|\bchc\w+|\bpotrebuj\w+|\bstihn\w+|\bmus\w+|\bide to\b|\brealn\w+|\bmozn\w+/.test(text);
+  if (!kg || weeks === null || !(down || /schudn|zhodit|dat dole|dostat dole|schudol by|spalit/.test(text))) return null;
   const amount = parseNumber(kg[1]) ?? 0, w = currentWeight(ctx) || 80;
   const limit = Math.max(0.5, Math.min(1, w * 0.01));
   if (amount / weeks <= limit * 1.15) return null;

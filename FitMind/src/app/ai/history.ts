@@ -336,6 +336,34 @@ function lastTime(ctx: CoachContext, t: string): string | null {
 }
 
 /** "jedol som dnes nejaké ovocie?" */
+/** Porovná terajšiu váhu s meraním spred zadaného počtu dní. */
+function weightThen(ctx: CoachContext, days: number): string {
+  const said = (ctx.lastBatch || []).filter(r => r.type === 'weight' && !toEntryDay(r.data, ctx.now)).pop();
+  const now = said ? num(said.data.weight) : currentWeight(ctx);
+  const old = sortByTime(ctx.entries.weight).map(e => ({ kg: num(e.weight), ago: toEntryDay({ timestamp: e.timestamp }, ctx.now) })).filter(e => e.ago >= Math.max(1, days / 2));
+  const then = old.sort((a, b) => Math.abs(a.ago - days) - Math.abs(b.ago - days) || a.ago - b.ago)[0];
+  if (!now || !then) return `⚖️ Z toho obdobia nemám v denníku žiadne meranie, takže to porovnať neviem. Teraz máš ${kg(now)} kg.`;
+  const diff = round(now - then.kg, 1), day = dayTitle(then.ago, ctx.now);
+  if (Math.abs(diff) < 0.1) return `⚖️ Rovnako. ${cap(day)} to bolo ${kg(then.kg)} kg, teraz **${kg(now)} kg**.`;
+  return `⚖️ Je to **${diff < 0 ? 'menej' : 'viac'} o ${kg(Math.abs(diff))} kg**: ${day} ${kg(then.kg)} kg, teraz **${kg(now)} kg**.` +
+    (Math.abs(diff) < 1 ? '\nZo dňa na deň váha kolíše aj o kilo kvôli vode a jedlu, preto sleduj hlavne trend za pár týždňov.' : '');
+}
+
+/** Koľkokrát a koľko niečoho je v denníku za obdobie. */
+function howMany(ctx: CoachContext, t: string, range: { from: number; to: number; label: string }): string | null {
+  const group = GROUPS.find(([re]) => re.test(t)), hits = group ? [] : findFoods(t).hits;
+  if (!group && !hits.length) return null;
+  const list = sortByTime(ctx.entries.food).filter(e => { const d = toEntryDay({ timestamp: e.timestamp }, ctx.now); return d <= range.from && d >= range.to; })
+    .filter(e => group ? group[2].test(norm(e.name)) : hits.some(h => baseName(e.name) === h.item.name || h.item.name.split(' ').length === 1 && tokens(norm(baseName(e.name))).some(w => stem(w) === stem(norm(h.item.name)))));
+  if (!list.length) return `${cap(range.label)} to v denníku nemáš zapísané ani raz.`;
+  const item = hits[0]?.item, size = list.reduce((s, e) => s + (parseFloat((/\((\d+(?:[.,]\d+)?) (?:g|ml)\)/.exec(e.name) || [])[1]?.replace(',', '.') || '0') || 0), 0);
+  const pieces = item?.piece && size ? round(size / item.piece, 1) : 0;
+  const kcal = Math.round(list.reduce((s, e) => s + num(e.calories), 0));
+  const total = pieces ? `**${kg(pieces)} ks**` : `**${list.length}×**`;
+  return [`${item?.drink ? '🥤' : '🍽️'} ${cap(range.label)} máš zapísané ${total}${size ? `, spolu ${Math.round(size)} ${item?.drink ? 'ml' : 'g'}` : ''} a ${kcal} kcal:`,
+    ...list.slice(-12).map(e => `  • ${dayTitle(toEntryDay({ timestamp: e.timestamp }, ctx.now), ctx.now)}: ${e.name}`)].join('\n');
+}
+
 function didEat(ctx: CoachContext, t: string, when: When): string | null {
   const group = GROUPS.find(([re]) => re.test(t)), hits = group ? [] : findFoods(t).hits;
   if (!group && !hits.length) return null;
@@ -355,9 +383,9 @@ function overTarget(ctx: CoachContext, range: { from: number; to: number; label:
   return [`Áno, ${plural(over.length, 'deň', 'dni', 'dní')} nad ${target} kcal:`, ...over.map(d => `  • ${dayTitle(d, ctx.now)}: ${v(d)} kcal (o ${v(d) - target} viac)`)].join('\n');
 }
 
-const SELF = /\bsom\b|\bmoj\w*|\bmam\b|\bmi\b|\bzapisan\w*|\bdennik\w*|\bsa mi\b|\bnechudn\w*|\bchudnem\b|\bmal\w*\b/;
+const SELF = /\bsom\b|\b(?:spim|spavam|vazim|jem|pijem|cvicim|beham|trenujem|prijimam|spalujem)\b|\bmoj\w*|\bmam\b|\bmi\b|\bzapisan\w*|\bdennik\w*|\bsa mi\b|\bnechudn\w*|\bchudnem\b|\bmal\w*\b/;
 /** Otázky na radu, potrebu alebo potravinu nepatria do denníka. */
-const ADVICE = /\bmam (?:radsej |dnes |denne |vlastne |si |teda )*(?:jest|zjest|prijat|cvicit|spat|vazit|dat|robit|ist|brat)\b|\bmal\w* by som\b|\bby som mal\w*|\bpotrebujem\b|\btreba\b|\bodporuc|\bnavrh|\bporad|\bplan\b|\bzdrav\w* prijem|\bstaci\b|\bako (?:mam|sa|to|si|cvicit|spat|zlepsit|znizit|zvysit|zacat|nabrat|schudnut)\b(?! (?:mi )?dari)|\bco (?:mam|robit|s tym)\b|\bpreco je\b/;
+const ADVICE = /\bmam (?:radsej |dnes |denne |vlastne |si |teda )*(?:jest|zjest|prijat|cvicit|spat|vazit|dat|robit|ist|brat)\b|\bmal\w* by som\b|\bby som (?:si )?mal\w*|\bco by som\b|\bpotrebujem\b|\btreba\b|\bodporuc|\bnavrh|\bporad|\bplan\b|\bzdrav\w* prijem|\bstaci\b|\bako (?:mam|sa|to|si|cvicit|spat|zlepsit|znizit|zvysit|zacat|nabrat|schudnut)\b(?! (?:mi )?dari)|\bco (?:mam|robit|s tym)\b|\bpreco je\b|\bma (?:\w+ ){0,3}zmysel\b|\boplati sa\b/;
 
 function result(text: string, q: Query): EngineResult {
   const today = q.mode === 'day' && !q.daysAgo && !q.meal && (q.metric === 'kcal' || q.metric === 'protein' || q.metric === 'carbs' || q.metric === 'fats');
@@ -411,6 +439,15 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
   }
   if (!question) return null;
 
+  // --- "je to viac ako pred týždňom?" po váhe ---
+  const ago = /\b(?:ako|nez|oproti|voci|od) (?:pred )?(?:(tyzdnom|mesiacom|vcera\w*|minul\w* tyzd\w*)|(\d+|dvoma|troma|dvomi|tromi) (dnami|tyzdnami))\b/.exec(t);
+  const weighed = (ctx.lastBatch || []).some(r => r.type === 'weight') || before?.metric === 'weight' || ctx.memory?.topic === 'weight';
+  if (ago && (metric === 'weight' || !metric && weighed)) {
+    const n = ago[2] ? parseNumber(ago[2]) ?? (/^dv/.test(ago[2]) ? 2 : 3) : 1;
+    const days = ago[2] ? n * (/^t/.test(ago[3]) ? 7 : 1) : /^vcera/.test(ago[1]) ? 1 : /^mes/.test(ago[1]) ? 30 : 7;
+    return result(weightThen(ctx, days), { metric: 'weight', mode: 'day' });
+  }
+
   // --- váha: trend, pochybnosť, odhad cieľa ---
   if (/\bnechudn\w*|\bnehyb\w* (?:sa )?(?:mi )?(?:vaha|z miesta)|\bvaha (?:mi )?(?:stoji|stagnuje|neklesa|sa nehybe)|\bstojim na mieste|\bchudnem (?:vobec|vlastne|naozaj)|\b(?:ci|naozaj|vobec) (?:naozaj |vobec )?chudnem|\bprec?o (?:mi )?(?:neklesa|nechudn)/.test(t) && !/\bcink|\bbench|\bdrep/.test(t) && sortByTime(ctx.entries.weight).length >= 2) {
     return result(weightTrend(ctx, 30, false, true), { metric: 'weight', mode: 'day' });
@@ -419,12 +456,15 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
     /\b(?:chyba|ostava|zostava)\b.*\b(?:ciel\w* vah|do ciela)\b.*\bkedy\b/.test(t)) {
     return result(weightTrend(ctx, 30, true), { metric: 'weight', mode: 'day' });
   }
+  if (/\b(?:vah[auy]|vahou|kila)\b.*\b(?:meni|menila|vyvija\w*|klesa\w*|stupa\w*|hybe|trend\w*|vyvoj\w*)\b|\b(?:meni|menila|vyvija\w*|hybe|vyvoj\w*|trend\w*)\b.*\bvah/.test(t) && !/\bpreco\b/.test(t)) {
+    return result(weightTrend(ctx, range?.from ?? 30), { metric: 'weight', mode: 'day' });
+  }
   if (/\bkolko\b.*\b(?:schudol|schudla|pribral|pribrala|zhodil|zhodila|nabral|nabrala|dole)\b|\b(?:schudol|schudla|pribral|pribrala) som\b.*\b(?:nejak|vobec|nieco|za)\b/.test(t)) {
     return result(weightTrend(ctx, range?.from ?? 30), { metric: 'weight', mode: 'day' });
   }
 
   // --- "koľko mi ešte chýba bielkovín?", "mám už dosť bielkovín?" ---
-  if (metric && ['protein', 'carbs', 'fats', 'kcal'].includes(metric) && (!when || !when.daysAgo) && !range && !findFoods(t).hits.length &&
+  if (metric && !/\bco (?:by som |si |mam |este )*(?:mal\w* |si )*(?:dat|zjest|jest|uvarit|doplnit)\b/.test(t) && ['protein', 'carbs', 'fats', 'kcal'].includes(metric) && (!when || !when.daysAgo) && !range && !findFoods(t).hits.length &&
     (/\b(?:chyba|ostava|zostava|zvysuje|treba (?:este )?doplnit)\b/.test(t) && /\bmi\b|\bmam\b|\beste\b/.test(t) && metric !== 'kcal' || /\bmam (?:\w+ ){0,3}(?:dost|malo|vela|splnen\w*)\b/.test(t))) {
     const q: Query = { metric, mode: 'day', daysAgo: 0 }, goal = metric === 'protein' ? proteinTarget(ctx) : metric === 'kcal' ? targetCalories(ctx) : 0;
     const have = Math.round(num(dayTotals(ctx, ctx.now)[KEY[metric]!]));
@@ -439,6 +479,12 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
   if (/\bnaposled\w*|\bkedy som\b/.test(t) && !/\bktory den\b/.test(t)) {
     const text = lastTime(ctx, t);
     if (text) return result(text, { metric: metric || 'items', mode: 'day', last: true });
+  }
+
+  // --- "koľko pív mám zapísaných za posledných 7 dní?" ---
+  if (/\bkolko\b|\bkolkokrat\b/.test(t) && !/kalori|\bkcal\b|bielkov|protein|sacharid|\btuk|\bcuk(?:or|ru)\b/.test(t) && (range || when || /\bzapisan|\bdennik/.test(t))) {
+    const text = howMany(ctx, t, when ? { from: when.daysAgo, to: when.daysAgo, label: when.label } : range || { from: 6, to: 0, label: 'za posledných 7 dní' });
+    if (text) return result(text, { metric: 'items', mode: 'day', daysAgo: when?.daysAgo ?? 0 });
   }
 
   const past = /\b(?:som|sme)\b/.test(t) && /\b\w+(?:l|la|li|lo)\b/.test(t) || /\bv denniku\b|\bzapisan\w*|\bmam (?:dnes|vcera|za)\b/.test(t);

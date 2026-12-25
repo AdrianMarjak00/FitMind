@@ -1,6 +1,6 @@
 import { askedNutrient, compareFoods, mealSuggestion, nutritionLookup } from './answers';
 import { todayLine } from './coach';
-import { CoachContext, Memory, targetCalories, tdee } from './context';
+import { CoachContext, Memory, currentWeight, proteinTarget, targetCalories, tdee } from './context';
 import { MEAL_SK, EngineResult, mealByHour, parseMealType } from './parse';
 import { TOPICS } from './knowledge';
 import { FOODS } from './food-db';
@@ -51,6 +51,8 @@ export function answerPending(full: string, ctx: CoachContext): EngineResult | n
   if (EAT_VERB.test(full) || LOG_VERB.test(full) || /\bkolko\b/.test(full) || tokens(full).length > 12) return null;
   const like = likeFood(full, ctx);
   if (!like) return null;
+  // "tie mandarínky boli tri" opravuje zápis, neodpovedá na otázku
+  if (!/\bako\b|\bpodobn/.test(full) && (ctx.lastBatch || []).some(r => r.type === 'food' && baseName(r.data.name) === like.item.name)) return null;
   if (!like.explicit && count > 1) like.grams = Math.round((like.item.piece ?? like.item.portion) * count);
   const entry = foodEntry(like, type, date);
   return save({ ...entry, name: `${name} (${like.grams} ${like.item.drink ? 'ml' : 'g'})` },
@@ -63,11 +65,15 @@ function likeFood(text: string, ctx: CoachContext): FoodHit | null {
   return hits.length === 1 || (hits.length && /\bako\b|\bpodobn/.test(text)) ? hits[0] : null;
 }
 
-const WHY = /^(?:(?:a|ale|no|aha|hm+|ok|dobre) )*(?:preco|naco|z akeho dovodu|aky je dovod|a dovod|z coho|na zaklade coho|ako si na to prisiel|ako to vies|odkial to mas)(?: (?:to|tak|je|prave|tolko|tolko|vela|vlastne|akoze|by|som|mal\w*|vies|mas|si|zobral|prisiel|to je|toto|asi|by to|malo|byt))*$/;
+const WHY = /^(?:(?:a|ale|no|aha|hm+|ok|dobre) )*(?:preco|naco|z akeho dovodu|aky je dovod|a dovod|z coho|na zaklade coho|ako si na to prisiel|ako to vies|odkial to mas)(?: (?:to|tak|az|prave|zrovna|je|prave|tolko|tolko|vela|vlastne|akoze|by|som|mal\w*|vies|mas|si|zobral|prisiel|to je|toto|asi|by to|malo|byt))*$/;
 
 function why(ctx: CoachContext, memory: Memory): string {
   const topic = TOPICS.find(t => t.id === memory.topic);
   if (topic?.why) return topic.why(ctx);
+  if (memory.query?.metric === 'protein' && (memory.topic === 'data' || memory.topic === 'today')) {
+    const kg = currentWeight(ctx), goal = proteinTarget(ctx), protein = TOPICS.find(t => t.id === 'protein');
+    return `${goal && kg ? `Cieľ ${goal} g vychádza z tvojej váhy, je to približne ${String(Math.round(goal / kg * 10) / 10).replace('.', ',')} g na každé kilo. ` : ''}${protein?.why?.(ctx) || 'Bielkoviny chránia svaly pri chudnutí, pomáhajú im rásť po tréningu a dobre zasýtia.'}`;
+  }
   switch (memory.topic) {
     case 'meal': return 'Vyberal som jedlá, ktoré sa zmestia do kalórií, čo ti dnes ostávajú, a majú dosť bielkovín. Bielkoviny dobre zasýtia a chránia svaly. Ak ti niečo nesedí, napíš „bez rýb“ alebo „daj iné“.';
     case 'log': case 'edit': case 'nutrition': return 'Hodnoty beriem z tabuliek potravín na 100 g a násobím ich porciou. Keď množstvo nenapíšeš, rátam bežnú porciu. Najpresnejšie to bude, ak napíšeš gramy alebo číslo z obalu.';

@@ -31,7 +31,7 @@ export const ACTIVITIES: ActivityItem[] = [
   a('CrossFit', 'crossfit|krosfit', 9, 45),
   a('Joga', 'joga|jogu|jogy|yoga', 2.8, 45),
   a('Pilates', 'pilates', 3, 45),
-  a('Strečing', 'strecing|stretching|natahovanie|rozcvicka|mobilita', 2.3, 15),
+  a('Strečing', 'strecing|stretching|natahovanie|rozcvicka|mobilita|strecoval|strecovala|strecovanie|natahoval|natahovala|stretchoval|stretchovala', 2.3, 15),
   a('Futbal', 'zahral futbal|kopal|futbal|futbale|fotbal|futsal', 8, 60),
   a('Basketbal', 'basketbal|basket', 7, 60),
   a('Volejbal', 'volejbal', 4, 60),

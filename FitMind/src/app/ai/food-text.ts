@@ -3,6 +3,7 @@ import { ACTIVITIES } from './exercise-db';
 import { searchCatalog } from './food-catalog';
 import { CustomFood } from './context';
 import { MealType } from './meal-planner';
+import { isCommon } from './common-words';
 import { norm, parseNumber, round, stem, tokens, withinOneEdit } from './text';
 
 /** Číta z vety jedlá a množstvá: "2 krajce chleba s maslom", "veľký tanier guláša", "ryža 150 g". */
@@ -25,7 +26,9 @@ export function buildIndex<T extends { aliases: string[] }>(items: T[]): Map<str
       map.set(stems[0], list);
     }
   }
-  map.forEach(list => list.sort((x, y) => y.stems.length - x.stems.length));
+  // to isté slovo pri dvoch jedlách patrí tomu, ktoré sa tak naozaj volá: "čučoriedky" nie sú jahody
+  const own = (e: AliasEntry<T>) => { const name = (e.item as any).name; return name && stem(tokens(norm(name))[0] || '') === e.stems[0] ? 0 : 1; };
+  map.forEach(list => list.sort((x, y) => y.stems.length - x.stems.length || own(x) - own(y)));
   return map;
 }
 
@@ -220,10 +223,21 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
       i += len - 1;
       continue;
     }
+    // "praženica z troch vajec", "šalát z paradajok": surovina jedla, ktoré už je zapísané
+    let z = i - 1;
+    while (z > 0 && z > i - 4 && (parseNumber(toks[z].t) !== null || UNITS.has(toks[z].s) || /(?:ych|eho|ej|ich)$/.test(toks[z].t))) z--;
+    const dish = hits[hits.length - 1];
+    if (dish && /^(?:z|zo)$/.test(toks[z]?.t || '') && !/;/.test(work.slice(dish.end, toks[z].i)) && tokens(work.slice(dish.end, toks[z].i)).length <= 2 && !dish.item.drink) {
+      const eggs = item.name === 'Vajce' && /^(?:Praženica|Omeleta)$/.test(dish.item.name) ? parseNumber(toks[z + 1].t) : null;
+      if (eggs && !dish.explicit) { dish.grams = Math.round(eggs * 60); dish.sized = true; quantified = true; }
+      for (let k = z; k < i + len; k++) used.add(k);
+      i += len - 1;
+      continue;
+    }
     // "namiesto ryže", "nie s mliekom", "bez chleba"
     const gone = NOT_EATEN.test(toks[i - 1]?.t || '') || (NOT_EATEN.test(toks[i - 2]?.t || '') && /^(s|so|na|tej|toho|tych|varen\w*|biel\w*)$/.test(toks[i - 1].t));
     // "len s vodou" nie je nápoj navyše
-    const water = item.name === 'Voda' && /^(s|so|vo|v|na)$/.test(toks[i - 1]?.t || '');
+    const water = item.name === 'Voda' && /^(s|so|vo|v|na|do|z|zo)$/.test(toks[i - 1]?.t || '');
     if (gone || water) {
       for (let k = i; k < i + len; k++) { used.add(k); out = blank(out, toks[k].i, toks[k].t.length); }
       i += len - 1;
@@ -236,6 +250,7 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
     let count = 1;
     let weighed = false;
     let pieces = false;
+    let vessel = false;
     const at = toks[i].i;
 
     const free = (k: number) => k >= 0 && k < toks.length && !used.has(k);
@@ -274,7 +289,9 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
       if (u.kind !== 'amount') count = n ?? 1;
       grams = resolve(n ?? 1, u);
       if (u.kind === 'piece' && /^(?:cel|balen|balic|sac|vrec|krabic)/.test(toks[j].t) && !pack && !item.piece && PACKS[item.name]) grams = (n ?? 1) * PACKS[item.name];
-      weighed = u.kind === 'amount'; pieces = !weighed;
+      // "pohár mlieka 200 ml": presné číslo platí viac než pohár
+      vessel = u.kind === 'amount' && !/^(?:g|gram|kg|kil|ml|mililitr|cl|dl|dcl|dkg|dag|dek|l|liter|litr)\w*$/.test(toks[j].t);
+      weighed = u.kind === 'amount' && !vessel; pieces = !weighed;
       explicit = u.kind === 'amount' || n !== null;
       quantified = true;
     } else {
@@ -345,7 +362,7 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
     const same = hits.find(h => h.item === item);
     const between = same ? work.slice(same.end, at) : '';
     const again = /\b(este|dalsi\w*|druh\w*|potom|neskor|znova|zas)\b/.test(between);
-    const duplicate = same && !again && !explicit && !sized && (used.has(i - 1) || between.trim() === '');
+    const duplicate = same && !again && !explicit && !sized && (used.has(i - 1) || between.trim() === '' || between.trim() === ';' && work.slice(same.at, same.end) !== work.slice(at, toks[i + len - 1].i + toks[i + len - 1].t.length));
     const hit2: FoodHit = { item, grams, factor, tag, explicit, sized, count, weighed, at, end: toks[i + len - 1].i + toks[i + len - 1].t.length };
     // "nealko birell pol litra", "sushi, 8 kusov maki": to isté jedlo, platí údaj s množstvom
     if (same && !again && !same.explicit && !same.sized && (explicit || sized)) hits[hits.indexOf(same)] = { ...hit2, at: same.at };
@@ -437,7 +454,7 @@ export const COOKING_RE = /^(gril|pecen|pecie|varen|dusen|opekan|zapekan|surov|c
 export const NOT_FOOD = /^(hodin|minut|sekund|dn|den|tyzd|mesiac|rok|krat|raz|kg|km|kcal|kalori|percent|eur|krok|seri|opakovan)/;
 
 export function isContentWord(t: string): boolean {
-  return t.length >= 3 && /^[a-z]/.test(t) && !FILLER.has(t) && parseNumber(t) === null &&
+  return t.length >= 3 && /^[a-z]/.test(t) && !FILLER.has(t) && !isCommon(t) && parseNumber(t) === null &&
     !UNITS.has(stem(t)) && SIZE_EXACT[t] === undefined && SIZE_STEMS[stem(t)] === undefined &&
     !NOT_FOOD.test(t) && !FRIED_RE.test(t) && !EAT_VERB.test(t) && !COOKING_RE.test(t);
 }

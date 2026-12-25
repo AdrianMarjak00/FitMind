@@ -9,7 +9,7 @@ import {
 export interface Topic {
   id: string;
   match: RegExp;
-  answer: (ctx: CoachContext) => string;
+  answer: (ctx: CoachContext, text?: string) => string;
   /** odpoveď na doplňujúce „prečo?“ */
   why?: (ctx: CoachContext) => string;
   /** má prednosť pred zápisom pohybu, návrhom jedla a plánom */
@@ -34,6 +34,13 @@ export const TOPICS: Topic[] = [
       '  • v aplikácii ich vidíš iba ty po prihlásení\n  • v ukážke bez prihlásenia ostáva všetko len v prehliadači\n  • účet aj so všetkými údajmi vymažeš v Nastaveniach\n\nPodrobnosti nájdeš na stránke Ochrana súkromia.'
   },
   {
+    id: 'sad', first: true,
+    match: /\brozis\w* (?:som |sme )?sa\b|\bsa (?:som )?rozis\w*|\brozchod\w*|\brozviedl\w*|\brozvod(?:u|e|om|im\w*)?\b|\bplacem\b|\b(?:som |sa )?(?:plakal\w*|rozplakal\w*)\b|\brevem\b|\b(?:opustil|opustila|podviedol|podviedla) ma\b|\b(?:zomrel|umrel)\w*\b|\bpohreb\w*|\b(?:nahovno|na hovno|na nic|naprd|na prd) (?:den|tyzden)|\b(?:den|vsetko|zivot) (?:je |bol |mam )?(?:uplne )?(?:nahovno|na hovno|naprd|na prd)\b|\bsom (?:\w+ )?(?:osamel\w*|na dne|zlomen\w*)\b|\bje mi (?:\w+ )?(?:smutno|do placu|mizerne|clivo)\b/,
+    answer: () =>
+      '💚 To ma veľmi mrzí. Znie to ako naozaj ťažký deň a je v poriadku, že to bolí aj že plačeš.\n\nDnes nemusíš plniť žiadny plán:\n  • zavolaj alebo napíš niekomu blízkemu, nemusíš to niesť sám či sama\n  • niečo si daj, aj keď nemáš chuť, stačí polievka alebo jogurt, a pi vodu\n' +
+      '  • ak vládzeš, pomôže aj desať minút vonku\n\nAk to bude ťažké dlhšie alebo sa to nedá uniesť, na Linke dôvery Nezábudka **0800 800 566** je niekto nonstop a zadarmo.\n\nChceš si k dnešku zapísať náladu? Stačí číslo od 1 do 10, napríklad „nálada 3“.'
+  },
+  {
     id: 'delete-help', first: true,
     match: /\bako\b.*\b(?:vymaz|zmaz|odstran|oprav|upravi|zmeni)\w*|\bda sa\b.*\b(?:vymazat|zmazat|opravit|vratit)\b/,
     answer: ctx =>
@@ -55,6 +62,41 @@ export const TOPICS: Topic[] = [
       '🧍 Chrbát zo sedenia najčastejšie bolí preto, že sa dlho nehýbe. Skús raz denne 8 – 10 minút:\n\n  • mačka a krava na štyroch: 10×\n  • bird dog (protiľahlá ruka a noha): 8× na stranu\n  • mostík na zadok: 12×\n  • plank: 2× 20 – 30 sekúnd\n' +
       '  • natiahnutie bokov vo výpade a hrudníka vo dverách: 30 sekúnd na stranu\n\nPri práci každých 30 – 45 minút vstaň aspoň na dve minúty, najlepšie sa prejdi.\n\n' +
       '⚠️ Ak bolesť vystreľuje do nohy či ruky, tŕpneš, slabneš, máš horúčku, ťažkosti s močením alebo to prišlo po úraze, choď k lekárovi. Rovnako, keď to po dvoch až troch týždňoch nepovolí.'
+  },
+  {
+    id: 'worth', first: true,
+    match: /\bma (?:to )?(?:\w+ ){0,3}zmysel\b.*(?:cvic|trenov|beh|posil|chod|sport|\b\d ?x\b)|(?:cvic|trenov|beh|posil|sport)\w*.*\bma (?:to )?(?:\w+ ){0,2}zmysel\b|\bstac(?:i|ia)\b.*\b(?:cvicit|trenovat|behat|posilnovat|cvicenie|trening\w*)\b|\b(?:cvicit|trenovat|behat|posilnovat)\b.*\b(?:len|iba) (?:\d|raz|dva|jeden)\w*.*\b(?:staci|pomoze)\b/,
+    why: () => 'Sval aj srdce reagujú už na malú pravidelnú záťaž. Najväčší skok je medzi ničím a niečím, každý ďalší tréning už pridáva menej.',
+    answer: () =>
+      '✅ Áno, určite to má zmysel. Dva krátke tréningy celého tela týždenne stačia na udržanie svalov a začiatočník pri nich aj zosilnie. Najväčší rozdiel je medzi ničím a niečím.\n\n  • 20 – 30 minút: drep alebo výpady, klik, príťah či veslovanie, predklon s rovným chrbtom, plank\n' +
+      '  • 2 – 3 série po 8 – 12 opakovaní, posledné dve majú byť ťažké\n  • medzi tréningami nechaj aspoň dva dni a cez týždeň viac chodievaj\n\nAž bude viac času, pridaj tretí. Napíš „cvičenie doma na 20 minút“ a zostavím ti ho.'
+  },
+  {
+    id: 'bread', first: true,
+    match: /(?=.*\b(?:tmav\w*|celozrn\w*|razn\w*|grahamov\w*|kvaskov\w*)\b)(?=.*\b(?:chl(?:ieb|eb)\w*|peciv\w*|roz(?:ok|k)\w*|muk\w*|cestovin\w*)\b)(?=.*\b(?:zdrav\w*|leps\w*|rozdiel\w*|vymen\w*|horsi\w*)\b)/,
+    why: () => 'V celozrnnej múke ostáva obal a klíčok zrna, kde je vláknina, horčík, železo a vitamíny skupiny B. Pri bielej múke sa odstránia.',
+    answer: () =>
+      '🍞 Lepší je **celozrnný**, nie automaticky tmavý. Tmavú farbu často robí len pražený slad alebo karamel.\n\n  • pozri zloženie: celozrnná múka má byť na prvom mieste\n  • vlákniny má mať aspoň 6 g na 100 g, biely chlieb má okolo 3 g\n  • kalórie sú takmer rovnaké, okolo 220 – 260 kcal na 100 g, celozrnný však dlhšie zasýti\n\n' +
+      'Deťom ho pokojne dávaj, len ho zavádzaj postupne a striedaj s bielym, aby ich vláknina nenafukovala.'
+  },
+  {
+    id: 'pulse', first: true,
+    match: /\b(?:tep|tepu|tepe|tepom|tepy|tepov|pulz\w*)\b.*\b\d{2,3}\b|\b\d{2,3} (?:tepov|uderov)\b|\btepov\w* (?:zon\w*|frekvenc\w*)|\bzon[aeuy] (?:2|dva|3|tri|spalovani\w*)\b|\bmaximaln\w* tep\w*|\b(?:ak[yo]\w*|vysok\w*|spravn\w*|idealn\w*) (?:tep|tepe|pulz\w*)\b/,
+    why: () => 'Čím vyššia intenzita, tým viac kyslíka svaly potrebujú, a tým rýchlejšie bije srdce. Percento z maxima preto dobre ukazuje, ako ťažká záťaž to pre teba je.',
+    answer: (ctx, text = '') => {
+      const age = num(ctx.profile?.age), max = age ? Math.round(208 - 0.7 * age) : 0;
+      const said = /\b(\d{2,3})\b(?! ?(?:min|km|kg|rok|kcal))/.exec(text), n = said ? +said[1] : 0;
+      if (/\bpokoj|\bklud|\bv sede|\bpo zobudeni/.test(text)) return '❤️ V pokoji je u dospelých bežný tep **60 až 100 úderov za minútu**, trénovaní ľudia mávajú aj menej. Ak je dlhodobo nad 100, nepravidelný alebo sa pri ňom točí hlava, choď k lekárovi.';
+      const lines = ['❤️ **Tep pri cvičení**'];
+      if (max) lines.push('', `Vo veku ${age} rokov je odhad maximálneho tepu približne **${max}** úderov za minútu.`);
+      if (max && n >= 70 && n <= 220) {
+        const part = Math.round(n / max * 100);
+        lines.push(`${n} je asi **${part} % maxima**, ` + (part < 57 ? 'teda veľmi ľahká intenzita. Na regeneráciu dobré, na kondíciu pokojne pridaj.' : part < 64 ? 'teda ľahká intenzita, vhodná na dlhé pokojné tréningy.' : part < 77 ? 'teda stredná intenzita. To je na zlepšenie vytrvalosti a kondície v poriadku.' : part < 95 ? 'teda vysoká intenzita. Kondíciu zlepšuje, ale nerob ju každý deň.' : 'teda takmer tvoje maximum. Spomaľ, takto sa dá ísť len krátko.'));
+      }
+      const zone = (a: number, b: number) => max ? ` (${Math.round(max * a)} – ${Math.round(max * b)})` : '';
+      lines.push('', `  • väčšinu tréningov drž na 65 – 75 % maxima${zone(0.65, 0.75)}, keď vieš hovoriť celé vety`, `  • raz týždenne pridaj kratšie úseky na 80 – 90 %${zone(0.8, 0.9)}`, '', 'Je to odhad, skutočné maximum sa líši aj o 10 úderov. Pri bolesti na hrudi, závrate alebo búšení srdca prestaň a volaj 155.');
+      return lines.join('\n');
+    }
   },
   {
     id: 'caffeine', first: true,

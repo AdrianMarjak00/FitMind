@@ -78,7 +78,7 @@ interface Amount { grams?: number; count?: number; kcal?: number; minutes?: numb
 /** Posledné platné číslo s jednotkou: v "nie 200 ale 150 g" je to 150 g. */
 function readAmount(text: string): Amount | null {
   const t = tokens(text);
-  const found: Array<Amount & { denied: boolean }> = [];
+  const found: Array<Amount & { denied: boolean; extra?: boolean }> = [];
   for (let i = 0; i < t.length; i++) {
     let n = parseNumber(t[i]);
     if (n === null) {
@@ -86,7 +86,7 @@ function readAmount(text: string): Amount | null {
     }
     if (t[i + 1] === 'a' && t[i + 2] === 'pol') { n += .5; t.splice(i + 1, 2); }
     const denied = /^(?:nie|neboli|nebol|nebola|nebolo|namiesto|nemal|nemala)$/.test(t[i - 1] || '') || (/^(?:to|tam|len|ich|som|toho)$/.test(t[i - 1] || '') && /^(?:nie|neboli|nebol|nebola|nebolo|nemal|nemala)$/.test(t[i - 2] || ''));
-    const next = t[i + 1] || '';
+    const next = t[i + 1] || '', size = found.length;
     const u = UNITS.get(stem(next));
     if (/^(?:kcal|kalor|kal$|cal$)/.test(next)) found.push({ kcal: n, denied });
     else if (/^kj$/.test(next)) found.push({ kcal: Math.round(n / 4.184), denied });
@@ -95,8 +95,10 @@ function readAmount(text: string): Amount | null {
     else if (u?.kind === 'amount') found.push({ grams: n * u.value, denied });
     else if (n >= 20 && !u) found.push({ bare: n, denied });
     else found.push({ count: n, denied });
+    // "boli štyri, ešte jednu som dojedla": platí súčet, nie posledný kus
+    if (t[i - 1] === 'este' && found.length > size) found[size].extra = true;
   }
-  const good = found.filter(f => !f.denied);
+  const good = found.filter(f => !f.denied && (!f.extra || found.every(x => x.extra || x.denied)));
   const last = good[good.length - 1];
   if (!last) return null;
   // "nie 200 ale 150 g", "nie 2 ale 3": číslo bez jednotky zdedí jednotku toho druhého
@@ -199,6 +201,9 @@ function moved(r: Row, when: When | null, meal: MealType | null, now: Date): Row
   return copyOf(r, { ...(m ? { mealType: m } : {}), date: dateFor(when ? when.daysAgo : toEntryDay(r.data, now), m, now) });
 }
 
+/** Začína sa opravou: "nie, …", "pardon, …" */
+const marked0 = (t: string) => NO.test(t);
+
 const ONLY_SMALL = /^(?:(?:len|iba|bol[aoi]?|to|bola to|skor|taky?|taka|asi|velmi|trochu|celkom|som|mal\w*|si|dal\w*|ten|ta|porcia|porciu) )*(mal[yaeou]|male|mensi\w*|velk\w*|vacsi\w*|obrovsk\w*|poriadn\w*)(?: (?:porci\w*|kus|bol[aoi]?|to))*$/;
 
 export function continueDialog(message: string, full: string, ctx: CoachContext, question: boolean): EngineResult | null {
@@ -267,6 +272,18 @@ export function continueDialog(message: string, full: string, ctx: CoachContext,
   // --- "a v utorok tiež", "aj včera" ---
   if (when && words.length <= 7 && /\b(?:tiez|takisto|rovnako|to iste|znova|aj)\b/.test(full) && !hitsIn(full, ctx, false).length && !findActivities(full).length && readAmount(full) === null) {
     return add(ctx, batch.map(r => moved(r, when, meal, now)), `✅ Zapísané aj ${when.label}:`);
+  }
+
+  // --- "a včera 3", "v utorok 45 min": to isté jedlo či pohyb v iný deň, len iné množstvo ---
+  if (when && words.length <= 6 && !marked0(full) && !WAS.test(full) && !hitsIn(full, ctx, false).length && !findActivities(full).length && !/\b(?:spal|spala|vaz|vah|nalad|stres|kcal|kalor)\w*/.test(full)) {
+    const size = readAmount(full.replace(/\b\d{1,2}\.(?: ?\d{1,2}\.)?/g, ' ')), row = batch[batch.length - 1];
+    if (size && !size.kcal && row.type === 'food' && size.minutes === undefined) {
+      const data = resize(row.data, size.bare !== undefined ? { grams: size.bare } : size);
+      if (data && data.calories > 0 && data.calories < 8000) return add(ctx, [moved({ type: 'food', data }, when, meal, now)], `✅ Zapísané (${when.label}):`);
+    } else if (size?.minutes && row.type === 'exercise' && num(row.data.duration)) {
+      const data = { ...row.data, duration: Math.round(size.minutes), caloriesBurned: Math.round(num(row.data.caloriesBurned) * size.minutes / num(row.data.duration)) };
+      return add(ctx, [moved({ type: 'exercise', data }, when, null, now)], `✅ Zapísané (${when.label}):`);
+    }
   }
 
   // --- "hranolky boli včera, pivo dnes" ---
@@ -391,6 +408,14 @@ export function continueDialog(message: string, full: string, ctx: CoachContext,
   const older = tells && hits.length && /\b(?:ten|ta|to|tie|tych|toho|tej|tu|vlastne|len|iba)\b/.test(full) ? diary(ctx, 'food').filter(r => toEntryDay(r.data, now) === 0) : [];
   const about = tells ? (foods.length ? named(full, foods, ctx) : null) || named(full, older, ctx) : null;
   const fresh = about ? [] : hits.filter(h => !same.includes(h));
+
+  // --- "šalát" a potom "caesar s kuracím, 350 g": presnejší názov toho istého jedla ---
+  if (foods.length === 1 && own.length === 1 && !fresh.some(h => h !== own[0]) && !EAT_VERB.test(full) && !LOG_VERB.test(full) && words.length <= 9 && !/^(?:a|aj|plus|este|potom|k)\b/.test(full) && !findActivities(full).length) {
+    const row = foods[0], old = tokens(norm(baseName(row.data.name)))[0] || '';
+    if (own[0].item.name !== baseName(row.data.name) && old.length > 3 && tokens(norm(own[0].item.name)).some(w => stem(w) === stem(old))) {
+      return change(ctx, batch, row, foodEntry(own[0], row.data.mealType, row.data.date), '✅ Upresnil som:');
+    }
+  }
 
   // --- iné jedlo: "nie rožok ale bageta", "bola to morka", "nie plnotučné, polotučné" ---
   if (foods.length && fresh.length === 1 && (marked || swap || /\bnie\b/.test(full) || /^(?:to )?(?:nebol|nebola|nebolo|neboli)\b/.test(full) || /^(?:to )?(?:bol|bola|bolo|boli) to\b|^(?:bol|bola|boli)\b/.test(full)) && !MORE.test(full) && words.length <= 14) {

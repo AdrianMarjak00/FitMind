@@ -76,8 +76,15 @@ const KEY_WORDS = ['bielkoviny', 'bielkovin', 'sacharidy', 'sacharidov', 'kalori
 const NOT_TYPO = /^(?:stanok|stanku|naklad\w*|nahlad\w*|treting|zjedal\w*|spanom|spanek)$/;
 
 /** Jeden preklep v dlhšom slove: "bielkovyn" → "bielkovin", "naldu" → "naladu". */
+/** Časté preklepy, ktoré sú od správneho slova ďalej než o jedno písmeno. */
+const SLIPS: Array<[RegExp, string]> = [
+  [/(^|[^\p{L}])(?:zjid|zjedl|zjedo|zedol|zjjedol|zjdeol|zjedpl)(?![\p{L}])/giu, '$1zjedol'], [/(^|[^\p{L}])(?:zjedal|zedla|zjdela|zjeda)(?![\p{L}])/giu, '$1zjedla'],
+  [/(^|[^\p{L}])(?:sory|sry|soráč|sorac)(?![\p{L}])/giu, '$1sorry'],
+  [/(\s)z(?:o)? desiatich(?![\p{L}])/giu, '$1z 10']
+];
+
 export function fixTypos(message: string): string {
-  return message.replace(/[\p{L}]{5,}/gu, word => {
+  return SLIPS.reduce((m, [re, to]) => m.replace(re, to), message).replace(/[\p{L}]{5,}/gu, word => {
     const w = norm(word), s = stem(w);
     if (NOT_TYPO.test(w) || KEY_WORDS.some(k => stem(k) === s)) return word;
     return KEY_WORDS.find(k => k[0] === w[0] && withinOneEdit(w, k)) || word;

@@ -3,7 +3,7 @@ import { CoachContext, currentWeight, num } from './context';
 import { ACTIVITIES, ActivityItem } from './exercise-db';
 import { ACTIVITY_INDEX, UNITS, blank, findFoods, matchAt, tokenize } from './food-text';
 import { Parse, entryDate, note } from './parse';
-import { norm, round, stem, withinOneEdit } from './text';
+import { norm, parseNumber, round, stem, withinOneEdit } from './text';
 import { durations, sleepSpan } from './time-text';
 
 /** Číta z vety váhu, spánok, náladu, stres a pohyb. */
@@ -23,7 +23,10 @@ export function detectWeight(p: Parse, ctx: CoachContext): void {
   if (/cielov|chcem vazit|chcel\w* by som vazit|\bvazim si\b/.test(t) || LIFT.test(t)) return;
   const previous = currentWeight(ctx);
   const scale = /\b(?:vazim|vazil\w*|vaz[ie]m sa|navazil\w*|odvazil\w*|zvazil\w*|vah[auey]|vahou|vaha|na vahe)\b/.test(t);
-  const only = /^(?:(?:dnes|dneska|rano|vecer|teraz|vcera|uz|po|noci|zobudeni|nalacno|na lacno|v|vo|stredu|pondelok|utorok|stvrtok|piatok|sobotu|nedelu) )*\d{2,3}(?:\.\d+)? ?(?:kg|kil\w*)(?: a (?:pol|\d{1,3} (?:g|gram\w*)))?(?: (?:dnes|dneska|rano|vecer|teraz|vcera|nalacno))*$/.test(t.trim());
+  const DAY = '(?:(?:dnes|dneska|rano|vecer|teraz|vcera|predvcerom|uz|a|po|noci|zobudeni|nalacno|na lacno|v|vo|stredu|pondelok|utorok|stvrtok|piatok|sobotu|nedelu) )*';
+  const ONLY = new RegExp(`^${DAY}\\d{2,3}(?:\\.\\d+)? ?(?:kg|kil\\w*)(?: a (?:pol|\\d{1,3} (?:g|gram\\w*)))?(?: (?:dnes|dneska|rano|vecer|teraz|vcera|nalacno))*$`);
+  const NUMBER = new RegExp(`^${DAY}\\d{2,3}(?:\\.\\d+)?$`), WAS = new RegExp(`^${DAY}(?:som (?:mal|mala|bol na|bola na)|(?:mal|mala) som) \\d{2,3}(?:\\.\\d+)? ?(?:kg|kil\\w*)(?: (?:rano|vecer|nalacno))?$`);
+  const only = ONLY.test(t.trim()), weighed = p.actions.some(a => a.kind === 'save' && a.type === 'weight');
   const change = /\b(?:schud\w*|zhod\w*|pribral\w*|nabral\w*|dole)\b/.test(t);
   const re = /\b(\d{2,3}(?:\.\d+)?)(?: ?(kg|kil\w*))?(?: a (pol\b|\d{1,3} ?(?:g|gram\w*|deka|dkg)\b))?/g;
   let m: RegExpExecArray | null, best: { index: number; length: number; value: number } | null = null;
@@ -37,7 +40,10 @@ export function detectWeight(p: Parse, ctx: CoachContext): void {
     const says = /\b(?:mam|vazim|som|bol\w* som|ukaz\w*|vaha|vahe|vahu|je|mal\w*|na)\s+(?:som |uz |teraz |dnes |dneska |rano |presne |okolo |asi |len |iba |zase |stale |na |sa |o )*$/.test(before);
     const near = previous ? Math.abs(value - previous) / previous < 0.12 : true;
     const said = scale || only || (m[2] && says && /\bmam\b|\bsom na\b/.test(before)) || (says && near && previous && (m[1].includes('.') || change || !!m[2]) && /\bmam\b|\buz\b|\bsom na\b/.test(before));
-    if (!said || (change && !says && !scale)) continue;
+    // "83 kil, spánok 6 hodín", "v piatok som mal 83,6 kg, v nedeľu 83,5": bez slova váha, ale blízko poslednej
+    const piece = (t.slice(0, m.index).split(';').pop()! + t.slice(m.index).split(';')[0]).trim(), close = previous > 0 && Math.abs(value - previous) / previous < 0.08;
+    const plain = close && (ONLY.test(piece) || WAS.test(piece) || weighed && NUMBER.test(piece));
+    if (!said && !plain || (change && !says && !scale)) continue;
     // "z 84 na 82": platí posledné číslo
     best = { index: m.index, length: m[0].length, value: round(value, 2) };
   }
@@ -145,7 +151,11 @@ const MOOD_WORDS: Array<[RegExp, number]> = [
   [/dobr|fajn|pohod|prijemn|spokojn|vesel/, 7]
 ];
 
+/** "stres osem z desiatich", "nálada šesť" */
+const WORDS_10 = /\b(?:jedna|dva|tri|styri|pat|sest|sedem|osem|devat|desat)\b/g;
+
 export function detectMood(p: Parse, ctx: CoachContext): void {
+  if (/\bnalad|stres/.test(p.work)) p.work = p.work.replace(WORDS_10, w => String(parseNumber(w)));
   const word = /\b(nalad\w*|citim sa|mam sa|citil\w* som sa|som sa citil\w*)\b/.exec(p.work);
   if (!word) return;
   let score: number | null = null;

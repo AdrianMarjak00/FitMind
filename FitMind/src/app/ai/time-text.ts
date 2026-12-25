@@ -12,7 +12,7 @@ const COUNT: Record<string, number> = {
 };
 const ORDINAL = '(?:jednej|druhej|tretej|stvrtej|piatej|siestej|siedmej|osmej|deviatej|desiatej|jedenastej|dvanastej)';
 /** Hodina na ciferníku ako text pre regulárny výraz. */
-export const CLOCK = `(?:\\d{1,2}(?:\\.\\d+)?(?: (?:h|hod\\w*)\\b)?|pol ${ORDINAL}|(?:stvrt|tristvrte|tri stvrte) na (?:${Object.keys(COUNT).join('|')})|${ORDINAL}|polnoc\\w*)`;
+export const CLOCK = `(?:\\d{1,2}(?:\\.\\d+)?(?: (?:h|hod\\w*)\\b)?|pol ${ORDINAL}|pol \\d{1,2}|(?:stvrt|tristvrte|tri stvrte) na (?:${Object.keys(COUNT).join('|')})|${ORDINAL}|polnoc\\w*)`;
 
 /** "pol jednej" → 0.5, "štvrť na osem" → 7.25, "22.75" → 22.75 */
 export function clock(text: string): number | null {
@@ -22,6 +22,8 @@ export function clock(text: string): number | null {
   if (digits) { const n = parseFloat(digits[1]); return n <= 24 ? n : null; }
   const half = /^pol (\w+)ej$/.exec(t);
   if (half) return HOURS[half[1]] !== undefined ? HOURS[half[1]] - 0.5 : null;
+  const halfDigit = /^pol (\d{1,2})$/.exec(t);
+  if (halfDigit) return +halfDigit[1] >= 1 && +halfDigit[1] <= 12 ? +halfDigit[1] - 0.5 : null;
   const quarter = /^(stvrt|tristvrte|tri stvrte) na (\w+)$/.exec(t);
   if (quarter) return COUNT[quarter[2]] ? COUNT[quarter[2]] - (quarter[1] === 'stvrt' ? 0.75 : 0.25) : null;
   const whole = /^(\w+)ej$/.exec(t);

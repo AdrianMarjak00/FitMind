@@ -60,7 +60,7 @@ export const REGIONAL_FOODS: RegionalRow[] = [
 
   // --- Hlavné jedlá ---
   ['Bigos', 'bigos', 120, 7, 5, 8, 300],
-  ['Holubky (plnená kapusta)', 'holubky|holubce|golabki|plnena kapusta|plnene kapustove listy', 130, 7, 10, 7, 300],
+  ['Holubky (plnená kapusta)', 'holubky|holubok|holubce|golabki|plnena kapusta|plnene kapustove listy', 130, 7, 10, 7, 300, { pc: 180 }],
   ['Kurací paprikáš', 'kuraci paprikas|kureci paprika|kureci paprikas|paprikas s haluskami|kuraci perkelt|paprykarz', 140, 13, 4, 8, 300],
   ['Plnené knedle', 'plnene knedle|knedle plnene udenym|knedle plnene masom|moravske knedle', 230, 9, 30, 8, 300],
   ['Zemiakové knedle', 'zemiakove knedle|bramborove knedliky|bramborovy knedlik|kluski slaskie|kopytka', 150, 3, 30, 1, 200],
