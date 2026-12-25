@@ -129,9 +129,39 @@ function candidates(s: string): number[] {
   return exact.length ? Array.from(new Set([...exact, ...loose])) : loose;
 }
 
+/** To isté slovo v inom páde: "relaxu" a "relax", ale nie "prosím" a "proso". */
+function sameWord(query: string, words: Set<string>): boolean {
+  if (words.has(query)) return true;
+  for (const w of words) {
+    if (Math.abs(w.length - query.length) > 2) continue;
+    let k = 0;
+    while (k < w.length && k < query.length && w[k] === query[k]) k++;
+    if (k >= 4 && k >= Math.max(w.length, query.length) - 2 && k >= query.length - 1) return true;
+  }
+  return false;
+}
+
+/**
+ * Značka pri bežnom jedle: "activia jogurt", "tvaroh milko". Vráti konkrétny
+ * výrobok, len ak má slovo v názve alebo sedí aj značka aj druh jedla a
+ * kalórie sú v rozumnej blízkosti bežného jedla.
+ */
+export function refineByBrand(extra: string[], food: FoodItem, foodWord: string): FoodItem | null {
+  const near = (item: FoodItem | null) => item && !!item.drink === !!food.drink && item.kcal <= food.kcal * 2.2 + 15 && item.kcal >= food.kcal / 2.2 - 15 ? item : null;
+  // "kakaové termixy", "ovocný jogurt": prídavné meno je príchuť, nie značka
+  const word = extra.find(w => w.length >= 4 && !NOISE.has(stem(w)) && !/(?:ov|sk|ck|n)(?:y|a|e|u|ej|eho|ych|ymi|ou)$/.test(w));
+  if (!word) return null;
+  const both = near(searchCatalog([word, foodWord]));
+  if (both && entries.some(e => e.item === both && e.brandStems.has(stem(word)))) return both;
+  const alone = near(searchCatalog([word]));
+  return alone && norm(alone.name).split(/ /)[0].startsWith(stem(word)) ? alone : null;
+}
+
 /**
  * Nájde potravinu podľa slov zo správy (už normalizovaných, bez slovies a čísel).
- * Prvé slovo musí sedieť vždy; z ďalších sa započíta každé, ktoré sedí.
+ * Sedieť musia všetky slová (pri štyroch aspoň tri). Jediné slovo stačí len
+ * vtedy, keď je to značka alebo podstatná časť názvu, inak by sa náhodný
+ * výrobok zapísal namiesto slova, ktoré tréner nepozná.
  */
 export function searchCatalog(words: string[]): FoodItem | null {
   if (!entries.length) return null;
@@ -148,11 +178,14 @@ export function searchCatalog(words: string[]): FoodItem | null {
   for (const id of first) {
     const extra = matchSets.reduce((n, set) => n + (set.has(id) ? 1 : 0), 0);
     const matched = 1 + extra;
-    // pri dvoch slovách chceme obe, pri viacerých aspoň dve
-    if (queryStems.length === 2 && matched < 2) continue;
-    if (queryStems.length > 2 && matched < 2) continue;
+    if (matched < Math.min(3, queryStems.length)) continue;
     const e = entries[id];
     const coverage = matched / e.stems.length;
+    if (queryStems.length === 1) {
+      const word = queryWords.find(w => stem(w) === queryStems[0]) || queryWords[0];
+      if (word.length < 4 || !sameWord(word, e.words)) continue;
+      if (!e.brandStems.has(queryStems[0]) && coverage < 0.3) continue;
+    }
     const exactWords = queryWords.filter(w => e.words.has(w)).length;
     const brandHit = queryStems.some(s => e.brandStems.has(s)) ? 1 : 0;
     const score = matched * 10 + coverage * 6 + exactWords * 4 + brandHit * 2 + e.popularity;

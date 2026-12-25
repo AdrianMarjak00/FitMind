@@ -3,6 +3,7 @@
 import { CoachContext, CoachEntries, CustomFood, EntryType, dayTotals } from '../src/app/ai/context';
 import { respond } from '../src/app/ai/engine';
 import { CatalogFile, loadCatalog } from '../src/app/ai/food-catalog';
+import { IntentFile, loadIntents } from '../src/app/ai/intent-model';
 import { entryName, portionOf, searchFoods } from '../src/app/ai/food-search';
 
 const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
@@ -10,11 +11,12 @@ const n = (v: number) => Math.round(v).toLocaleString('sk-SK');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let catalog: Promise<void> | null = null;
-/** Výrobky z obchodov, 0,5 MB. Sťahujú sa až pri prvom dotyku s poľom. */
-const loadFoods = () => catalog ??= fetch('/data/foods.json')
-  .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
-  .then((f: CatalogFile) => { loadCatalog(f); })
-  .catch(() => { catalog = null; });
+const file = (path: string) => fetch(path).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)));
+/** Výrobky z obchodov a rozpoznávač zámeru. Sťahujú sa až pri prvom dotyku s poľom. */
+const loadFoods = () => catalog ??= Promise.all([
+  file('/data/foods.json').then((f: CatalogFile) => { loadCatalog(f); }),
+  file('/data/intents.json').then((f: IntentFile) => { loadIntents(f); }).catch(() => undefined)
+]).then(() => undefined).catch(() => { catalog = null; });
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
 // --- Denník v pamäti ---------------------------------------------------------
@@ -34,12 +36,14 @@ const PROFILE = { firstName: '', age: 31, gender: 'male', height: 183, currentWe
 const batches: Row[][] = [];
 let foods: CustomFood[] = [];
 let pending: CoachContext['pending'];
+let memory: CoachContext['memory'];
+let diet: string[] = [];
 
 function context(): CoachContext {
   const entries: CoachEntries = { food: [], exercise: [], weight: [], mood: [], sleep: [], stress: [] };
-  rows.forEach(r => entries[r.type].push(r.data));
+  rows.forEach(r => entries[r.type].push({ ...r.data, id: String(r.id) }));
   const last = batches[batches.length - 1];
-  return { profile: PROFILE, entries, now: new Date(), customFoods: foods, pending, canUndo: batches.length > 0, lastBatch: last?.map(r => ({ type: r.type, data: r.data })) };
+  return { profile: { ...PROFILE, dietaryRestrictions: diet }, entries, now: new Date(), customFoods: foods, pending, memory, canUndo: batches.length > 0, lastBatch: last?.map(r => ({ type: r.type, data: r.data })) };
 }
 
 // --- Vzhľad ------------------------------------------------------------------
@@ -113,11 +117,21 @@ async function send(text: string): Promise<void> {
 
   const res = respond(text, context());
   pending = res.pending;
+  memory = res.memory;
   const fresh: Row[] = [];
   for (const a of res.actions) {
     if (a.kind === 'save') fresh.push({ type: a.type, data: { timestamp: new Date().toISOString(), ...a.data }, id: seq++, label: a.label });
     else if (a.kind === 'learn') foods = [...foods.filter(f => f.name !== a.food.name), a.food];
-    else { const gone = batches.pop() || []; gone.forEach(g => rows.splice(rows.indexOf(g), 1)); }
+    else if (a.kind === 'diet') diet = a.list;
+    else if (a.kind === 'remove') {
+      const i = rows.findIndex(r => String(r.id) === a.id);
+      if (i >= 0) {
+        const [gone] = rows.splice(i, 1);
+        // čo je vymazané, to sa už nedá druhýkrát vrátiť
+        for (let b = batches.length - 1; b >= 0; b--) { batches[b] = batches[b].filter(r => r !== gone); if (!batches[b].length) batches.splice(b, 1); }
+      }
+    }
+    else { const gone = batches.pop() || []; gone.forEach(g => { const i = rows.indexOf(g); if (i >= 0) rows.splice(i, 1); }); }
   }
   if (fresh.length) { rows.unshift(...fresh); batches.push(fresh); }
   dots.remove();

@@ -1,3 +1,4 @@
+import { healthOf } from './health';
 import { dayKey, round, toDate } from './text';
 
 export type EntryType = 'food' | 'exercise' | 'mood' | 'stress' | 'sleep' | 'weight';
@@ -23,6 +24,45 @@ export interface CoachEntries {
   stress: any[];
 }
 
+/** Krátka pamäť rozhovoru: na čo sa dá nadviazať ďalšou vetou. */
+export interface Memory {
+  /** druh poslednej odpovede: "nutrition", "data", "meal"… */
+  topic: string;
+  /** jedlá, o ktorých bola reč, ako text, ktorý sa dá znova prečítať */
+  foods?: string[];
+  /** ktorý údaj používateľa zaujímal: kcal, protein, carbs, fats, exercise, weight, sleep, mood, stress */
+  metric?: string;
+  /** posledná otázka na denník, aby sa dala zopakovať s iným dňom alebo jedlom */
+  query?: Query;
+  /** predošlá žiadosť o návrh jedla, aby sa dala zúžiť („ryby neznášam, daj niečo iné“) */
+  ask?: string;
+  /** jedlá, ktoré už navrhol, aby sa neopakovali */
+  seen?: string[];
+  /** posledné navrhnuté jedlá aj so surovinami („daj mi recept na to prvé“) */
+  meals?: Array<{ name: string; type: 'breakfast' | 'lunch' | 'dinner' | 'snack'; kcal: number; protein: number; foods: string[] }>;
+  /** predošlá správa bez diakritiky, keď na nej záleží */
+  said?: string;
+  /** záznamy vymazané v predošlej správe, aby sa dali vrátiť */
+  removed?: Array<{ type: EntryType; data: any }>;
+  /** obmedzenia zapamätané v predošlej správe, aby ich „vymaž to“ zrušilo */
+  diets?: string[];
+  /** zdravotné okolnosti povedané v tomto rozhovore (health.ts), platia aj pre ďalšie odpovede */
+  health?: string[];
+}
+
+/** Otázka na vlastný denník. */
+export interface Query {
+  metric: 'kcal' | 'protein' | 'carbs' | 'fats' | 'items' | 'exercise' | 'burned' | 'sleep' | 'mood' | 'stress' | 'weight' | 'summary';
+  mode: 'day' | 'average' | 'total' | 'max' | 'min';
+  daysAgo?: number;
+  range?: { from: number; to: number; label: string };
+  meal?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  /** pýtal sa, kedy niečo bolo naposledy */
+  last?: boolean;
+  /** len jeden druh pohybu: „koľko som spálil na bicykli?“ */
+  act?: string;
+}
+
 /** Všetko, čo engine o používateľovi vie v momente odpovede. */
 export interface CoachContext {
   profile: any | null;
@@ -32,11 +72,18 @@ export interface CoachContext {
   canUndo?: boolean;
   /** Posledný zápis z tohto chatu – aby sa dal prepočítať ("bola to veľká porcia"). */
   lastBatch?: Array<{ type: EntryType; data: any }>;
+  /** O čom bola reč v predošlej odpovedi. */
+  memory?: Memory;
+  /** Zdravotné okolnosti z tohto rozhovoru vrátane práve písanej správy. */
+  health?: string[];
   /** Jedlá, ktoré sa tréner naučil od tohto používateľa. */
   customFoods?: CustomFood[];
   /** Neznáme jedlo z predošlej správy, pri ktorom čakáme na kalórie. */
-  pending?: { name: string; count: number };
+  pending?: PendingFood;
 }
+
+/** Jedlo, ktoré tréner nepoznal a opýtal sa naň. */
+export interface PendingFood { name: string; count: number; meal?: 'breakfast' | 'lunch' | 'dinner' | 'snack'; date?: string; }
 
 export const EMPTY_ENTRIES: CoachEntries = {
   food: [], exercise: [], weight: [], mood: [], sleep: [], stress: []
@@ -84,12 +131,27 @@ export function tdee(ctx: CoachContext): number {
 
 /** Denný kalorický cieľ – z profilu, inak Mifflin-St Jeor + úprava podľa cieľa. */
 export function targetCalories(ctx: CoachContext): number {
-  const fromProfile = num(ctx.profile?.targetCalories);
-  if (fromProfile) return Math.round(fromProfile);
-  const t = tdee(ctx);
-  if (!t) return 0;
-  const floor = ctx.profile?.gender === 'female' ? 1200 : 1500;
-  return Math.max(floor, Math.round(t + (GOAL_ADJUST[ctx.profile?.fitnessGoal] || 0)));
+  const fromProfile = num(ctx.profile?.targetCalories), t = tdee(ctx), spared = careful(ctx) || thinGoal(ctx);
+  if (!fromProfile && !t) return 0;
+  const target = Math.max(leastCalories(ctx), Math.round(fromProfile || t + (GOAL_ADJUST[ctx.profile?.fitnessGoal] || 0)));
+  // do 18 rokov, v tehotenstve a pri podváhe sa z jedla neuberá
+  return spared && target < t * 0.95 ? Math.round(t) : target;
+}
+
+/** Menej na deň tréner nikdy neodporučí, ani keď si to človek nastaví. */
+export const leastCalories = (ctx: CoachContext): number => ctx.profile?.gender === 'male' ? 1500 : 1200;
+
+/** Prečo sa tomuto človeku nemá počítať deficit; null, keď môže. */
+export type Careful = 'pregnant' | 'nursing' | 'eating' | 'minor' | 'thin';
+export function careful(ctx: CoachContext): Careful | null {
+  const health = healthOf(ctx.profile, ctx.health || ctx.memory?.health), age = num(ctx.profile?.age), b = bmi(ctx);
+  return health.has('pregnant') ? 'pregnant' : health.has('nursing') ? 'nursing' : health.has('eating') ? 'eating' : age && age < 18 || health.has('minor') ? 'minor' : b && b < 18.5 ? 'thin' : null;
+}
+
+/** Cieľová váha z profilu, pri ktorej by bola podváha. */
+export function thinGoal(ctx: CoachContext): boolean {
+  const goal = num(ctx.profile?.targetWeight), h = num(ctx.profile?.height) / 100;
+  return !!goal && !!h && goal / (h * h) < 18.5 && goal < currentWeight(ctx);
 }
 
 export function proteinTarget(ctx: CoachContext): number {
@@ -116,6 +178,14 @@ export function sortByTime(entries: any[]): any[] {
   return [...(entries || [])].sort(
     (x, y) => (toDate(x.timestamp)?.getTime() || 0) - (toDate(y.timestamp)?.getTime() || 0)
   );
+}
+
+/** Pred koľkými dňami záznam vznikol; bez dátumu je dnešný. */
+export function toEntryDay(data: any, now: Date): number {
+  const d = toDate(data?.date || data?.timestamp);
+  if (!d) return 0;
+  const start = (x: Date) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
+  return Math.round((start(now) - start(d)) / 86400000);
 }
 
 export function onDay(entries: any[], day: Date): any[] {

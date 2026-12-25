@@ -1,4 +1,5 @@
-import { CoachContext, proteinTarget, targetCalories, tdee } from './context';
+import { CoachContext, careful, leastCalories, proteinTarget, targetCalories, tdee } from './context';
+import { dietsHere, fitsDiets, profileDiets, proteinIdeas } from './diet';
 import { FOODS, FoodItem } from './food-db';
 import { norm } from './text';
 
@@ -44,7 +45,16 @@ const RECIPES: Recipe[] = [
   r('breakfast', 'Müsli s jogurtom a ovocím', 'v', ['Müsli', 60], ['Biely jogurt', 200], ['Jablko', 160]),
   r('breakfast', 'Smoothie miska s ovsenými vločkami a orechmi', 'vVl', ['Banán', 120], ['Jahody', 150], ['Rastlinné mlieko', 250], ['Ovsené vločky', 50], ['Orechy', 20]),
   r('breakfast', 'Tofu praženica s chlebom a zeleninou', 'vVl', ['Tofu', 180], ['Celozrnný chlieb', 100], ['Paprika', 100], ['Olivový olej', 5]),
-  r('breakfast', 'Cottage cheese s ryžovými chlebíkmi a uhorkou', 'vg', ['Cottage cheese', 200], ['Knäckebrot', 40], ['Uhorka', 150]),
+  r('breakfast', 'Cottage cheese s ryžovými chlebíkmi a uhorkou', 'vg', ['Cottage cheese', 200], ['Ryžový chlebíček', 40], ['Uhorka', 150]),
+  r('breakfast', 'Vajcia so zemiakmi a paprikou', 'vlg', ['Vajce', 165], ['Zemiaky (varené)', 200], ['Paprika', 120], ['Olivový olej', 5]),
+  r('breakfast', 'Pohánková kaša s banánom a orechmi', 'vVlg', ['Pohánka', 200], ['Rastlinné mlieko', 200], ['Banán', 120], ['Orechy', 20]),
+  r('breakfast', 'Ryžová kaša s jahodami a banánom', 'vVlg', ['Ryža (varená)', 200], ['Rastlinné mlieko', 250], ['Jahody', 150], ['Banán', 120]),
+
+  r('breakfast', 'Skyr s čučoriedkami a vločkami', 'v', ['Skyr', 200], ['Čučoriedky', 125], ['Ovsené vločky', 40]),
+  r('breakfast', 'Omeleta so šunkou a syrom', '', ['Vajce', 165], ['Šunka', 50], ['Syr eidam', 30], ['Paradajka', 120]),
+  r('breakfast', 'Vajcia s avokádom a zeleninou', 'vlg', ['Vajce', 165], ['Avokádo', 70], ['Paradajka', 120], ['Listový šalát', 60]),
+  r('breakfast', 'Chlieb s bryndzou a paradajkou', 'v', ['Celozrnný chlieb', 100], ['Bryndza', 50], ['Paradajka', 120]),
+  r('breakfast', 'Chia puding s jahodami', 'vVlg', ['Chia semienka', 40], ['Rastlinné mlieko', 250], ['Jahody', 150]),
 
   // --- Obed ---
   r('lunch', 'Kuracie prsia s ryžou a dusenou zeleninou', 'lg', ['Kuracie prsia', 170], ['Ryža (varená)', 220], ['Brokolica', 200], ['Olivový olej', 8]),
@@ -60,8 +70,19 @@ const RECIPES: Recipe[] = [
   r('lunch', 'Tofu so zeleninou a ryžou', 'vVlg', ['Tofu', 200], ['Ryža (varená)', 220], ['Brokolica', 200], ['Olivový olej', 8]),
   r('lunch', 'Quinoa miska s fazuľou, kukuricou a avokádom', 'vVlg', ['Quinoa', 220], ['Fazuľa / strukoviny', 150], ['Kukurica', 80], ['Avokádo', 70], ['Paradajka', 120]),
 
+  r('lunch', 'Kuracie prsia so šalátom a fetou', 'g', ['Kuracie prsia', 170], ['Listový šalát', 100], ['Feta', 50], ['Paradajka', 150], ['Olivový olej', 8]),
+  r('lunch', 'Cestovinový šalát so šunkou a zeleninou', 'l', ['Cestoviny (varené)', 240], ['Šunka', 80], ['Paprika', 120], ['Kukurica', 60], ['Olivový olej', 8]),
+  r('lunch', 'Bulgurový šalát s cícerom a zeleninou', 'vVl', ['Bulgur (varený)', 230], ['Cícer (varený)', 150], ['Paprika', 100], ['Uhorka', 100], ['Olivový olej', 10]),
+  r('lunch', 'Šošovicový šalát s fetou', 'vg', ['Šošovica (varená)', 230], ['Feta', 60], ['Paradajka', 150], ['Olivový olej', 8]),
+  r('lunch', 'Zemiaky s tvarohom a uhorkou', 'vg', ['Zemiaky (varené)', 350], ['Tvaroh', 200], ['Uhorka', 150]),
+  r('lunch', 'Cestoviny so špenátom a mozzarellou', 'v', ['Cestoviny (varené)', 250], ['Špenát', 150], ['Mozzarella', 70], ['Olivový olej', 5]),
+  r('lunch', 'Bravčové mäso s kyslou kapustou a zemiakmi', 'lg', ['Bravčové mäso', 130], ['Kyslá kapusta', 200], ['Zemiaky (varené)', 250]),
+  r('lunch', 'Zelená fazuľka s vajcom a zemiakmi', 'vlg', ['Zelená fazuľka', 250], ['Vajce', 110], ['Zemiaky (varené)', 250], ['Olivový olej', 8]),
+  r('lunch', 'Sendvič s tuniakom a zeleninou', 'l', ['Celozrnný chlieb', 120], ['Tuniak', 120], ['Uhorka', 100], ['Paradajka', 100], ['Olivový olej', 5]),
+  r('lunch', 'Sendvič s hummusom a zeleninou', 'vVl', ['Celozrnný chlieb', 120], ['Hummus', 80], ['Paprika', 120], ['Uhorka', 100]),
+
   // --- Večera ---
-  r('dinner', 'Veľký šalát s kuracím mäsom a olivovým olejom', 'lg', ['Kuracie prsia', 150], ['Šalát so zeleninou', 300], ['Olivový olej', 12], ['Celozrnný chlieb', 50]),
+  r('dinner', 'Veľký šalát s kuracím mäsom a olivovým olejom', 'lg', ['Kuracie prsia', 150], ['Šalát so zeleninou', 300], ['Olivový olej', 12], ['Kukurica', 80]),
   r('dinner', 'Omeleta so zeleninou a syrom', 'vg', ['Vajce', 165], ['Syr eidam', 30], ['Paprika', 120], ['Paradajka', 120], ['Olivový olej', 5]),
   r('dinner', 'Tvaroh s chlebom a zeleninou', 'v', ['Tvaroh', 250], ['Celozrnný chlieb', 80], ['Uhorka', 150], ['Paradajka', 120]),
   r('dinner', 'Tuniakový šalát s vajcom a chlebom', 'l', ['Tuniak', 120], ['Vajce', 110], ['Šalát so zeleninou', 250], ['Celozrnný chlieb', 60], ['Olivový olej', 8]),
@@ -71,18 +92,34 @@ const RECIPES: Recipe[] = [
   r('dinner', 'Morčacie mäso s dusenou zeleninou a ryžou', 'lg', ['Morčacie mäso', 150], ['Brokolica', 250], ['Ryža (varená)', 150]),
   r('dinner', 'Strukovinový šalát s paprikou a chlebom', 'vVl', ['Fazuľa / strukoviny', 250], ['Paprika', 150], ['Paradajka', 120], ['Olivový olej', 10], ['Celozrnný chlieb', 50]),
   r('dinner', 'Pečené tofu so zeleninou a quinoou', 'vVlg', ['Tofu', 180], ['Brokolica', 250], ['Quinoa', 150], ['Olivový olej', 8]),
+  r('dinner', 'Pečené zemiaky s cícerom a paprikou', 'vVlg', ['Zemiaky (varené)', 280], ['Fazuľa / strukoviny', 150], ['Paprika', 150], ['Olivový olej', 10]),
+  r('dinner', 'Ryža s fazuľou, kukuricou a paradajkami', 'vVlg', ['Ryža (varená)', 180], ['Fazuľa / strukoviny', 180], ['Kukurica', 80], ['Paradajka', 120], ['Olivový olej', 8]),
+
+  r('dinner', 'Grécky šalát s fetou a olivami', 'vg', ['Feta', 100], ['Paradajka', 200], ['Uhorka', 200], ['Paprika', 100], ['Olivy', 30], ['Olivový olej', 10]),
+  r('dinner', 'Cottage cheese s chlebom a zeleninou', 'v', ['Cottage cheese', 200], ['Celozrnný chlieb', 80], ['Paprika', 120], ['Uhorka', 120]),
+  r('dinner', 'Tuniak s avokádom a paradajkami', 'lg', ['Tuniak', 150], ['Avokádo', 100], ['Paradajka', 200], ['Listový šalát', 60]),
+  r('dinner', 'Cuketa s mletým mäsom a paradajkami', 'lg', ['Cuketa', 300], ['Mleté mäso', 130], ['Paradajková omáčka', 120]),
+  r('dinner', 'Zapekaný karfiol s vajcom a syrom', 'vg', ['Karfiol', 350], ['Vajce', 110], ['Syr eidam', 40], ['Olivový olej', 5]),
+  r('dinner', 'Treska s pečenou zeleninou', 'lg', ['Treska', 220], ['Cuketa', 200], ['Paprika', 150], ['Olivový olej', 12]),
+  r('dinner', 'Hummus s knäckebrotom a zeleninou', 'vVl', ['Hummus', 90], ['Knäckebrot', 40], ['Mrkva', 120], ['Paprika', 120]),
 
   // --- Desiata / olovrant ---
   r('snack', 'Jablko a hrsť orechov', 'vVlg', ['Jablko', 160], ['Orechy', 25]),
   r('snack', 'Grécky jogurt s ovocím', 'vg', ['Grécky jogurt', 200], ['Jahody', 120]),
   r('snack', 'Proteínový nápoj a banán', 'vg', ['Proteínový nápoj', 30], ['Banán', 120]),
   r('snack', 'Cottage cheese s paradajkou', 'vg', ['Cottage cheese', 180], ['Paradajka', 120]),
-  r('snack', 'Ryžové chlebíky s arašidovým maslom', 'vVl', ['Knäckebrot', 30], ['Arašidové maslo', 20]),
+  r('snack', 'Ryžové chlebíky s arašidovým maslom', 'vVlg', ['Ryžový chlebíček', 30], ['Arašidové maslo', 20]),
   r('snack', 'Varené vajcia a zelenina', 'vlg', ['Vajce', 110], ['Mrkva', 80], ['Uhorka', 100]),
   r('snack', 'Hummus s mrkvou a paprikou', 'vVlg', ['Hummus', 60], ['Mrkva', 100], ['Paprika', 100]),
   r('snack', 'Banán s arašidovým maslom', 'vVlg', ['Banán', 120], ['Arašidové maslo', 20]),
-  r('snack', 'Tvaroh s medom a orechmi', 'vg', ['Tvaroh', 150], ['Med', 10], ['Orechy', 15])
+  r('snack', 'Tvaroh s medom a orechmi', 'vg', ['Tvaroh', 150], ['Med', 10], ['Orechy', 15]),
+  r('snack', 'Skyr s čučoriedkami', 'vg', ['Skyr', 150], ['Čučoriedky', 100]),
+  r('snack', 'Hruška a hrsť mandlí', 'vVlg', ['Hruška', 180], ['Mandle', 20]),
+  r('snack', 'Syr s paradajkou', 'vg', ['Syr eidam', 40], ['Paradajka', 150]),
+  r('snack', 'Kefír a banán', 'vg', ['Kefír', 250], ['Banán', 120])
 ];
+/** Počet receptov, uvádza sa na úvodnej stránke. */
+export const RECIPE_COUNT = RECIPES.length;
 
 const FOOD_BY_NAME = new Map<string, FoodItem>(FOODS.map(f => [f.name, f]));
 
@@ -120,11 +157,24 @@ export interface MenuOptions {
   vegan?: boolean;
   noLactose?: boolean;
   noGluten?: boolean;
+  /** ďalšie obmedzenia povedané v správe, napríklad „bez orechov“ (pozri diet.ts) */
+  diets?: string[];
   /** Názvy surovín (z FOODS), ktoré používateľ nechce. */
   exclude?: string[];
   highProtein?: boolean;
+  /** len to, čo netreba variť */
+  noCook?: boolean;
+  /** málo sacharidov: najviac pätina energie */
+  lowCarb?: boolean;
   /** Rovnaké semienko = rovnaký jedálniček (aby sedel aj nákupný zoznam). */
   seed?: number;
+  /** recepty, ktoré už tréner navrhol */
+  avoid?: string[];
+  /** najviac kalórií na porciu, keď si to človek vyslovene povedal („do 400 kcal“) */
+  maxKcal?: number;
+  minProtein?: number;
+  /** suroviny, ktoré v tom chce mať („s kuracím“) */
+  include?: string[];
 }
 
 // ------------------------------------------------------------
@@ -149,17 +199,6 @@ export function weekSeed(now: Date): number {
   return now.getFullYear() * 100 + week;
 }
 
-function profileDiet(ctx: CoachContext): { vegetarian: boolean; vegan: boolean; noLactose: boolean; noGluten: boolean } {
-  const raw = norm([...(ctx.profile?.dietaryRestrictions || []), ...(ctx.profile?.medicalConditions || [])].join(' '));
-  const vegan = /vegan/.test(raw);
-  return {
-    vegan,
-    vegetarian: vegan || /veget/.test(raw),
-    noLactose: /lakt|mliek/.test(raw),
-    noGluten: /lepok|lepk|glut|celiak/.test(raw)
-  };
-}
-
 function recipeKcal(rec: Recipe): number {
   return rec.items.reduce((s, [name, grams]) => s + (FOOD_BY_NAME.get(name)?.kcal || 0) * grams / 100, 0);
 }
@@ -167,18 +206,33 @@ function recipeProtein(rec: Recipe): number {
   return rec.items.reduce((s, [name, grams]) => s + (FOOD_BY_NAME.get(name)?.protein || 0) * grams / 100, 0);
 }
 
+function recipeCarbs(rec: Recipe): number {
+  return rec.items.reduce((s, [name, grams]) => s + (FOOD_BY_NAME.get(name)?.carbs || 0) * grams / 100, 0);
+}
+
 function allowed(ctx: CoachContext, opts: MenuOptions): Recipe[] {
-  const diet = profileDiet(ctx);
-  const vegan = opts.vegan || diet.vegan;
-  const veg = vegan || opts.vegetarian || diet.vegetarian;
-  const noLactose = opts.noLactose || diet.noLactose;
-  const noGluten = opts.noGluten || diet.noGluten;
+  const diets = new Set([...profileDiets(ctx), ...(opts.diets || [])]);
+  if (opts.vegan) diets.add('vegánska strava');
+  if (opts.vegetarian) diets.add('vegetariánska strava');
+  if (opts.noLactose) diets.add('bez laktózy');
+  if (opts.noGluten) diets.add('bez lepku');
+  const vegan = diets.has('vegánska strava'), all = Array.from(diets);
   const exclude = new Set(opts.exclude || []);
   return RECIPES.filter(rec =>
-    (!vegan || rec.vegan) && (!veg || rec.veg) &&
-    (!noLactose || rec.noLactose) && (!noGluten || rec.noGluten) &&
+    (!vegan || rec.vegan) && (!diets.has('vegetariánska strava') || rec.veg) &&
+    (!diets.has('bez laktózy') && !diets.has('bez mlieka') || rec.noLactose) && (!diets.has('bez lepku') || rec.noGluten) &&
+    // značky receptov poistí ešte pohľad na každú surovinu
+    rec.items.every(([name]) => fitsDiets(name, all)) &&
+    (!opts.noCook || rec.items.every(([name]) => RAW.test(norm(name)))) &&
+    (!opts.lowCarb || recipeCarbs(rec) * 4 <= recipeKcal(rec) * 0.23) &&
     !rec.items.some(([name]) => exclude.has(name)));
 }
+
+/** Recepty s ich surovinami a značkami, používa to test. */
+export const recipesFor = (ctx: CoachContext, opts: MenuOptions = {}): Array<{ name: string; type: MealType; foods: string[] }> =>
+  allowed(ctx, opts).map(rec => ({ name: rec.name, type: rec.type, foods: rec.items.map(([n]) => n) }));
+/** Suroviny, z ktorých sa dá jesť hneď. */
+const RAW = /tvaroh|cottage|jogurt|chlieb|chlebicek|knackebrot|tuniak|sunk|syr|mozzarell|paradaj|uhork|paprik|salat|mrkv|jablk|banan|jahod|orech|med$|musli|vlock|mliek|avokad|arasid|hummus|proteinov|kukuric|oliv|skyr|kefir|feta|bryndz|chia|cucoried|hruska|mandl/;
 
 /** Zaokrúhli množstvo tak, aby sa dalo reálne navážiť (kusy na celé, gramy na 5/10). */
 function niceAmount(food: FoodItem, grams: number): { amount: number; pieces?: number } {
@@ -237,7 +291,9 @@ function sumDay(target: number, meals: PlannedMeal[], day?: string): DayPlan {
 }
 
 export function menuTarget(ctx: CoachContext, opts: MenuOptions = {}): number {
-  return Math.round(opts.calories || targetCalories(ctx) || 2000);
+  const own = targetCalories(ctx) || 2000;
+  // do 18 rokov, v tehotenstve a pri podváhe sa jedálniček pod potrebu neskladá, inak nikdy pod spodnú hranicu
+  return Math.round(Math.max(opts.calories || own, careful(ctx) ? own : leastCalories(ctx)));
 }
 
 // ------------------------------------------------------------
@@ -263,7 +319,9 @@ function buildDay(
     const budget = isLast ? Math.min(fair * 1.25, Math.max(fair * 0.8, target - spent)) : fair;
 
     let candidates = pool.filter(rec => rec.type === slot.type && !usedToday.has(rec.name));
-    if (!candidates.length) candidates = RECIPES.filter(rec => rec.type === slot.type && !usedToday.has(rec.name));
+    if (!candidates.length) candidates = pool.filter(rec => !usedToday.has(rec.name));
+    // radšej to isté jedlo dvakrát než niečo, čo človek nesmie
+    if (!candidates.length) candidates = pool;
     const seen = recent.get(slot.type) || [];
     const fresh = candidates.filter(rec => !seen.includes(rec.name));
     if (fresh.length) candidates = fresh;
@@ -308,8 +366,15 @@ export function buildWeekPlan(ctx: CoachContext, opts: MenuOptions = {}): WeekPl
 
 /** Návrhy jedného jedla do daného rozpočtu (pre "čo si mám dať na večeru"). */
 export function suggestMeals(ctx: CoachContext, type: MealType, budget: number, count = 3, opts: MenuOptions = {}): PlannedMeal[] {
-  let pool = allowed(ctx, opts).filter(rec => rec.type === type);
-  if (!pool.length) pool = RECIPES.filter(rec => rec.type === type);
+  // keď pre túto časť dňa nič nevyhovuje, radšej iné jedlo dňa než niečo, čo človek nesmie
+  const fit = allowed(ctx, opts), ofType = (list: Recipe[]) => list.filter(rec => rec.type === type);
+  const known = [ofType(fit), fit, ofType(allowed(ctx, { ...opts, noCook: false }))].find(list => list.length) || [];
+  const fresh = known.filter(rec => !(opts.avoid || []).includes(rec.name));
+  // keď je nových návrhov málo, zopakujú sa aj tie, čo už padli
+  const words = (opts.include || []).map(n => norm(n).split(' ')[0].slice(0, 5));
+  const wished = words.length ? (list: Recipe[]) => list.filter(rec => rec.items.some(([n]) => words.some(w => norm(n).split(' ').some(x => x.startsWith(w))))) : (list: Recipe[]) => list;
+  const best = [wished(fresh), wished(fit.filter(rec => !(opts.avoid || []).includes(rec.name) && rec.type !== 'snack')), wished(known)].find(list => list.length);
+  const pool = words.length && best ? best : fresh.length > 1 ? fresh : known;
   const wantProtein = ['lose_weight', 'gain_muscle'].includes(ctx.profile?.fitnessGoal);
   return pool
     .map(rec => ({
@@ -318,8 +383,22 @@ export function suggestMeals(ctx: CoachContext, type: MealType, budget: number, 
         (wantProtein ? recipeProtein(rec) / Math.max(1, recipeKcal(rec)) * 2.5 : 0) + Math.random() * 0.6
     }))
     .sort((x, y) => x.score - y.score)
-    .slice(0, count)
-    .map(x => scaleRecipe(x.rec, budget, MEAL_SK[type]));
+    .map(x => scaleRecipe(x.rec, budget, MEAL_SK[type]))
+    .filter(m => !opts.maxKcal || m.calories <= opts.maxKcal)
+    // koľko bielkovín chcel, a keď toľko nemá žiadne, tie, čo ich majú najviac
+    .sort((x, y) => opts.minProtein ? Math.min(y.protein, opts.minProtein) - Math.min(x.protein, opts.minProtein) : 0)
+    .slice(0, count);
+}
+
+/** Recepty z toho, čo má človek doma: najprv tie, na ktoré mu chýba najmenej. */
+export function cookFrom(ctx: CoachContext, have: string[], budget: number): Array<{ meal: PlannedMeal; missing: string[] }> {
+  const words = have.map(n => norm(n).split(' ')[0].slice(0, 5));
+  const has = (name: string) => norm(name).replace(/[()]/g, '').split(' ').some(w => words.includes(w.slice(0, 5))) || /olej|sol\b/.test(norm(name));
+  return allowed(ctx, {}).map(rec => {
+    const missing = rec.items.filter(([name]) => !has(name)).map(([name]) => name);
+    return { rec, missing, hit: rec.items.filter(([name]) => has(name) && !/olej/.test(norm(name))).length };
+  }).filter(x => x.hit > 0 && x.hit >= x.missing.length).sort((a, b) => a.missing.length - b.missing.length || b.hit - a.hit).slice(0, 3)
+    .map(x => ({ meal: scaleRecipe(x.rec, budget, MEAL_SK[x.rec.type]), missing: x.missing }));
 }
 
 // ------------------------------------------------------------
@@ -356,12 +435,15 @@ function amountText(item: ShoppingItem): string {
 }
 
 function dietLabel(ctx: CoachContext, opts: MenuOptions): string {
-  const diet = profileDiet(ctx);
-  const parts: string[] = [];
-  if (opts.vegan || diet.vegan) parts.push('vegánsky');
-  else if (opts.vegetarian || diet.vegetarian) parts.push('vegetariánsky');
-  if (opts.noLactose || diet.noLactose) parts.push('bez laktózy');
-  if (opts.noGluten || diet.noGluten) parts.push('bez lepku');
+  const diets = new Set([...profileDiets(ctx), ...(opts.diets || [])]), parts: string[] = [];
+  if (opts.vegan || diets.has('vegánska strava')) parts.push('vegánsky');
+  else if (opts.vegetarian || diets.has('vegetariánska strava')) parts.push('vegetariánsky');
+  if (opts.noLactose) diets.add('bez laktózy');
+  if (opts.noGluten) diets.add('bez lepku');
+  diets.forEach(d => { if (d.startsWith('bez ')) parts.push(d); });
+  const own = Array.from(diets).filter(d => /^(?:alergia na|vynechať:) /.test(d)).map(d => d.replace(/^(?:alergia na|vynechať:) /, ''));
+  if (opts.lowCarb) parts.push('málo sacharidov');
+  if (own.length) parts.push('vynechané: ' + own.join(', '));
   if (opts.exclude?.length) parts.push('bez: ' + opts.exclude.map(n => n.toLowerCase()).join(', '));
   return parts.length ? ` (${parts.join(', ')})` : '';
 }
@@ -376,7 +458,7 @@ export function dayPlanText(ctx: CoachContext, opts: MenuOptions = {}): string {
   });
   lines.push('', `Spolu ${plan.calories} kcal: bielkoviny ${plan.protein} g, sacharidy ${plan.carbs} g, tuky ${plan.fats} g.`);
   if (protein && plan.protein < protein * 0.85) {
-    lines.push(`Tvoj cieľ bielkovín je okolo ${protein} g – doplň ho napríklad tvarohom alebo proteínovým nápojom.`);
+    lines.push(`Tvoj cieľ bielkovín je okolo ${protein} g. Do zvyšku pridaj napríklad ${proteinIdeas(ctx)}.`);
   }
   const maintenance = Math.round(tdee(ctx));
   if (maintenance && !opts.calories) {
@@ -407,6 +489,9 @@ export function shoppingListText(ctx: CoachContext, opts: MenuOptions = {}): str
   return lines.join('\n');
 }
 
+/** "som na keto", "nízkosacharidová večera", "bez príloh" */
+export const LOW_CARB = /\bketo\w*|\bnizkosacharid\w*|\blow ?carb\w*|\bmalo sacharid\w*|\bbez (?:sacharid|priloh)\w*/;
+
 /** Z vety vytiahne požiadavky na jedálniček: kalórie, diétu, počet jedál, vylúčené suroviny. */
 export function parseMenuOptions(text: string, ctx: CoachContext, excludeFoods: string[] = []): MenuOptions {
   const opts: MenuOptions = {};
@@ -416,9 +501,13 @@ export function parseMenuOptions(text: string, ctx: CoachContext, excludeFoods: 
   if (meals) opts.mealsPerDay = +meals[1];
   if (/vegan/.test(text)) opts.vegan = true;
   if (/veget|bez masa|bezmasit/.test(text)) opts.vegetarian = true;
-  if (/bez laktoz|bezlaktoz|bez mlieka/.test(text)) opts.noLactose = true;
+  if (/bez laktoz|bezlaktoz/.test(text)) opts.noLactose = true;
   if (/bez lepku|bezlepk|bezglut/.test(text)) opts.noGluten = true;
+  const said = dietsHere(text);
+  if (said.length) opts.diets = said;
   if (/bielkovin|protein|high protein/.test(text)) opts.highProtein = true;
+  if (/bez varen|nevar|netreba varit|nechce sa mi varit|nemam cas varit|\bstuden(?:e|a|y|u|ej|ou|eho)\b/.test(text)) opts.noCook = true;
+  if (LOW_CARB.test(text) || (ctx.health || ctx.memory?.health || []).includes('keto')) opts.lowCarb = true;
   if (excludeFoods.length) opts.exclude = excludeFoods;
 
   const maintenance = tdee(ctx);

@@ -46,7 +46,9 @@ export class FoodLookupService {
       return { name, unit: drink ? 'ml' : 'g', drink: !!drink, barcode: code, kcal, protein, carbs, fats, piece: piece || undefined, amount: piece || (drink ? 250 : 100) };
     }
 
-    const res = await fetch(`${OFF}${code}.json?fields=${OFF_FIELDS}`, { signal: AbortSignal.timeout(10000) });
+    // AbortSignal.timeout staršie iPhony (iOS 14 a 15) nemajú
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
+    const res = await fetch(`${OFF}${code}.json?fields=${OFF_FIELDS}`, { signal: stop.signal }).finally(() => clearTimeout(timer));
     if (res.status === 404) return null;
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const body = await res.json();

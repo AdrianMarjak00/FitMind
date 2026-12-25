@@ -53,6 +53,11 @@ export class FitDataService {
     });
   }
 
+  /** Čo človek nesmie alebo nechce jesť; tréner podľa toho vyberá jedlá. */
+  saveDiet(userId: string, list: string[]): Promise<void> {
+    return this.run(() => setDoc(doc(this.firestore, 'users', userId), { dietaryRestrictions: list }, { merge: true }));
+  }
+
   // ---------------- Záznamy ----------------
 
   /** Záznamy za posledných N kalendárnych dní (1 = dnes), od najnovšieho; `until` = najneskôr dokedy. */
@@ -92,12 +97,13 @@ export class FitDataService {
   }
 
   /** Všetko, čo AI tréner potrebuje na odpoveď – jedným paralelným načítaním. */
-  async getCoachEntries(userId: string): Promise<CoachEntries> {
+  async getCoachEntries(userId: string, span = 7): Promise<CoachEntries> {
     const safe = (type: EntryType, days: number, max: number) =>
       this.getEntries(userId, type, days, max).catch(() => []);
+    const many = span > 31 ? 250 : 60;
     const [food, exercise, weight, mood, sleep, stress] = await Promise.all([
-      safe('food', 7, 200), safe('exercise', 7, 100), safe('weight', 30, 30),
-      safe('mood', 7, 30), safe('sleep', 7, 30), safe('stress', 7, 30)
+      safe('food', span, span > 31 ? 2000 : span > 7 ? 400 : 200), safe('exercise', span, many * 2), safe('weight', Math.max(30, span), many),
+      safe('mood', span, many), safe('sleep', span, many), safe('stress', span, many)
     ]);
     return { food, exercise, weight, mood, sleep, stress };
   }
