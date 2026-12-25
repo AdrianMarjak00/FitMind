@@ -277,6 +277,8 @@ const LIFTED = /\b(?:\d{1,2}|dve|tri|styri|pat|sest) (?:seri\w*|x|krat) (?:po )?
 export function detectExercise(p: Parse, ctx: CoachContext): void {
   // "koľkokrát som bol v posilňovni?", "behala som tento týždeň vôbec?" je otázka na denník
   if (p.future || p.question && !durations(p.work).length && !/\d ?(?:km|kilomet|krok)/.test(p.work)) return;
+  // "koľko spálim: bicykel 20 km?" sa len pýta, nič neodcvičil
+  if (p.question && /\b(?:kolko|kelo)\b.*\b(?:spal\w*|kcal|kalori\w*|energi\w*|to da|da to|dol[eu])\b/.test(p.work) && !/\b(?:som|sme|dnes|vcera|rano|uz|mam|bol[ai]?)\b/.test(p.work)) return;
   // "vydržím bežať 2 minúty" hovorí o kondícii, nie o tréningu
   if (/\b(?:vydrzim|nevydrzim|zvladnem|zabehnem|ubehnem|odcvicim|nevladzem|spotit|nutnych|partak)\b/.test(p.work) && !/\b(?:som|sme)\b/.test(p.work)) return;
   // "autobus meškal 30 minút": čakanie nie je pohyb

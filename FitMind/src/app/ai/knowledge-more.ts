@@ -85,10 +85,56 @@ export const MORE_TOPICS: Topic[] = [
     answer: () => '💛 Rozumiem, niektoré veci zamrzia. Skús si dnes dopriať niečo príjemné, prechádzku, dobré jedlo alebo telefonát s niekým blízkym. Keby ťa srdce bolelo naozaj, na hrudi alebo do ruky, volaj **155**.'
   },
   {
-    id: 'no-sweets', first: true, match: /\bhladovk\w* od (?:\w+ )?(?:slad|cukr|cokol|alkohol|cips|fast)\w*|\b(?:nejem|nejedol som|nejedla som|som nejedol|som nejedla) (?:uz )?(?:\w+ ){0,3}?(?:sladk\w*|cuk(?:or|ry|riky)|cokolad\w*|cips\w*|fast ?food\w*)$|\b(?:nejem|nejedol som|nejedla som|som nejedol|som nejedla) (?:uz )?(?:\w+ ){0,3}?(?:sladk\w*|cuk(?:or|ry|riky)|cokolad\w*|cips\w*|fast ?food\w*)(?=.*\b(?:hrd|pysn|drz|den|dni|tyzd|mesiac|od )\w*)/,
-    answer: () => '👏 Pekné, vydržať pri tom býva najťažšie prvé dni.\n\n  • maj pripravenú náhradu: ovocie, grécky jogurt, pár orechov alebo kocku horkej čokolády\n  • jedz pravidelne a s bielkovinami, chute potom prídu menej často\n  • keď si niekedy niečo dáš, nič sa nepokazí a nezačínaš od nuly\n\nÚplný zákaz nie je nutný, dlhodobo skôr vydrží malá porcia občas.'
+    id: 'no-sweets', first: true, match: /\bodolal\w*(?! by\b)|\bnedal\w* som sa (?:zlakat|nahovorit)|\bskoro som si dal\w* .*\bale (?:nedal\w*|vydrzal\w*|nie)\b|\bhladovk\w* od (?:\w+ )?(?:slad|cukr|cokol|alkohol|cips|fast)\w*|\b(?:nejem|nejedol som|nejedla som|som nejedol|som nejedla) (?:uz )?(?:\w+ ){0,3}?(?:sladk\w*|cuk(?:or|ry|riky)|cokolad\w*|cips\w*|fast ?food\w*)$|\b(?:nejem|nejedol som|nejedla som|som nejedol|som nejedla) (?:uz )?(?:\w+ ){0,3}?(?:sladk\w*|cuk(?:or|ry|riky)|cokolad\w*|cips\w*|fast ?food\w*)(?=.*\b(?:hrd|pysn|drz|den|dni|tyzd|mesiac|od )\w*)/,
+    answer: (_ctx, text = '') => /\bodolal|\bskoro som|\bnedal\w* som sa/.test(text) ? '👏 Paráda, to nie je samozrejmé. Nič nezapisujem.\n\nKeď ťa to chytí nabudúce, daj si pohár vody a počkaj desať minút, chuť často prejde. A keby si si predsa kúsok dal, tiež sa nič nestane, započíta sa do dňa ako každé iné jedlo.' :
+      '👏 Pekné, vydržať pri tom býva najťažšie prvé dni.\n\n  • maj pripravenú náhradu: ovocie, grécky jogurt, pár orechov alebo kocku horkej čokolády\n  • jedz pravidelne a s bielkovinami, chute potom prídu menej často\n  • keď si niekedy niečo dáš, nič sa nepokazí a nezačínaš od nuly\n\nÚplný zákaz nie je nutný, dlhodobo skôr vydrží malá porcia občas.'
   },
   // --- Appka ---
+  {
+    id: 'exercise-rash', first: true, sure: true,
+    match: /\b(?:po|pri|pocas) (?:cvicen\w*|behu|behan\w*|trening\w*|sporte|pohybe)\b.*\b(?:vyrazk\w*|zihlavk\w*|osyp\w*|vysyp\w*|opuch\w*|svrb\w*)|\b(?:vyrazk\w*|zihlavk\w*|osyp\w*|vysyp\w*|svrb\w*)\b.*\b(?:po|pri|pocas) (?:cvicen\w*|behu|behan\w*|trening\w*|sporte|pohybe)\b/,
+    answer: () => '🩺 Drobné svrbenie z tepla a potu býva neškodné a po sprche prejde. Ak sa však po pohybe vysype žihľavka alebo ti niečo opuchne, daj si to vyšetriť u **alergológa** a dovtedy necvič naplno ani sám. Niekedy to spôsobí jedlo zjedené krátko pred tréningom, preto si poznač, čo si mal.\n\n⚠️ Opuch pier, jazyka či tváre, sťažené dýchanie alebo pocit na odpadnutie: prestaň a hneď volaj **155**.'
+  },
+  {
+    id: 'install', first: true, sure: true,
+    match: /\b(?:iphon\w*|android\w*|ios|ipad\w*|app ?store|google play|play store|na plochu)\b(?=.*\b(?:appk\w*|aplikaci\w*|fitmind\w*|funguj\w*|ide\b|stiahn\w*|nainstalovat|nainstalujem|mate|mas|da sa|je|bude|najdem|pridat|dostat)|$)|\b(?:appk\w*|aplikaci\w*|fitmind\w*|funguj\w*|stiahn\w*|nainstalovat|nainstalujem|mate|mas|da sa|pridat|dostanem|dat)\b.*\b(?:iphon\w*|android\w*|ios|ipad\w*|app ?store|google play|play store|na plochu)\b|\b(?:stiahnut|stiahnem|stiahnuť|nainstalovat|nainstalujem)\b.*\b(?:appk\w*|aplikaci\w*|fitmind\w*|ta|vas|do (?:mobil\w*|telefon\w*))\b|\b(?:appk\w*|aplikaci\w*|fitmind\w*)\b.*\b(?:stiahnut|stiahnem|nainstalovat|nainstalujem|na stiahnutie)\b/,
+    answer: () => '📱 Áno, FitMind funguje na iPhone, Androide, tablete aj v počítači. Zatiaľ nie je v App Store ani v Google Play, pridáš si ho priamo z webu:\n\n  • **iPhone a iPad:** otvor fit-mind.sk v Safari, ťukni na Zdieľať a vyber „Pridať na plochu“\n  • **Android:** otvor ho v Chrome, ťukni na tri bodky a vyber „Pridať na plochu“ alebo „Inštalovať“\n\nPotom sa otvára ako bežná appka. Účet a denník máš všade rovnaké.'
+  },
+  {
+    id: 'offline', first: true, sure: true,
+    match: /\boffline\b|\bbez (?:internet|signal|pripojeni|wifi|mobilnych dat)\w*|\bked (?:nemam|nie je) (?:internet|signal|wifi|data)\b/,
+    answer: () => '📶 Denník je uložený v tvojom účte na internete, preto na čítanie a ukladanie záznamov potrebuješ pripojenie.\n\nKeď si bez signálu, poznač si, čo si jedol, a napíš mi to neskôr. Stačí „včera na obed guláš“ a zapíšem to na správny deň.'
+  },
+  {
+    id: 'photo', first: true, sure: true,
+    match: /(?!.*\b(?:postav\w*|pred a po|progres\w*|zrkadl\w*|bezpec\w*|unik\w*|sukrom\w*|dostat|z boku|zboku|hlav\w*|vyzeram)\b)(?:\b(?:odfot(?:im|it|en\w*)|vyfot(?:im|it|en\w*)|nafot(?:im|it|en\w*))\b|\b(?:rozozna\w*|spozna\w*|pozna\w*|spocita\w*|pocita\w*|odhadn\w*|zapis\w*|zapise\w*|nahra\w*|posla\w*|poslem|vlozi\w*|prida\w*|vies|viete|da sa|mozem|ide)\b.*\b(?:fotk\w*|fotografi\w*|fotiek|fotu|obrazk\w*)\b)/,
+    answer: () => '📷 Jedlo z fotky zatiaľ rozoznať neviem. Rýchlejšie to býva aj tak vetou, napríklad „na obed veľký tanier guláša s dvoma knedľami“, porciu odhadnem.\n\nPri zabalených potravinách použi v Prehľade tlačidlo **Skenovať obal**, načíta čiarový kód a doplní hodnoty.'
+  },
+  {
+    id: 'scanner', first: true, sure: true,
+    match: /\b(?:ciarov\w* kod\w*|sken\w*|naskenov\w*|oskenov\w*|ean\b|qr\b)/,
+    answer: () => '🔎 Čiarový kód naskenuješ v **Prehľade**: v rýchlom pridávaní ťukni na **Skenovať obal** a namier fotoaparát na kód. Hodnoty sa doplnia z databázy výrobkov, ty už len zadáš množstvo.\n\nKeď výrobok nepozná, prepíš kalórie z obalu ručne alebo mi napíš názov a číslo, napríklad „tyčinka 180 kcal“.'
+  },
+  {
+    id: 'looks', first: true, sure: true,
+    match: /\b(?:tmav\w*|svetl\w*|dark|light) (?:rezim\w*|mod\w*|tem\w*|vzhlad\w*)\b/,
+    answer: () => '🌗 FitMind má tmavý vzhľad stále, svetlý zatiaľ nemá. Tmavé pozadie menej unavuje oči večer a na telefóne trochu šetrí batériu.'
+  },
+  {
+    id: 'human', first: true, sure: true,
+    match: /(?:^|; |\b(?:a|ci|ty|vlastne|ahoj|pocuj) )si (?:ty |vobec |naozaj |skutocn\w* |zivy |len |nejaky |vlastne |umel\w* )*(?:clovek|robot|bot|program|pocitac|inteligencia|ai|chatgpt|chat gpt|gpt)\b(?! (?:po|v|s|nad|nikdy|moze)\b)|\b(?:pisem|rozpravam) si s (?:clovekom|robotom|botom|pocitacom)/,
+    answer: () => '🤖 Som program, nie človek. Bežím priamo v tvojom zariadení a radím podľa tvojho denníka a bežných odporúčaní o jedle, pohybe a spánku.\n\nPočítam rýchlo a nezabúdam, no môžem sa pomýliť. Zdravotné veci preto vždy patria lekárovi. Keď niečo zapíšem zle, stačí „vymaž to“.'
+  },
+  {
+    id: 'gout', first: true, sure: true,
+    match: /\b(?:mam|trpim na|zistili mi|diagnostikovali mi|liecim sa na|nabehla mi|chytila ma) (?:asi |uz |vraj )?dn[au]\b(?! (?:mora|mori|jazer))|\bpri dne\b|\b(?:strava|dieta|jest|jedlo|zachvat) (?:pri|na) dn[ue]\b|\bkyselin\w* mocov\w*|\bmocov\w* kyselin\w*/,
+    answer: () => '🦶 **Pri dne** pomáha znížiť kyselinu močovú, liečbu však vedie lekár.\n\n**Obmedz:** vnútornosti (pečeň, obličky), veľké porcie červeného mäsa a údenín, sardinky, ančovičky a mušle, pivo a tvrdý alkohol, sladené nápoje\n**Pokojne jedz:** nízkotučný jogurt, tvaroh a mlieko, vajcia, zeleninu vrátane strukovín, ovocie, zemiaky, ryžu, celozrnné pečivo; hydinu a ryby v menších porciách\n\n  • pi dosť vody, káva nevadí\n  • pri nadváhe chudni pomaly, hladovka záchvat skôr vyvolá\n\n⚠️ Horúci, opuchnutý a veľmi bolestivý kĺb, hlavne s horúčkou, ukáž lekárovi hneď. Lieky na dnu sám nevysadzuj.'
+  },
+  {
+    id: 'histamine', first: true, sure: true,
+    match: /\bhistamin\w*/,
+    answer: () => '🍷 **Pri histamínovej intolerancii** býva lepšie čerstvé než zrejúce, kvasené a dlho skladované.\n\n**Častejšie vadí:** zrejúce syry, saláma a údeniny, konzervované a staršie ryby, kyslá kapusta, ocot, víno a pivo, paradajky, špenát, baklažán\n**Väčšinou sadne:** čerstvé mäso a hneď spracované či mrazené ryby, vajcia, ryža, zemiaky, ovsené vločky, tvaroh a mlieko, cuketa, mrkva, brokolica, jablká, hrušky\n\n  • zvyšky jedla nenechávaj v chladničke dni, radšej ich zamraz\n  • znesiteľnosť je u každého iná, pomôže denník, čo ti kedy sadlo\n\nPríznaky sa podobajú alergii, preto si to daj potvrdiť **alergológom** a prísnu diétu nedrž dlhodobo bez dietológa. Jedlá podľa histamínu sám vyberať neviem, ale keď mi napíšeš „nejem paradajky“, vynechám ich v návrhoch.'
+  },
   {
     id: 'price', first: true,
     match: /\b(?:je (?:to|tato|toto|appka|aplikacia|fitmind)?|kolko|budem|musim|treba|bude|mam|chce\w*|zaplat\w*|plat\w*)\b.*\b(?:zadarmo|zdarma|predplatn\w*|premium|z karty|kart[auy]|spoplatn\w*|platen[aeyu]?|zaplatit|platit)\b(?!.*\b(?:trener|lekcia|hodin|gym|fitk|jedl|obed)\w*)|\b(?:predplatn\w*|premium)\b|\bkolko (?:tato |ta )?(?:stoji|stojis|stoja|zaplatim)\b.*\b(?:appk\w*|aplikaci\w*|fitmind|to|toto|ucet|mesacne|tu)\b|^(?:je (?:to|toto) )?(?:zadarmo|zdarma)$|^kolko (?:to )?stoji(?: (?:to|toto))?$|\bstrh\w*\b.*\bkart/,
@@ -231,16 +277,19 @@ export const MORE_TOPICS: Topic[] = [
   },
   {
     id: 'overate', first: true,
-    match: /\b(?:prejed\w*|prezral\w*|prezr\w*|prezer\w*|prestrelil\w*|prepalil\w*|prehnal\w*|najed\w* (?:som )?(?:sa )?(?:ako|do)|napchav\w*|obzral\w*|obzer\w*|vyzral\w*|vyjed\w* chladn\w*|vybiel\w* chladn\w*)\b(?!.*\b(?:kazdy (?:den|vecer)|neviem prestat|zachvat\w*|pravidelne)\b)|\bdohan\w*|\bvynahrad\w*|\bvykompenz\w*|\bmam (?:dnes |zajtra )?(?:ubrat|hladovat|jest menej)\b.*\b(?:vcera\w*|vikend\w*|svadb\w*|oslav\w*|vianoc\w*)/,
-    why: () => 'Na kilogram tuku treba približne 7700 kcal navyše. Jeden deň ich nenazbiera, väčšina rannej váhy je voda, soľ a jedlo v čreve.',
-    answer: () => '🙂 Nič si nepokazil. Jeden deň ani víkend o výsledku nerozhodne.\n\n' +
+    match: /\b(?:prejed\w*|prezral\w*|prezr\w*|prezer\w*|prestrelil\w*|prepalil\w*|prehnal\w*|najed\w* (?:som )?(?:sa )?(?:ako|do)|napchav\w*|obzral\w*|obzer\w*|vyzral\w*|(?:vyjed\w*|vyjem|vyjest|vybiel\w*|vyluxuj\w*|vyplien\w*) (?:celu |cely |vsetko z |nam )*(?:chladn\w*|spajz\w*))\b(?!.*\b(?:kazdy (?:den|vecer)|neviem prestat|zachvat\w*|pravidelne)\b)|\bdohan\w*|\bvynahrad\w*|\bvykompenz\w*|\bmam (?:dnes |zajtra )?(?:ubrat|hladovat|jest menej)\b.*\b(?:vcera\w*|vikend\w*|svadb\w*|oslav\w*|vianoc\w*)/,
+    why: () => 'Najčastejšie preto, že telo cez deň dostane málo: vynechané raňajky, malý obed alebo prísna diéta sa večer ozvú. Pridá sa k tomu únava, stres, nuda a zvyk jesť pri obrazovke.\n\n  • skús týždeň poriadny obed a okolo štvrtej desiatu s bielkovinami\n  • večeru si daj na tanier a za stôl, nie z chladničky\n  • choď spať skôr, nevyspatie zvyšuje chuť do jedla\n\nJeden taký večer nič nepokazí, na kilogram tuku treba približne 7700 kcal navyše. Ak máš pocit, že to nevieš zastaviť, na **chutzit.sk** ti poradia zadarmo.',
+    answer: (_ctx, text = '') => /\b(?:vzdy|stale|casto|kazd\w*|zase|opat|pravideln\w*)\b/.test(text) ? '🌙 Keď sa to opakuje, takmer vždy je za tým **málo jedla cez deň**, únava alebo zvyk, nie slabá vôľa.\n\n  • nevynechávaj raňajky a obed a okolo štvrtej si daj desiatu s bielkovinami, napríklad jogurt s orechmi\n  • večeru naplánuj vopred a zjedz ju pri stole\n  • po večeri si umy zuby a choď z kuchyne, čaj alebo sprcha pomôžu prečkať prvých 15 minút\n  • sladkosti a čipsy nekupuj do zásoby, na dohľad nechaj ovocie\n\n' +
+      'Na druhý deň nehladuj, inak sa to zopakuje. Ak máš pri tom pocit, že nevieš prestať, alebo sa potom trápiš výčitkami, ozvi sa na **Chuť žiť 0800 221 080**, poradia ti zadarmo a anonymne.' :
+      '🙂 Nič si nepokazil. Jeden deň ani víkend o výsledku nerozhodne.\n\n' +
       '  • **dnes jedz normálne**, raňajky nevynechávaj a nehladuj, inak večer príde ďalší nájazd\n  • daj si vodu, zeleninu a bielkoviny ku každému jedlu\n  • choď sa prejsť, tréning si netreba dávať za trest\n  • na váhu sa postav až o 3–4 dni, dovtedy ukazuje hlavne vodu a soľ\n\n' +
       'Zapíš to pokojne aj spätne, bude sa ti ľahšie plánovať. Ak sa ti to stáva často a nevieš prestať, pomôžu odborníci na **chutzit.sk**, nie prísnejšia diéta.'
   },
   {
     id: 'eating-out', first: true,
-    match: /\b(?:all ?inclusive|bufet\w*|svedsk\w* stol\w*|(?:v|do|z) (?:restik\w*|restaur\w*|cin[aeyu]\w*|mekac\w*|fast ?food\w*|hotel\w*)|restaur\w* (?:ako|co)|z (?:listka|jedalneho listka|menu)|stravovat vonku|jem (?:len |iba |stale )?vonku|jest vonku|obed s klient\w*|sluzobn\w*|dovolenk\w*|pri mori|svadb[auyeo]\w*|oslav[auyeo]\w*|grilovack\w*|vianoc\w*|sviatk\w*|velk\w* no[cv]\w*|na navsteve|u (?:svokry|babky)|svokra|firemn\w* vecier\w*)\b(?=.*\b(?:ako|co|jak|dieta|diet[auy]|prezit|neprehn\w*|prehn\w*|nepribr\w*|pribr\w*|priberan\w*|rozumne|zdravo|vybrat|objedn\w*|zvladn\w*|ustraz\w*|poradis|strategi\w*|help|forma|formu|cvicit|odmietn\w*|chudn\w*|chudn|normalne|kalori\w*|pocitat|naklada|uraz\w*|katastrof\w*|nepriber\w*)\b)|\bobjedn\w*\b.*\b(?:restik\w*|restaur\w*|cine|cinan\w*|aby som nepribr\w*|nech to neprezen\w*)\b/,
+    match: /\b(?:co|ako|cim|aky|odporuc\w*|porad\w*|najlepsi\w*|vybrat|objednat|mozem)\b(?!.*\b(?:som|sme) (?:si )?(?:mal\w*|dal\w*|jedol|jedla|zjed\w*)\b)(?=.*\b(?:mekac\w*|mc ?donald\w*|kfc|burger king\w*|fast ?food\w*)\b)|\b(?:all ?inclusive|bufet\w*|svedsk\w* stol\w*|(?:v|do|z) (?:restik\w*|restaur\w*|cin[aeyu]\w*|mekac\w*|fast ?food\w*|hotel\w*)|restaur\w* (?:ako|co)|z (?:listka|jedalneho listka|menu)|stravovat vonku|jem (?:len |iba |stale )?vonku|jest vonku|obed s klient\w*|sluzobn\w*|dovolenk\w*|pri mori|svadb[auyeo]\w*|oslav[auyeo]\w*|grilovack\w*|vianoc\w*|sviatk\w*|velk\w* no[cv]\w*|na navsteve|u (?:svokry|babky)|svokra|firemn\w* vecier\w*)\b(?=.*\b(?:ako|co|jak|dieta|diet[auy]|prezit|neprehn\w*|prehn\w*|nepribr\w*|pribr\w*|priberan\w*|rozumne|zdravo|vybrat|objedn\w*|zvladn\w*|ustraz\w*|poradis|strategi\w*|help|forma|formu|cvicit|odmietn\w*|chudn\w*|chudn|normalne|kalori\w*|pocitat|naklada|uraz\w*|katastrof\w*|nepriber\w*)\b)|\bobjedn\w*\b.*\b(?:restik\w*|restaur\w*|cine|cinan\w*|aby som nepribr\w*|nech to neprezen\w*)\b/,
     answer: (_ctx, text = '') => {
+      if (/\bmekac\w*|\bmc ?donald\w*|\bkfc\b|\bburger king\b|\bfast ?food\w*/.test(text)) return '🍔 **Fast food s rozumom** (čísla sú približné)\n\n  • hamburger 250 kcal, cheeseburger 300, 6 kuracích nugiet 260, Big Mac 500\n  • malé hranolky 230 kcal, veľké 430\n  • kola 0,4 l 170 kcal, verzia zero 0\n\nDobrá voľba je burger alebo nugety, k tomu šalát či malé hranolky a zero alebo voda: spolu okolo 500 až 600 kcal. Najviac pridajú veľké hranolky, majonézové omáčky, sladený nápoj a zmrzlina.\n\nPotom mi napíš, čo si mal, napríklad „Big Mac a malé hranolky“, a zapíšem to.';
       const trip = /inclusive|dovolenk|\bmori|hotel|sluzobn|bufet|svedsk/.test(text), feast = /svadb|oslav|vianoc|sviatk|velk\w* no|svokr|babk|grilov|navstev|vecier/.test(text);
       const lines = trip ? ['🏖️ **Dovolenka a bufet**', '', '  • prvý tanier: polovica zelenina, k tomu mäso, ryba alebo vajcia; potom desať minút počkaj', '  • dezert raz denne, ten, na ktorý sa naozaj tešíš', '  • pi hlavne vodu, miešané drinky a džúsy pridajú aj 200 kcal na pohár', '  • choď pešo, plávaj, dvakrát za týždeň 15 minút s vlastnou váhou stačí, svaly za dva týždne nezmiznú']
         : feast ? ['🎉 **Oslavy, sviatky a návštevy**', '', '  • neprichádzaj vyhladovaný, predtým si daj jogurt alebo vajcia', '  • najprv mäso a zelenina, potom to, na čo máš najväčšiu chuť; dupľu nemusíš', '  • jeden pohár alkoholu, jeden vody', '  • na „daj si ešte“ pomôže „bolo to výborné, zabalíš mi kúsok domov?“', '  • rátaj hlavné dni, nie celé dva týždne; medzi nimi jedz ako obvykle a choď na prechádzku']
@@ -334,7 +383,7 @@ export const MORE_TOPICS: Topic[] = [
   },
   {
     id: 'technique', first: true,
-    match: /(?=.*\b(?:drep\w*|mrtv\w* tah\w*|deadlift\w*|bench\w*|klik\w*|plank\w*|vypad\w*|zhyb\w*|veslov\w*|pritah\w*|brusak\w*|tlak\w* (?:nad hlavu|na ramena|na lavicke)|cvik\w*)\b)(?!.*\bcviky na\b)(?=.*\b(?:ako (?:spravne|sa|mam|ho|to|hlboko|sirok\w*|na)|jak (?:spravne|sa|mam|hlboko)|spravn\w*|technik\w*|chyb\w*|zle|lakt\w*|kolen\w* (?:mi )?(?:ide|idu|pada|padaj\w*|dnu)|padaj\w*|padne|gulat\w*|chrbat\w*|kam|krivo|nakrivo|dych\w*|nadych\w*|kriz\w*|zadok|pozerat|necitim|citim|strac\w*|uplne|balans\w*|rovnovah\w*|prehnut\w*|zdvih\w* (?:sa )?paty|spodn\w* poloh\w*)\b)(?!.*\b(?:bol[ie]|bolest\w*|kolko|ako casto|plan)\b)/,
+    match: /^(?!.*\bbol(?:i|ia|ieva|elo|el|ela)\b.*\b(?:chrbat|kriz\w*)\b)(?=.*\b(?:drep\w*|mrtv\w* tah\w*|deadlift\w*|bench\w*|klik\w*|plank\w*|vypad\w*|zhyb\w*|veslov\w*|pritah\w*|brusak\w*|tlak\w* (?:nad hlavu|na ramena|na lavicke)|cvik\w*)\b)(?!.*\bcviky na\b)(?=.*\b(?:ako (?:spravne|sa|mam|ho|to|hlboko|sirok\w*|na)|jak (?:spravne|sa|mam|hlboko)|spravn\w*|technik\w*|chyb\w*|zle|lakt\w*|kolen\w* (?:mi )?(?:ide|idu|pada|padaj\w*|dnu)|padaj\w*|padne|gulat\w*|chrbat\w*|kam|krivo|nakrivo|dych\w*|nadych\w*|kriz\w*|zadok|pozerat|necitim|citim|strac\w*|uplne|balans\w*|rovnovah\w*|prehnut\w*|zdvih\w* (?:sa )?paty|spodn\w* poloh\w*)\b)(?!.*\b(?:bol[ie]|bolest\w*|kolko|ako casto|plan)\b)/,
     answer: (_ctx, text = '') => {
       const m = pick(MOVES, text);
       if (m) return `🏋️ **${m[1]}**\n\n${m[2].map(x => `  • ${x}`).join('\n')}\n\n${m[3]}\n\nNatoč sa z boku na mobil, chybu uvidíš hneď. Pri ostrej bolesti cvik preruš.`;

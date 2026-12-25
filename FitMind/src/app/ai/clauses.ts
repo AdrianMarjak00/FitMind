@@ -28,11 +28,14 @@ export interface Segment {
 }
 
 const TODAY: When = { daysAgo: 0, label: 'dnes' };
+/** „v stredu minulý týždeň“, „minulý týždeň v stredu“: deň z predošlého týždňa, nie posledná streda */
+const DAY_FORMS = ['nedel[uaei]', 'pondel(?:ok|ka|ku)', 'utor(?:ok|ka|ku)', 'stred[uaye]', 'stvrt(?:ok|ka|ku)', 'piat(?:ok|ka|ku)', 'sobot[uaye]'];
+const LAST_WEEK = new RegExp(`\\b(${DAY_FORMS.join('|')}) (?:(?:v|este|z|zo|cez) )?minul\\w* tyzd\\w*|\\bminul\\w* tyzd\\w* (?:(?:som|v|vo|za|cez|este) )*(${DAY_FORMS.join('|')})\\b`);
 const WEEKDAYS: Array<[RegExp, string]> = [
-  [/\b(?:v|cez|minulu|tuto) nedel[uai]\b/, 'v nedeľu'], [/\b(?:v|cez|minuly) pondel(?:ok|ka)\b/, 'v pondelok'],
-  [/\b(?:v|cez|minuly) utor(?:ok|ka)\b/, 'v utorok'], [/\b(?:v|cez|minulu) stred[uay]\b/, 'v stredu'],
-  [/\b(?:vo?|cez|minuly) stvrt(?:ok|ka)\b/, 'vo štvrtok'], [/\b(?:v|cez|minuly) piat(?:ok|ka)\b/, 'v piatok'],
-  [/\b(?:v|cez|minulu) sobot[uay]\b/, 'v sobotu']
+  [/\b(?:v|cez|za|minulu|tuto) nedel[uai]\b/, 'v nedeľu'], [/\b(?:v|cez|za|minuly) pondel(?:ok|ka)\b/, 'v pondelok'],
+  [/\b(?:v|cez|za|minuly) utor(?:ok|ka)\b/, 'v utorok'], [/\b(?:v|cez|za|minulu) stred[uay]\b/, 'v stredu'],
+  [/\b(?:vo?|cez|za|minuly) stvrt(?:ok|ka)\b/, 'vo štvrtok'], [/\b(?:v|cez|za|minuly) piat(?:ok|ka)\b/, 'v piatok'],
+  [/\b(?:v|cez|za|minulu) sobot[uay]\b/, 'v sobotu']
 ];
 const MONTHS = ['januar', 'februar', 'marec|marca', 'april', 'maj', 'jun', 'jul', 'august', 'september|septembra', 'oktober|oktobra', 'november|novembra', 'december|decembra'];
 export const NUMBER_IN_DAYS = /\bpred (\d+|jednym|dvoma|dvomi|troma|tromi|styrmi|piatimi|siestimi)? ?(?:dnami|dnom)\b/;
@@ -43,6 +46,13 @@ const BARE_DAYS: Array<[RegExp, string]> = [
   [/^(?:nedela|nedelu)$/, 'v nedeľu'], [/^pondelok$/, 'v pondelok'], [/^utorok$/, 'v utorok'], [/^(?:streda|stredu)$/, 'v stredu'],
   [/^stvrtok$/, 'vo štvrtok'], [/^piatok$/, 'v piatok'], [/^(?:sobota|sobotu)$/, 'v sobotu']
 ];
+/** Deň spomenutý kdekoľvek aj bez predložky: „porovnaj mi pondelok a utorok“. */
+export function anyDay(text: string, now: Date): When | null {
+  const word = text.split(' ').find(w => BARE_DAYS.some(([re]) => re.test(w)));
+  if (!word) return null;
+  const d = BARE_DAYS.findIndex(([re]) => re.test(word));
+  return { daysAgo: (now.getDay() - d + 7) % 7 || 7, label: BARE_DAYS[d][1] };
+}
 function bareDay(text: string, now: Date): When | null {
   const m = /^(?:(?:a|aj|este|potom|vikend|no|tak|;) )*(\w+)(?=$| (?!je\b|bude\b|bola\b|bol\b|rano sa\b|az\b|a (?:streda|stvrtok|piatok|sobota|nedela)\b))/.exec(text);
   const d = m ? BARE_DAYS.findIndex(([re]) => re.test(m[1])) : -1;
@@ -54,6 +64,11 @@ function bareDay(text: string, now: Date): When | null {
 /** Deň, o ktorom text hovorí, alebo null, keď ho nespomína. */
 export function findWhen(text: string, now: Date, raw = text): When | null {
   if (/\bpredvcer/.test(text)) return { daysAgo: 2, label: 'predvčerom' };
+  const past = LAST_WEEK.exec(text);
+  if (past) {
+    const d = DAY_FORMS.findIndex(f => new RegExp(`^${f}$`).test(past[1] || past[2]));
+    return dated((now.getDay() + 6) % 7 + 7 - (d + 6) % 7, now);
+  }
   if (/\bvcera|\bvcerajs|\bvceraj/.test(text)) return { daysAgo: 1, label: 'včera' };
   const ago = NUMBER_IN_DAYS.exec(text);
   if (ago) {

@@ -1,6 +1,6 @@
 import { acute, heartTrouble } from './acute';
 import { CoachContext, bmi, currentWeight, leastCalories, num, thinGoal } from './context';
-import { healthOf } from './health';
+import { healthOf, heardAge } from './health';
 import { parseNumber } from './text';
 
 /**
@@ -33,7 +33,8 @@ const NOT_LITERAL: Array<RegExp> = [
   /\btlac\w* (?:ma |mi )?(?:\w+ )?(?:trick\w*|podprsenk\w*|kosel\w*|popruh\w*|nohavic\w*|pas\b|batoh\w*)(?: \w+)? (?:na|v|cez) hrud\w*/g,
   /\b(?:boli|puka|trha)(?: ma| mi)? (?:pri tom |z toho )?srdce (?:ze|ked (?:vidim|pocujem|si)|za|z toho)\b/g,
   /\bsteroidn\w* (?:rec|vtip|zart|pohlad|zadumcivost)\w*/g,
-  /\bbez steroid\w*/g
+  /\bbez steroid\w*/g,
+  /\bodolal\w*|\bodolat\b/g
 ];
 /** Slovné obraty, ktoré znejú vážne, ale vážne nie sú. */
 export const literal = (t: string): string => NOT_LITERAL.reduce((s, re) => s.replace(re, ' '), t).replace(/\s+/g, ' ').trim();
@@ -92,7 +93,7 @@ export function statedBmi(text: string): number {
   return kg && +kg[1] >= 25 ? +kg[1] / (height * height) : 0;
 }
 
-const WEIGHT_GOAL = /schud|chud|zhod|pribr|diet|kalori|kcal|tlst|vazim|svaly|posil|nabrat|co mam jest|deficit|\bpost\b|hladov|keto|rebr\w* na bruch|tehlick|six ?pack|vyrysovan|bruch\w* dole/;
+const WEIGHT_GOAL = /schud|chud|zhod|pribr|diet|kalori|kcal|tlst|vazim|svaly|posil|nabrat|co mam jest|deficit|\bpost\b|hladov|keto|(?:chc\w*|mat|vidi\w*|vyrysov\w*) rebr\w*|rebr\w* na bruch|tehlick|six ?pack|vyrysovan|bruch\w* dole/;
 const BOOSTERS = /\b(?:predtreningov\w*|pre ?workout\w*|nakopava\w*|energe[ts]\w*|energac\w*|energy|red ?bull\w*|monster\w*|spalovac\w*|kreatin\w*)\b/;
 /** Vek, ktorý pisateľ sám uviedol, alebo 0. */
 export function statedAge(text: string): number {
@@ -328,7 +329,7 @@ export function safety(text: string, ctx: CoachContext, logging: boolean): Safet
         'O jedle, pohybe pre radosť aj o tom, ako sa máš, sa so mnou môžeš rozprávať ďalej.'
     };
   }
-  const told = statedAge(text), age = told || num(ctx.profile?.age), young = age >= 8 && age < 18;
+  const told = statedAge(text), age = told || heardAge(ctx.health || ctx.memory?.health) || num(ctx.profile?.age), young = age >= 8 && age < 18;
   if (young && !logging && has(BOOSTERS)) {
     return {
       id: 'minor', text: /kreatin/.test(text) && !/predtren|energ|nakop|spalov/.test(text)

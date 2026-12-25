@@ -5,7 +5,18 @@ import { norm } from './text';
  * Zdravotné okolnosti, na ktoré treba myslieť aj o pár správ neskôr:
  * z profilu (zdravotné obmedzenia) a z toho, čo človek napísal v tomto rozhovore.
  */
-export type Health = 'pregnant' | 'nursing' | 'heart' | 'pressure' | 'kidney' | 'diabetes' | 'eating';
+export type Health = 'pregnant' | 'nursing' | 'heart' | 'pressure' | 'kidney' | 'diabetes' | 'eating' | 'minor';
+
+/** V rozhovore sa pamätá aj vek do 18 („age14“) a to, že človek je na keto diéte („keto“). */
+export const heardAge = (heard: string[] | undefined): number => +((heard || []).map(h => /^age(\d+)$/.exec(h)?.[1]).find(Boolean) || 0);
+const KETO = /\b(?:som|idem|drzim|davam|skusam|mam|zacal\w* som|prechadzam) (?:teraz |uz |stale |momentalne |prisn\w* |na )*(?:keto|low ?carb|nizkosacharid)\w*|\bjem (?:len |teraz )*(?:keto|low ?carb|nizkosacharid)\w*/;
+/** Čo platí pre ďalšie odpovede, hoci to nie je choroba. */
+export function habitsTold(t: string, age: number): string[] {
+  const out: string[] = [];
+  if (age >= 8 && age < 18 && !/\b(?:syn\w*|dcer\w*|diet\w*|brat\w*|sestr\w*|kamarat\w*)\b/.test(t)) out.push(`age${age}`);
+  if (KETO.test(t) && !/\b(?:nie som|uz nie|nechcem|co je|oplati|mam skusit)\b/.test(t)) out.push('keto');
+  return out;
+}
 
 const OTHER = /\b(?:mama|mamka|otec|oco|ocko|manzel\w*|muz|zena|frajer\w*|priatel\w*|brat|sestra|syn|dcera|babka|dedo|kamarat\w*|kolega|kolegyna|svokr\w*|sef\w*)\b(?! som\b)(?: \w+){0,4}? (?:ma|je|mal|mala|trpi|dojci|berie)\b/;
 const NURSING = /\b(?:dojcim|kojim|po porode|sestonedel\w*|dojcen\w*|kojen\w*)\b/;
@@ -27,7 +38,8 @@ export function healthTold(t: string): Health[] {
 }
 
 export function healthOf(profile: any, heard: string[] = []): Set<Health> {
-  const out = new Set<Health>(heard as Health[]);
+  const out = new Set<Health>(heard.filter(h => !/^(?:age\d+|keto)$/.test(h)) as Health[]);
+  if (heardAge(heard)) out.add('minor');
   const lines: any[] = Array.isArray(profile?.medicalConditions) ? profile.medicalConditions : profile?.medicalConditions ? [profile.medicalConditions] : [];
   for (const line of lines) {
     const t = norm(String(line));

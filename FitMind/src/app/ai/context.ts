@@ -55,6 +55,8 @@ export interface Query {
   meal?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
   /** pýtal sa, kedy niečo bolo naposledy */
   last?: boolean;
+  /** len jeden druh pohybu: „koľko som spálil na bicykli?“ */
+  act?: string;
 }
 
 /** Všetko, čo engine o používateľovi vie v momente odpovede. */
@@ -139,7 +141,7 @@ export const leastCalories = (ctx: CoachContext): number => ctx.profile?.gender 
 export type Careful = 'pregnant' | 'nursing' | 'eating' | 'minor' | 'thin';
 export function careful(ctx: CoachContext): Careful | null {
   const health = healthOf(ctx.profile, ctx.health || ctx.memory?.health), age = num(ctx.profile?.age), b = bmi(ctx);
-  return health.has('pregnant') ? 'pregnant' : health.has('nursing') ? 'nursing' : health.has('eating') ? 'eating' : age && age < 18 ? 'minor' : b && b < 18.5 ? 'thin' : null;
+  return health.has('pregnant') ? 'pregnant' : health.has('nursing') ? 'nursing' : health.has('eating') ? 'eating' : age && age < 18 || health.has('minor') ? 'minor' : b && b < 18.5 ? 'thin' : null;
 }
 
 /** Cieľová váha z profilu, pri ktorej by bola podváha. */

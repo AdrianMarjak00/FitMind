@@ -1,5 +1,5 @@
 import { CoachContext, careful, leastCalories, proteinTarget, targetCalories, tdee } from './context';
-import { dietsHere, fitsDiets, profileDiets } from './diet';
+import { dietsHere, fitsDiets, profileDiets, proteinIdeas } from './diet';
 import { FOODS, FoodItem } from './food-db';
 import { norm } from './text';
 
@@ -170,6 +170,11 @@ export interface MenuOptions {
   seed?: number;
   /** recepty, ktoré už tréner navrhol */
   avoid?: string[];
+  /** najviac kalórií na porciu, keď si to človek vyslovene povedal („do 400 kcal“) */
+  maxKcal?: number;
+  minProtein?: number;
+  /** suroviny, ktoré v tom chce mať („s kuracím“) */
+  include?: string[];
 }
 
 // ------------------------------------------------------------
@@ -366,7 +371,10 @@ export function suggestMeals(ctx: CoachContext, type: MealType, budget: number, 
   const known = [ofType(fit), fit, ofType(allowed(ctx, { ...opts, noCook: false }))].find(list => list.length) || [];
   const fresh = known.filter(rec => !(opts.avoid || []).includes(rec.name));
   // keď je nových návrhov málo, zopakujú sa aj tie, čo už padli
-  const pool = fresh.length > 1 ? fresh : known;
+  const words = (opts.include || []).map(n => norm(n).split(' ')[0].slice(0, 5));
+  const wished = words.length ? (list: Recipe[]) => list.filter(rec => rec.items.some(([n]) => words.some(w => norm(n).split(' ').some(x => x.startsWith(w))))) : (list: Recipe[]) => list;
+  const best = [wished(fresh), wished(fit.filter(rec => !(opts.avoid || []).includes(rec.name) && rec.type !== 'snack')), wished(known)].find(list => list.length);
+  const pool = words.length && best ? best : fresh.length > 1 ? fresh : known;
   const wantProtein = ['lose_weight', 'gain_muscle'].includes(ctx.profile?.fitnessGoal);
   return pool
     .map(rec => ({
@@ -375,8 +383,11 @@ export function suggestMeals(ctx: CoachContext, type: MealType, budget: number, 
         (wantProtein ? recipeProtein(rec) / Math.max(1, recipeKcal(rec)) * 2.5 : 0) + Math.random() * 0.6
     }))
     .sort((x, y) => x.score - y.score)
-    .slice(0, count)
-    .map(x => scaleRecipe(x.rec, budget, MEAL_SK[type]));
+    .map(x => scaleRecipe(x.rec, budget, MEAL_SK[type]))
+    .filter(m => !opts.maxKcal || m.calories <= opts.maxKcal)
+    // koľko bielkovín chcel, a keď toľko nemá žiadne, tie, čo ich majú najviac
+    .sort((x, y) => opts.minProtein ? Math.min(y.protein, opts.minProtein) - Math.min(x.protein, opts.minProtein) : 0)
+    .slice(0, count);
 }
 
 /** Recepty z toho, čo má človek doma: najprv tie, na ktoré mu chýba najmenej. */
@@ -431,6 +442,7 @@ function dietLabel(ctx: CoachContext, opts: MenuOptions): string {
   if (opts.noGluten) diets.add('bez lepku');
   diets.forEach(d => { if (d.startsWith('bez ')) parts.push(d); });
   const own = Array.from(diets).filter(d => /^(?:alergia na|vynechať:) /.test(d)).map(d => d.replace(/^(?:alergia na|vynechať:) /, ''));
+  if (opts.lowCarb) parts.push('málo sacharidov');
   if (own.length) parts.push('vynechané: ' + own.join(', '));
   if (opts.exclude?.length) parts.push('bez: ' + opts.exclude.map(n => n.toLowerCase()).join(', '));
   return parts.length ? ` (${parts.join(', ')})` : '';
@@ -446,7 +458,7 @@ export function dayPlanText(ctx: CoachContext, opts: MenuOptions = {}): string {
   });
   lines.push('', `Spolu ${plan.calories} kcal: bielkoviny ${plan.protein} g, sacharidy ${plan.carbs} g, tuky ${plan.fats} g.`);
   if (protein && plan.protein < protein * 0.85) {
-    lines.push(`Tvoj cieľ bielkovín je okolo ${protein} g – doplň ho napríklad tvarohom alebo proteínovým nápojom.`);
+    lines.push(`Tvoj cieľ bielkovín je okolo ${protein} g. Do zvyšku pridaj napríklad ${proteinIdeas(ctx)}.`);
   }
   const maintenance = Math.round(tdee(ctx));
   if (maintenance && !opts.calories) {
@@ -495,7 +507,7 @@ export function parseMenuOptions(text: string, ctx: CoachContext, excludeFoods: 
   if (said.length) opts.diets = said;
   if (/bielkovin|protein|high protein/.test(text)) opts.highProtein = true;
   if (/bez varen|nevar|netreba varit|nechce sa mi varit|nemam cas varit|\bstuden(?:e|a|y|u|ej|ou|eho)\b/.test(text)) opts.noCook = true;
-  if (LOW_CARB.test(text)) opts.lowCarb = true;
+  if (LOW_CARB.test(text) || (ctx.health || ctx.memory?.health || []).includes('keto')) opts.lowCarb = true;
   if (excludeFoods.length) opts.exclude = excludeFoods;
 
   const maintenance = tdee(ctx);

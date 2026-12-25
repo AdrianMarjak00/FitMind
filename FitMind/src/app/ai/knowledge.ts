@@ -2,6 +2,7 @@ import {
   CoachContext, currentWeight, leastCalories, num, proteinTarget, targetCalories, tdee
 } from './context';
 import { MORE_TOPICS } from './knowledge-more';
+import { paceNote } from './questions';
 
 /**
  * Znalostná báza trénera. Každá téma má vzor (regex nad textom bez diakritiky)
@@ -15,6 +16,8 @@ export interface Topic {
   why?: (ctx: CoachContext) => string;
   /** má prednosť pred zápisom pohybu, návrhom jedla a plánom */
   first?: boolean;
+  /** vzor je jednoznačný, naučený rozpoznávač ho neprebije */
+  sure?: boolean;
 }
 
 const w = (ctx: CoachContext) => currentWeight(ctx);
@@ -59,7 +62,9 @@ const BASE_TOPICS: Topic[] = [
   {
     id: 'back', first: true,
     match: /(?=.*\b(?:chrbat\w*|chrbt\w*|kriz(?:e|och|ov)|krcn\w*|krk\w*|siji?\w*)\b)(?=.*\b(?:bol\w*|sed\w*|pocitac\w*|stuh\w*|strec\w*|natiahnut)\b)/,
-    answer: () =>
+    answer: (_ctx, text = '') => /\bmrtv\w* tah|\bdrep\w*|\bcink\w*|\bzdvih\w*|\bdvihal\w*|\bdviham\b|\bposil\w*|\btrening\w*|\bfitk\w*|\bgym\w*|\bveslovan/.test(text) ?
+      '🏋️ Po dvíhaní bolí spodný chrbát najčastejšie preto, že sa pri únave zaguľatil alebo bola váha priveľká. Býva to natiahnutý či stuhnutý sval.\n\n  • 2 – 3 dni nedvíhaj ťažké veci, ale neležať: krátke prechádzky pomáhajú viac\n  • teplo na 15 – 20 minút a jemne mačka a krava na štyroch, len kam to nebolí\n  • mŕtvy ťah a drepy vynechaj, kým nie si pár dní bez bolesti\n' +
+      '  • vráť sa s polovičnou váhou: činka blízko pri tele, rovný chrbát, nadýchnuť sa a spevniť brucho, dvíhať nohami\n\nTupá svalovica na druhý deň je v poriadku, ostrá bolesť pri zdvihu nie.\n\n⚠️ Ak bolesť vystreľuje do nohy, tŕpneš, slabne ti noha, máš problém s močením alebo to do dvoch týždňov nepovolí, choď k **lekárovi**.' :
       '🧍 Chrbát zo sedenia najčastejšie bolí preto, že sa dlho nehýbe. Skús raz denne 8 – 10 minút:\n\n  • mačka a krava na štyroch: 10×\n  • bird dog (protiľahlá ruka a noha): 8× na stranu\n  • mostík na zadok: 12×\n  • plank: 2× 20 – 30 sekúnd\n' +
       '  • natiahnutie bokov vo výpade a hrudníka vo dverách: 30 sekúnd na stranu\n\nPri práci každých 30 – 45 minút vstaň aspoň na dve minúty, najlepšie sa prejdi.\n\n' +
       '⚠️ Ak bolesť vystreľuje do nohy či ruky, tŕpneš, slabneš, máš horúčku, ťažkosti s močením alebo to prišlo po úraze, choď k lekárovi. Rovnako, keď to po dvoch až troch týždňoch nepovolí.'
@@ -131,8 +136,9 @@ const BASE_TOPICS: Topic[] = [
   },
   {
     id: 'no-sleep', first: true,
-    match: /\bnezazmur\w*|\bprebden\w*|\bnespal\w* som (?:cel|vobec|ani)|\bcel\w* noc (?:som )?(?:nespal\w*|hore|bdel\w*)|\bvobec som nespal\w*/,
-    answer: () =>
+    match: /\b(?:druh|tret|stvrt|piat)\w* (?:den|noc) (?:uz |skoro |vobec |poriadne |takmer )*(?:nespim|nespal\w*|nezaspim)|\bnezazmur\w*|\bprebden\w*|\bnespal\w* som (?:cel|vobec|ani)|\bcel\w* noc (?:som )?(?:nespal\w*|hore|bdel\w*)|\bvobec som nespal\w*/,
+    answer: (_ctx, text = '') => (/\b(?:diet\w*|deti|bab\w*|mal[yae]|babatk\w*|syn\w*|dcer\w*)\b.*\b(?:plac\w*|revi\w*|nespi|bud\w*|zuby)|\b(?:plac\w*|nespi|bud\w*)\b.*\b(?:diet\w*|bab\w*|mal[yae])\b/.test(text) ?
+      '👶 To je naozaj vyčerpávajúce a nie je to tvoja chyba. Popros dnes niekoho, aby pri dieťati ostal aspoň dve hodiny, a ty si ľahni. Ak máš pocit, že to nezvládaš, polož ho bezpečne do postieľky, na chvíľu odíď vedľa a zavolaj niekomu blízkemu alebo **0800 800 566**, je to nonstop a zadarmo.\n\n' : '') +
       '😴 To je ťažké, dnes si choď po ľahšej ceste.\n\n  • ak sa dá, zdriemni si 20 minút, najneskôr do tretej poobede\n  • kávu len do obeda, inak ti pokazí aj ďalšiu noc\n  • ťažký tréning vynechaj, stačí prechádzka na svetle\n  • pri únave rastie chuť na sladké, daj si radšej jedlo s bielkovinami\n' +
       '  • večer si ľahni v bežnom čase, aby sa rytmus vrátil\n\nAk si veľmi ospalý, nešoféruj. Keď sa také noci opakujú viac týždňov, porozprávaj sa s lekárom.'
   },
@@ -166,8 +172,9 @@ const BASE_TOPICS: Topic[] = [
   {
     id: 'lose',
     why: () => 'Telo siaha do zásob len vtedy, keď dostane menej energie, než spáli. Mierny deficit stačí: pri prísnej diéte strácaš aj svaly, rastie hlad a väčšina ľudí to nevydrží.',
-    match: /schudn|(?:^|[^en])chudn|zhodit|zhadzov|spalit tuk|spalovanie tuk|dieta|dietu|redukci|kalorick\w* deficit/,
-    answer: ctx => {
+    // „schudnúť z brucha“ má vlastnú tému
+    match: /^(?!.*\bschudn\w* (?:\w+ ){0,3}?(?:z|na) bruch).*?(?:schudn|(?:^|[^en])chudn|zhodit|zhadzov|spalit tuk|spalovanie tuk|dieta|dietu|redukci|kalorick\w* deficit)/,
+    answer: (ctx, text = '') => {
       const target = targetCalories(ctx);
       const maintenance = Math.round(tdee(ctx));
       const tw = num(ctx.profile?.targetWeight);
@@ -181,7 +188,9 @@ const BASE_TOPICS: Topic[] = [
       } else {
         lines.push('Mier na deficit 300–500 kcal oproti tvojmu udržiavaciemu príjmu.');
       }
-      if (tw && cw && cw > tw) {
+      const pace = paceNote(ctx, text);
+      if (pace) lines.push('', pace);
+      else if (tw && cw && cw > tw) {
         const weeks = Math.round((cw - tw) / 0.5);
         lines.push(`Do cieľa ti ostáva ${(cw - tw).toFixed(1)} kg. Pri zdravom tempe 0,5 kg týždenne je to približne ${weeks} týždňov.`);
       }
@@ -243,7 +252,7 @@ const BASE_TOPICS: Topic[] = [
   },
   {
     id: 'belly',
-    match: /tuk na bruchu|brusny tuk|schudnut (z|na) bruch|pneumatik|schudnut zo stehien|lokaln/,
+    match: /tuk na bruchu|brusny tuk|\bschudn\w* (?:\w+ ){0,3}?(?:z|na) bruch|\b(?:len|iba) z brucha\b|\bbruch\w* dole\b|pneumatik|schudnut zo stehien|lokaln/,
     answer: () =>
       '🎯 Tuk sa nedá spáliť cielene na jednom mieste – brušáky ti brucho spevnia, ale tuk z neho neodstránia.\n\nTelo berie tuk z celého tela podľa genetiky, brucho býva často posledné. Funguje len celkový kalorický deficit, dosť bielkovín, silový tréning a trpezlivosť.'
   },

@@ -8,6 +8,7 @@ import { rangeOf } from './history';
 import { pace, paceGiven, statedBmi } from './safety';
 import { TOPICS } from './knowledge';
 import { norm } from './text';
+import { durations } from './time-text';
 
 /**
  * Keď pravidlá vete nerozumejú, rozpoznávač zámeru (intent-model.ts) povie, o čo asi ide,
@@ -95,7 +96,7 @@ export function rescueFor(id: string, message: string, ctx: CoachContext): Rescu
     case 'fits': return foods.length ? { ask: `môžem si dnes ešte dať ${food}?` } : null;
     case 'food_info': return foods.length ? { ask: `koľko kalórií má ${food}?` } : null;
     case 'compare_food': return foods.length > 1 ? { ask: `čo je lepšie, ${foods.map(f => f.item.name.toLowerCase()).join(' alebo ')}?` } : null;
-    case 'burn': return act ? { ask: `koľko spálim: ${act.name.toLowerCase()}?` } : null;
+    case 'burn': { const km = /\b\d+(?:\.\d+)? ?(?:km|kilomet\w*)/.exec(full)?.[0], min = durations(full)[0]?.minutes; return act ? { ask: `koľko spálim: ${act.name.toLowerCase()} ${km || (min ? `${Math.round(min)} min` : '')}?` } : null; }
     case 'too-low': { if (/\b(?:na|do) (?:ranajk\w*|obed\w*|vecer\w*|desiat\w*|olovrant\w*)|\bjedno jedlo|\b(?:1[2-9]|[2-9]\d)\d\d\b|\bspal(?:it|im)\b|\bpod (?:udrz|svoj|ciel)/.test(full)) return null; const n = /\b([2-9]\d\d|1[01]\d\d)\b/.exec(full); return n ? { ask: `chcem jesť ${n[1]} kcal denne` } : {
       intent: 'safety:too-low', text: '⚠️ Toto je na celý deň **príliš málo**. Pod 1200 kcal (muži pod 1500) telu chýbajú bielkoviny, vitamíny aj energia, ubúda sval a hlad ťa skôr či neskôr dobehne.\n\nBezpečnejšie je byť 300–500 kcal pod udržiavacím príjmom. Napíš „koľko kalórií potrebujem“ a spočítam ti to. Ak sa jedla bojíš alebo si ho odopieraš, pomôžu odborníci na chutzit.sk.'
     }; }

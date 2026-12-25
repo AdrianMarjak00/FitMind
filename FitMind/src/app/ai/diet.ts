@@ -86,9 +86,9 @@ function items(t: string, message: string, from: number, prefix: 'alergia na ' |
       const known = DIETS.find(d => d.what.test(body)), size = known ? words[0].length : words.slice(0, words.length > 1 && /(?:ne|na|ny|ni|ove|ova|ovy|ske|cke|ske|e|y|a|u)$/.test(words[0]) && words[1].length > 3 ? 2 : 1).join(' ').length;
       const own = message.slice(start + lead, start + lead + size).toLowerCase();
       // po čiarke môže ísť už ďalšia veta: „na laktózu, tip na raňajky?“
-      if (!known && m.index > from && body.split(/\s+/).length > 2 && !findFoods(own).hits.length) { stop = true; break; }
-      if (known && !(foodOnly && known.id === 'bez mlieka')) ids.push(known.id);
-      else if (own.length > 2 && (!foodOnly || findFoods(own).hits.length || ids.length > 0 && body.split(/\s+/).length === 1)) ids.push(prefix + own);
+      if (!known && m.index > from && body.split(/\s+/).length > 2 && !findFoods(norm(own)).hits.length) { stop = true; break; }
+      if (known && !(foodOnly && known.id === 'bez mlieka' && !/^(?:mliec\w* (?:vyrob|vec|jedl|potrav|produkt)|mliecn\w*$)/.test(body))) ids.push(known.id);
+      else if (own.length > 2 && (!foodOnly || findFoods(norm(own)).hits.length || ids.length > 0 && body.split(/\s+/).length === 1)) ids.push(prefix + own);
       else if (foodOnly) { stop = true; break; }
       end = start + lead + (cut > 0 ? cut : body.length);
       if (cut > 0 && !/^\s(?:a|aj)\b/.test(body.slice(cut))) { stop = true; break; }
@@ -120,7 +120,7 @@ export function dietsTold(message: string): Told {
     if (!NOT_ME.test(clause) && !UNSURE.test(clause) && !TODAY.test(clause)) add([d.id], m.index, m.index + m[0].length);
   }
   let m: RegExpExecArray | null;
-  ALLERGY.lastIndex = CANNOT.lastIndex = HARMS.lastIndex = DISLIKE.lastIndex = DISLIKE_AFTER.lastIndex = 0;
+  REACTS.lastIndex = ALLERGY.lastIndex = CANNOT.lastIndex = HARMS.lastIndex = DISLIKE.lastIndex = DISLIKE_AFTER.lastIndex = 0;
   while ((m = ALLERGY.exec(t))) {
     const from = start(m.index), lead = t.slice(from, m.index), mine = /\b(?:mam|som|trpim|zistili mi|mne|moja|mojej|moju|diagnostikovali mi|objavila sa mi)\b/.exec(lead);
     // "alergia na jahody a kiwi" bez slovesa platí, len keď tým správa začína
@@ -134,18 +134,30 @@ export function dietsTold(message: string): Told {
     if (re === CANNOT && /^nemam/.test(m[0])) continue;
     const from = start(m.index), clause = t.slice(from, after(m.index));
     if (NOT_ME.test(clause) || UNSURE.test(t.slice(from, m.index)) || TODAY.test(clause)) continue;
+    // "škodí proteín obličkám?" sa pýta všeobecne, nehovorí o sebe
+    if (/^(?:vad|skod)/.test(m[0]) && !/ mi $/.test(m[0]) && !/\b(?:mi|mne) $/.test(t.slice(from, m.index)) && (/\?/.test(t.slice(m.index)) || /\b(?:oblick|pecen|peceni|zdravi|srdc|detom|dietat|zubom|telu|pleti|chudnut|spank)/.test(clause))) continue;
     const list = items(t, message, m.index + m[0].length, prefix, true);
     // "nejem cukor" je predsavzatie, nie obmedzenie; mlieko pri nafukovaní býva laktóza
-    add(list.ids.filter(d => !SWEETS.test(plain(d))).map(d => re === HARMS && /^vynechať: ml/.test(d) ? 'bez laktózy' : d), m.index, list.end);
+    add(list.ids.filter(d => !SWEETS.test(plain(d))).map(d => re === HARMS && /^vynechať: ml|^bez mlieka$/.test(d) ? 'bez laktózy' : d), m.index, list.end);
   }
   while ((m = DISLIKE_AFTER.exec(t))) {
     const at = m.index + m[0].indexOf(m[1]), clause = t.slice(start(at), after(at));
     if (NOT_ME.test(clause) || UNSURE.test(m[1]) || TODAY.test(clause)) continue;
     const list = items(t.slice(0, at + m[1].length), message, at, 'vynechať: ', true);
-    add(list.ids.filter(d => !SWEETS.test(plain(d))).map(d => /vadi|skod|dobre/.test(m![0]) && /^vynechať: ml/.test(d) ? 'bez laktózy' : d), at, m.index + m[0].length);
+    add(list.ids.filter(d => !SWEETS.test(plain(d))).map(d => /vadi|skod|dobre/.test(m![0]) && /^vynechať: ml|^bez mlieka$/.test(d) ? 'bez laktózy' : d), at, m.index + m[0].length);
+  }
+  // "orechy ma vyhadzujú, opúcham z nich", "po jahodách mám vyrážku": telo na to reaguje, berie sa to ako alergia
+  while ((m = REACTS.exec(t))) {
+    const word = m[1] || m[2], at = m.index + m[0].indexOf(word), clause = t.slice(start(at), after(at));
+    if (NOT_ME.test(clause) || UNSURE.test(clause) || /^(?:nich|neho|nej|toho|tom|jedle|jedla|cviceni|treningu|behu|slnku|holeni)$/.test(word)) continue;
+    const list = items(t.slice(0, at + word.length), message, at, 'alergia na ', true), tail = /^[ ,;.]*(?:a )?(?:(?:opucham|osypem sa|vysypem sa|svrbi ma\w*|mam vyrazk\w*)(?: \w+)? (?:z|zo|po) (?:nich|neho|nej|toho|tom|nom|nich))?/.exec(t.slice(m.index + m[0].length))![0].length;
+    // „po jahodách“ → „alergia na jahody“
+    const food = findFoods(word).hits[0]?.item.name.replace(/ \(.*$/, '').toLowerCase().replace(/^(\S+)a$/, '$1u');
+    add(list.ids.map(d => food && d.startsWith('alergia na ') ? `alergia na ${food}` : d), Math.min(at, m.index), m.index + m[0].length + tail);
   }
   return { ids: ids.filter(d => !(d === 'vegetariánska strava' && ids.includes('vegánska strava'))), spans };
 }
+const REACTS = /\b([a-z]+(?: [a-z]+)?) ma (?:vyhadzuj\w*|osypu\w*|vysypu\w*)\b|\b(?:po|z|zo) ([a-z]+(?: [a-z]+)?) (?:(?:vzdy|stale|hned|silno|dost) )*(?:opucham|mi opuch\w*|sa osyp\w*|sa vysyp\w*|ma vysyp\w*|ma vyhadzuj\w*|mam (?:vyrazk\w*|zihlavk\w*)|dostanem (?:vyrazk\w*|zihlavk\w*))\b/g;
 const SWEETS = /cukor|sladk|cokolad|alkohol|pecivo|fast|vyprazan|kolac/;
 export const dietsSaid = (message: string): string[] => dietsTold(message).ids;
 

@@ -23,7 +23,9 @@ export function askedNutrient(text: string): Nutrient | null {
 
 /** Potraviny z otázky; "veľké a malé pivo" sú dve množstvá toho istého. */
 export function askedFoods(text: string, custom: FoodIndex | null): FoodHit[] {
-  const hits = findFoods(text, custom).hits;
+  // „v kole“ je pri otázke na cukor nápoj, „na kole“ bicykel; „koľko cukru“ je živina, nie potravina
+  const all = findFoods(text.replace(/\bv kole\b/, 'v kola'), custom).hits;
+  const hits = all.length > 1 && /\b(?:kolko|vela|dost|menej|viac)\b(?: \w+)? cukr[uy]\b/.test(text) ? all.filter(h => h.item.name !== 'Cukor') : all;
   if (hits.length === 1 && /\b(?:velk|vacs)/.test(text) && /\b(?:mal[yaeouiu]|male|mens\w*)\b/.test(text)) {
     const word = norm(hits[0].item.aliases[0]);
     const both = ['velke', 'male'].map(size => findFoods(`${size} ${word}`, custom).hits[0]).filter(Boolean);
@@ -126,6 +128,7 @@ export function fromPantry(ctx: CoachContext, hits: FoodHit[]): string {
   const quick: string[] = [];
   // panvica podľa toho, čo doma naozaj má
   const pan = [/cibul/.test(all) ? 'cibuľa' : '', /papri/.test(all) ? 'paprika' : '', /mrkv/.test(all) ? 'mrkva' : '', /hrasok|hrach/.test(all) ? 'hrášok' : '', /kukuric/.test(all) ? 'kukurica' : '', /cuket/.test(all) ? 'cuketa' : '', /brokol/.test(all) ? 'brokolica' : ''].filter(Boolean).slice(0, 3);
+  if (/kapust/.test(all) && /zemiak/.test(all)) quick.push('**Zemiaky s dusenou kapustou**: 250 g zemiakov uvar, kapustu nakrájaj a dus 15 minút na lyžičke oleja s cibuľou a rascou, približne 280 kcal, ľahké na žalúdok');
   if (/vajc/.test(all) && /\bryz/.test(all)) quick.push(`**Opekaná ryža s vajcom**: 200 g uvarenej ryže, 2 vajcia, lyžička oleja${pan.length ? `, ${pan.join(', ')}` : ''}, približne 460 kcal a 19 g bielkovín`);
   else if (/vajc/.test(all) && /zemiak/.test(all)) quick.push(`**Zemiaky s vajcom z panvice**: 250 g uvarených zemiakov, 2 vajcia, lyžička oleja${pan.length ? `, ${pan.join(', ')}` : ''}, približne 420 kcal a 19 g bielkovín`);
   if (/vajc/.test(all)) {
@@ -184,18 +187,28 @@ export function mealSuggestion(ctx: CoachContext, text: string, seen: string[] =
   const t = dayTotals(ctx);
   const left = target ? target - t.calories : 0;
   const share: Record<MealType, number> = { breakfast: 0.26, lunch: 0.36, dinner: 0.28, snack: 0.11 };
-  const cap = /\b(?:do|max|maximalne|okolo|pod) (\d{3,4})(?: ?(?:kcal|kalori\w*|kal))?\b/.exec(text);
+  const cap = /\b(do|max|maximalne|najviac|okolo|pod|cca|priblizne|zhruba) (?:asi )?(\d{3,4}|\d{2}(?= ?(?:kcal|kal)))(?: ?(?:kcal|kalori\w*|kal))?\b/.exec(text);
+  const hard = cap && /^(?:do|max|maximalne|najviac|pod)$/.test(cap[1]) ? +cap[2] : 0;
+  const least = /\b(?:aspon|min\w*|nad|viac ako|okolo|s) (\d{2,3}) ?g(?:ram\w*)? (?:bielkovin|protein)\w*/.exec(text);
   const lighter = /\blahs|\blahk|\bmenej kalori|\bmensi/.test(text) ? 0.7 : 1;
-  const budget = cap ? +cap[1] : target ? Math.round(Math.max(150, Math.min(left, target * share[type] * 1.15)) * lighter) : Math.round(500 * lighter);
+  const budget = cap ? Math.round(+cap[2] * (hard ? 0.93 : 1)) : target ? Math.round(Math.max(150, Math.min(left, target * share[type] * 1.15)) * lighter) : Math.round(500 * lighter);
   // lacné jedlo nestojí na lososovi ani avokáde
   const options = parseMenuOptions(text, ctx, excludedFoods(/\blacn|\busetr|\bza par eur/.test(text) ? `${text} ; bez lososa ; bez avokada ; bez mozzarelly ; bez hovadzieho ; bez kreviet` : text));
-  const meals = suggestMeals(ctx, type, budget, 3, { ...options, avoid: seen });
+  // "niečo na večeru s kuracím": chce to v tom mať
+  const wish = /\b(?:s|so|z|zo) (?!cim|tym|toho|coho)(\w+(?: \w+)?)/.exec(text.split(' ; ')[0]), include = wish ? findFoods(wish[1]).hits.map(h => h.item.name).filter(n => !(options.exclude || []).includes(n)) : [];
+  const meals = suggestMeals(ctx, type, budget, 3, { ...options, avoid: seen, ...(hard ? { maxKcal: hard } : {}), ...(least ? { minProtein: +least[1] } : {}), ...(include.length ? { include } : {}) });
   const lines = [`🍽️ **Tipy na ${MEAL_SK_ACC[type]}**`];
-  if (target) {
+  if (cap) {
+    lines.push(`Porcie sú ${hard ? `do ${hard}` : `približne na ${budget}`} kcal${least ? ` a hľadal som aspoň ${least[1]} g bielkovín` : ''}.${target ? left > 0 ? ` Dnes ti ostáva ${left} kcal.` : ' Dnešný cieľ už máš naplnený.' : ''}`);
+  } else if (target) {
     lines.push(left > 0 ? `Dnes ti ostáva ${left} kcal, porcie som nastavil približne na ${budget} kcal.` : 'Dnešný cieľ už máš naplnený, preto sú porcie menšie.');
   }
   lines.push('');
+  if (!meals.length && hard) return { text: `Do ${hard} kcal nemám recept, ktorý by ti sedel. Skús trochu vyšší limit, alebo si daj niečo malé: ${fitsDiets('Tvaroh', profileDiets(ctx)) ? 'biely jogurt či cottage so zeleninou' : 'zeleninu s hummusom'}, prípadne kus ovocia.`, seen };
   if (!meals.length) return { text: 'Nemám recept, ktorý by sedel so všetkým, čo vynechávaš, a nechcem ti navrhnúť niečo, čo nesmieš. Napíš mi, čo máš doma, napríklad „mám ryžu, kura a papriku“, a poskladáme z toho jedlo.', seen };
+  if (meals.every(m => seen.includes(m.name))) lines.push('Ďalšie nové recepty, ktoré by ti sedeli, už nemám, preto opakujem tie, čo už padli. Napíš mi, čo máš doma, a poskladám ti z toho niečo iné.', '');
+  if (include.length && !meals.some(m => m.ingredients.some(i => include.some(n => norm(i.name).split(' ')[0].slice(0, 5) === norm(n).split(' ')[0].slice(0, 5))))) lines.push(`S tým, čo si chcel (${include.join(', ').toLowerCase()}), recept nemám, toto je najbližšie:`, '');
+  if (least && meals.every(m => m.protein < +least[1])) lines.push(`Toľko bielkovín sa do takého limitu nezmestí, tieto ich majú najviac:`, '');
   meals.forEach(meal => {
     lines.push(`**${meal.name}** – ${meal.calories} kcal, bielkoviny ${meal.protein} g`);
     lines.push(`  • ${meal.ingredients.map(ingredientText).join(', ')}`);

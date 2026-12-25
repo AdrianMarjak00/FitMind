@@ -318,7 +318,12 @@ describe('real-world sentences from a sweep', () => {
   it('logs both parts of a two-part meal and respects a calorie cap', () => {
     expect(saves('jedol som polievku a svíčkovou')).toHaveLength(2);
     expect(saves('mal som sviečkovú s knedľou')).toHaveLength(2);
-    expect(respond('poraď mi večeru do 500 kcal', context()).text).toContain('na 500 kcal');
+    const capped = respond('poraď mi večeru do 500 kcal', context()).text;
+    expect(capped).toContain('do 500 kcal');
+    // hranica platí pre každý návrh, nie len pre priemer
+    const sizes = (capped.match(/\*\* – (\d+) kcal/g) || []).map(m => +/(\d+) kcal/.exec(m)![1]);
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes.every(k => k <= 500)).toBe(true);
   });
 
   it('writes decimals with a comma', () => {
