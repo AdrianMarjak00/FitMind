@@ -49,6 +49,8 @@ export function answerPending(full: string, ctx: CoachContext): EngineResult | n
       [`Nevadí, zapísal som bežnú porciu na ${MEAL_SK[type]}. Je to len hrubý odhad. Ak si spomenieš, čomu sa to podobalo, napíš napríklad „bolo to ako guláš, 400 g“.`]);
   }
   if (EAT_VERB.test(full) || LOG_VERB.test(full) || /\bkolko\b/.test(full) || tokens(full).length > 12) return null;
+  // "ešte som zabudol 5 vajec na raňajky", "a lentilky jedno balenie": ďalšie jedlo, nie odpoveď
+  if (!/\bako\b|\bpodobn|\btak[yaeu]\b/.test(full) && /^(?:a|aj|este|plus|potom|navyse|k tomu)\b|\bzabud\w*|\bna (?:ranajky|obed|veceru|desiatu|olovrant)\b/.test(full)) return null;
   const like = likeFood(full, ctx);
   if (!like) return null;
   // "tie mandarínky boli tri" opravuje zápis, neodpovedá na otázku

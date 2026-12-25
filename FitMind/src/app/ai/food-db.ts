@@ -62,11 +62,11 @@ export const FOODS: FoodItem[] = [
   f('Kefír', 'kefir|acidko|acidofilne mlieko|zakysanka', 50, 3.3, 4, 2, 250, { d: true }),
 
   // --- Mäso a ryby ---
-  f('Kuracie prsia', 'kuracie prsia|kuracich prs|kuracie maso|kuracieho masa|kura|kurca|kuracina|kuracie|kuraci|kuraci steak|kuraci rezen na prirodno|kuracie platky', 160, 30, 0, 3.6, 150),
+  f('Kuracie prsia', 'kuracie prsia|kuracich prs|kuracie maso|kuracieho masa|kura|kurca|kuracina|kuracie|kuraci|kuraci steak|kuraci rezen na prirodno|kuraci rezen prirodny|prirodny kuraci rezen|prirodny rezen|rezen prirodny|rezen na prirodno|kuracie platky', 160, 30, 0, 3.6, 150),
   f('Vyprážaný rezeň', 'rezen|vyprazany rezen|vyprazane rezne|rezne|snicla|bravcovy rezen|kuraci rezen|morcaci rezen|vyprazany kuraci rezen|vyprazany bravcovy rezen', 280, 20, 12, 17, 150, { pc: 150 }),
   f('Morčacie mäso', 'morcacie prsia|morcacie maso|morcacie|morka', 150, 29, 0, 3, 150),
   f('Hovädzie mäso', 'hovadzie|hovadzie maso|hovadzina|steak|biftek', 220, 26, 0, 13, 150),
-  f('Bravčové mäso', 'bravcove|bravcove maso|bravcovina|bravcove karé|panenka|kotleta', 250, 25, 0, 16, 150),
+  f('Bravčové mäso', 'bravcove|bravcove maso|bravcovina|bravcove karé|panenka|kotleta|bravcova pecienka|pecienka bravcova|pecene bravcove', 250, 25, 0, 16, 150),
   f('Mleté mäso', 'mlete maso|fasirka|fasirky|karbonatok|karbonatky', 250, 18, 5, 18, 120, { pc: 100 }),
   f('Šunka', 'sunka|sunky', 110, 18, 1.5, 3.5, 40, { pc: 15 }),
   f('Slanina', 'slanina|slaninka', 500, 14, 0.5, 50, 30),
@@ -81,11 +81,11 @@ export const FOODS: FoodItem[] = [
   // --- Prílohy a obilniny ---
   f('Ryža (varená)', 'ryza|ryze', 130, 2.7, 28, 0.3, 180),
   f('Cestoviny (varené)', 'cestoviny|cestovin|spagety|spagiet|rezance|penne|tagliatelle|tagliatele|fettuccine|farfalle|fusilli|linguine|makarony|kolienka|vretena', 150, 5.5, 30, 1, 220),
-  f('Zemiaky (varené)', 'zemiaky|zemiakov|varene zemiaky|zemiak', 80, 2, 17, 0.1, 200, { pc: 90 }),
+  f('Zemiaky (varené)', 'zemiaky|zemiakov|varene zemiaky|zemiak|bandurky|bandurek|grule|gruli|krumple|krumpli|zemaky|svabka|erteple', 80, 2, 17, 0.1, 200, { pc: 90 }),
   f('Zemiaková kaša', 'zemiakova kasa|pyre|kasa zemiakova|kasa|kasou|kase|kasu', 105, 2, 15, 4, 200),
   f('Hranolky', 'hranolky|hranolceky|hranolcekov', 300, 3.5, 40, 14, 150),
   f('Opekané zemiaky', 'opekane zemiaky|americke zemiaky', 180, 2.5, 26, 7, 200),
-  f('Knedľa', 'knedla|knedle|knedli|knedlik', 220, 6, 44, 1.5, 150, { pc: 30 }),
+  f('Knedľa', 'knedla|knedle|knedli|knedlik|knedlicka|knedlicky|knedlikma', 220, 6, 44, 1.5, 150, { pc: 30 }),
   f('Kuskus', 'kuskus|bulgur', 115, 4, 23, 0.3, 180),
   f('Quinoa', 'quinoa', 120, 4.4, 21, 1.9, 180),
   f('Pohánka', 'pohanka', 110, 4, 21, 1, 180),
@@ -102,7 +102,7 @@ export const FOODS: FoodItem[] = [
   // --- Hotové jedlá ---
   f('Bryndzové halušky', 'bryndzove halusky|halusky s bryndzou|halusky', 190, 7, 22, 8, 350),
   f('Pirohy', 'pirohy|bryndzove pirohy', 210, 7, 30, 7, 300),
-  f('Guláš', 'gulas|hovadzi gulas|bravcovy gulas|perkelt|paprikas', 130, 10, 6, 7.5, 300),
+  f('Guláš', 'gulas|gulasik|hovadzi gulas|bravcovy gulas|perkelt|paprikas', 130, 10, 6, 7.5, 300),
   f('Kapustnica', 'kapustnica', 70, 4, 4, 4.5, 350),
   f('Slepačí vývar', 'vyvar|slepaci vyvar|slepacia polievka|rezancova polievka s masom', 35, 2.5, 4, 1, 350),
   f('Fazuľová polievka', 'fazulova polievka|fazulovica|sosovicova polievka|gulasova polievka', 80, 5, 10, 2.5, 350),
@@ -136,7 +136,7 @@ export const FOODS: FoodItem[] = [
 
   // --- Zelenina a ovocie ---
   f('Banán', 'banan|banany', 90, 1.1, 21, 0.3, 120, { pc: 120 }),
-  f('Jablko', 'jablko|jablka|jablk', 52, 0.3, 13, 0.2, 160, { pc: 160 }),
+  f('Jablko', 'jablko|jablka|jablk|jablcko|jablcka', 52, 0.3, 13, 0.2, 160, { pc: 160 }),
   f('Hruška', 'hruska|hrusky', 57, 0.4, 14, 0.1, 160, { pc: 160 }),
   f('Pomaranč', 'pomaranc|pomarance', 47, 0.9, 11, 0.1, 150, { pc: 150 }),
   f('Hrozno', 'hrozno', 70, 0.7, 17, 0.2, 150),
@@ -192,7 +192,7 @@ export const FOODS: FoodItem[] = [
   f('Pomarančový džús', 'dzus|juice|pomarancovy dzus|ovocna stava', 45, 0.6, 10, 0.1, 250, { d: true }),
   f('Smoothie', 'smoothie|ovocne smoothie', 60, 1, 13, 0.4, 300, { d: true, pc: 300 }),
   f('Cola', 'cola|coca cola|kola|kofola|pepsi|fanta|sprite|malinovka|limonada|sladeny napoj', 42, 0, 10.5, 0, 330, { d: true, pc: 330 }),
-  f('Cola Zero', 'cola zero|zero cola|cola light|pepsi max|nesladena limonada', 0.5, 0, 0, 0, 330, { d: true, pc: 330 }),
+  f('Cola Zero', 'cola zero|zero cola|kola zero|zero kola|kola light|coca zero|coca cola zero|coca cola light|cola bez cukru|kola bez cukru|cola light|pepsi max|nesladena limonada', 0.5, 0, 0, 0, 330, { d: true, pc: 330 }),
   f('Energetický nápoj', 'energetak|energeticky napoj|red bull|redbull|monster|semtex', 46, 0, 11, 0, 250, { d: true, pc: 250 }),
   f('Iontový nápoj', 'iontovy napoj|ionťak|isostar|gatorade', 25, 0, 6, 0, 500, { d: true }),
   f('Pivo', 'pivo|piva|piv|pivko|dvanastka|desiatka|jedenastka', 43, 0.4, 3.5, 0, 500, { d: true, pc: 500 }),
@@ -296,7 +296,7 @@ export const FOODS: FoodItem[] = [
 
   // --- Obilniny a pečivo ---
   f('Cornflakes', 'cornflakes|corn flakes|kukuricne lupienky|lupienky', 375, 7, 84, 1, 40),
-  f('Bageta', 'bageta|bagetu|bagety', 270, 9, 55, 2, 120, { pc: 120 }),
+  f('Bageta', 'bageta|bagetu|bagety|bagetka|bagetky', 270, 9, 55, 2, 120, { pc: 120 }),
   f('Ryžové rezance', 'ryzove rezance|ryzove nudle', 109, 1, 25, 0.2, 200),
   f('Pšeno', 'psheno|jahly|proso', 119, 3.5, 23, 1, 180),
   f('Sladké rezance', 'makove rezance|orechove rezance|sladke rezance|tvarohove rezance', 230, 7, 35, 7, 300),

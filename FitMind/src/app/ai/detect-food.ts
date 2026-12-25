@@ -43,7 +43,7 @@ function dishName(original: string): string {
 }
 
 /** Bežné slová, ktoré v opise jedla nie sú jeho názvom. */
-const NOT_DISH = /^(?:celiak\w*|celiat\w*|alergi\w*|intoleranc\w*|intolerant\w*|prestat|prestal\w*|odolat|odolal\w*|pauz\w*|prestavk\w*|kupel\w*|sprch\w*|oddych\w*|voln\w*|ciel\w*|predsavzat\w*|saun\w*|masaz\w*|rande|stretnut\w*|skusk\w*|problem\w*|naladu|cas|casu|chvilk\w*|spanok|sprav\w*|telefon\w*|liek\w*|tablet\w*|vitamin\w*|chut\w*|dobr\w*|vyborn\w*|skvel\w*|hladn\w*|sladk\w*|slan\w*|horuc\w*|tepl\w*|studen\w*|doma|domov|prac\w*|skol\w*|restaur\w*|jedaln\w*|obchod\w*|kantin\w*|bufet\w*|kaviarn\w*|mest\w*|akci\w*|oslav\w*|narodenin\w*|svadb\w*|navstev\w*|vianoc\w*|sviatk\w*|obal\w*|etiket\w*|napisan\w*|jedalnic\w*|hlad\w*|hladn\w*|najest\w*|plny|plna|kalor\w*|bielkov\w*|kamo\w*|kolega\w*|kolegy\w*|rodin\w*|manzel\w*|priatel\w*|frajer\w*|babk\w*|mam[aeuyo]\w*|kancelari\w*|zmen[aeuy]|cest[aeuy]|rychl\w*|pomal\w*|zdrav\w*|nezdrav\w*|normaln\w*|obycajn\w*|klasick\w*|domac\w*|cerstv\w*|vela|nic|ziad\w*|jedl[aoeu]?|jedlom|jedal|obed\w*|vecer\w*|ranajk\w*|desiat\w*|olovrant\w*|snack\w*|hodin\w*|den|dni|noc\w*|raz|krat|menu|happy|mekac\w*|mcdonald\w*|kfc|bistr\w*|kuchyn\w*|tanier\w*|zvysok|zvysk\w*|chvil\w*|okrem|spolu|trening\w*|cvicen\w*|telk\w*|televiz\w*|film\w*|kin[ao]\w*|hodink\w*|vah[auey]|vod[aouy])$/;
+const NOT_DISH = /^(?:chrumkam|chrumkal\w*|skoric\w*|korenin\w*|koreni\w*|bazalk\w*|oregan\w*|petrzlen\w*|kurkum\w*|vanilk[ayu]|vanilkou|odhryz\w*|plech\w*|svoj\w*|bench\w*|benc\w*|drep\w*|mrtv\w*|zhyb\w*|klik[yov]*|squat\w*|deadlift\w*|celiak\w*|celiat\w*|alergi\w*|intoleranc\w*|intolerant\w*|prestat|prestal\w*|odolat|odolal\w*|pauz\w*|prestavk\w*|kupel\w*|sprch\w*|oddych\w*|voln\w*|ciel\w*|predsavzat\w*|saun\w*|masaz\w*|rande|stretnut\w*|skusk\w*|problem\w*|naladu|cas|casu|chvilk\w*|spanok|sprav\w*|telefon\w*|liek\w*|tablet\w*|vitamin\w*|chut\w*|dobr\w*|vyborn\w*|skvel\w*|hladn\w*|sladk\w*|slan\w*|horuc\w*|tepl\w*|studen\w*|doma|domov|prac\w*|skol\w*|restaur\w*|jedaln\w*|obchod\w*|kantin\w*|bufet\w*|kaviarn\w*|mest\w*|akci\w*|oslav\w*|narodenin\w*|svadb\w*|navstev\w*|vianoc\w*|sviatk\w*|obal\w*|etiket\w*|napisan\w*|jedalnic\w*|hlad\w*|hladn\w*|najest\w*|plny|plna|kalor\w*|bielkov\w*|kamo\w*|kolega\w*|kolegy\w*|rodin\w*|manzel\w*|priatel\w*|frajer\w*|babk\w*|mam[aeuyo]\w*|kancelari\w*|zmen[aeuy]|cest[aeuy]|rychl\w*|pomal\w*|zdrav\w*|nezdrav\w*|normaln\w*|obycajn\w*|klasick\w*|domac\w*|cerstv\w*|vela|nic|ziad\w*|jedl[aoeu]?|jedlom|jedal|obed\w*|vecer\w*|ranajk\w*|desiat\w*|olovrant\w*|snack\w*|hodin\w*|den|dni|noc\w*|raz|krat|menu|happy|mekac\w*|mcdonald\w*|kfc|bistr\w*|kuchyn\w*|tanier\w*|zvysok|zvysk\w*|chvil\w*|okrem|spolu|trening\w*|cvicen\w*|telk\w*|televiz\w*|film\w*|kin[ao]\w*|hodink\w*|vah[auey]|vod[aouy])$/;
 const VERB = /^(?:(?!salat|granat|muskat|biskvit|rakyt)\w{2,}[aeiy]t|\w{2,}(?:[aeiyou]l[aoi]?|[aei]me|[aei]te|ujem?|uju|avam|ieval\w*)|som|sme|bol|bola|bolo|mam|mame|idem|viem|neviem|isla|sla|siel|isiel|nasla|niesla|mohl\w*|sadla|spadla|prisla|prisiel|odisla|presla|dosla|zasla|chce|chcem|citim|myslim|priznam|dufam)$/;
 
 /** Časti vety bez rozpoznaného jedla, ktoré vyzerajú ako názov jedla. */
@@ -250,7 +250,9 @@ export function detectFood(p: Parse, ctx: CoachContext, original: string): void 
     else if (/velk|poriadn|obrovsk|vela/.test(p.work)) size = 1.4;
     else if (/pol porcie|polovic/.test(p.work)) size = 0.5;
     else if (/\bmal[yaeu]\b|mens|trochu|kusok/.test(p.work)) size = 0.7;
-    saveGuess(p, dishName(original), guess || { type: 'bežné hlavné jedlo', kcal: 600, p: 28, c: 60, f: 25 }, size, meal, date);
+    // z celej vety názov jedla nebude
+    const said = dishName(original), short = said.split(' ').length <= 5 ? said : words.map((w, i) => i ? originalWord(original, w).toLowerCase() : originalWord(original, w)).join(' ');
+    saveGuess(p, short, guess || { type: 'bežné hlavné jedlo', kcal: 600, p: 28, c: 60, f: 25 }, size, meal, date);
   }
 }
 

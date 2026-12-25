@@ -69,6 +69,10 @@ export const MORE_TOPICS: Topic[] = [
     }
   },
   {
+    id: 'skipped', first: true, match: /\b(?:mal\w* som (?:(?:dnes|vcera|rano|vecer|dnes vecer) )*(?:ist|cvicit|zacvicit|behat|bezat|trenovat|plavat|bicyklovat|posilovat)\b|(?:cvicil|zacvicil|trenoval|behal|bezal|isiel|posiloval|plaval|bicykloval)a? by som\b|(?:isla|sla|siel) by som (?:cvicit|behat|bezat|trenovat|plavat|do (?:fitk|gym|posil|baz)))[^;]*\b(?:ale|no|lenze|len|nakoniec|kebyze|keby)\b/,
+    answer: () => '👌 Nič som nezapísal. Jeden vynechaný tréning nič nepokazí, rozhoduje, čo robíš väčšinu týždňov.\n\nAk máš aspoň 10 minút, dá sa to nahradiť doma. Tri kolá bez pomôcok:\n  • 12 drepov\n  • 8 klikov, pokojne na kolenách\n  • 20 sekúnd plank\n\nKeď niečo odcvičíš, napíš mi to a pridám to do denníka.'
+  },
+  {
     id: 'nosebleed', first: true, match: /\bkrv\w* (?:mi )?(?:\w+ )?(?:z|zo) nos\w*|\btecie mi z nosa krv/,
     answer: () => '🩸 Pri krvácaní z nosa si sadni, **predkloň hlavu** a 10 až 15 minút stláčaj mäkkú časť nosa. Dýchaj ústami a hlavu nezakláňaj.\n\n  • cvičiť môžeš až vtedy, keď to úplne prestalo, a dnes len ľahko\n  • ak to trvá viac než 20 minút, krvi je veľa alebo to prišlo po údere do hlavy, choď na pohotovosť\n  • ak sa to opakuje alebo berieš lieky na riedenie krvi, povedz to lekárovi'
   },

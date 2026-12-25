@@ -427,7 +427,7 @@ function remember(result: EngineResult, message: string, ctx: CoachContext): Mem
 }
 
 /** "dala som si…", "na večeru som mal…" – jedlo aj bez slovesa jesť */
-const HAD_MEAL = /\b(?:dal|dala) (?:som|sme) si\b|\b(?:som|sme) si (?:dal|dala|dali)\b|\bna (?:ranajky|obed|veceru|desiatu|olovrant) (?:som |sme |bol[aoi]? |mal[aoi]? |dal[aoi]? )|\b(?:mal|mala|mali) (?:som |sme )?na (?:ranajky|obed|veceru|desiatu|olovrant)\b|\b(?:mal|mala|mali) (?:som|sme) (?:(?:dnes|vcera|rano|vecer|si) )*(?:v|vo|na) (?:kaviarn|restaur|jedaln|cukrarn|bufet|krcm|bistr|mekac|kantin|pizzeri|stanku)/;
+const HAD_MEAL = /\b(?:dal|dala) (?:som|sme) si\b|\bsom\b[^;]* a (?:potom |este |nakoniec )?(?:dal|dala) si\b|\bchrum(?:kam|em)\b|\bsme (?:si )?(?:mali|dali) (?:aj|este|k tomu)\b|\b(?:mali|dali) sme (?:si )?(?:aj|este|k tomu)\b|\b(?:som|sme) si (?:dal|dala|dali)\b|\bna (?:ranajky|obed|veceru|desiatu|olovrant) (?:som |sme |bol[aoi]? |mal[aoi]? |dal[aoi]? )|\b(?:mal|mala|mali) (?:som |sme )?na (?:ranajky|obed|veceru|desiatu|olovrant)\b|\b(?:mal|mala|mali) (?:som|sme) (?:(?:dnes|vcera|rano|vecer|si) )*(?:v|vo|na) (?:kaviarn|restaur|jedaln|cukrarn|bufet|krcm|bistr|mekac|kantin|pizzeri|stanku)/;
 
 /** "zapíš to" po otázke na potravinu */
 function logAgain(names: string[], ctx: CoachContext, said: Meal | null = null, when: When | null = null): EngineResult {
@@ -578,7 +578,7 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   };
   detectNight(p, parts, ctx);
   p.before = (ctx.lastBatch || []).map(r => norm(String(r.data.name || ''))).join(' ; ');
-  for (const part of parts) { detectAll(p, part, planning, ctx); p.before += ' ; ' + part.text; }
+  for (const part of parts) { p.listing = more || part.when.day !== undefined; detectAll(p, part, planning, ctx); p.before += ' ; ' + part.text; }
 
   if (p.actions.length) {
     const theme = findTopic(full, true)?.id;

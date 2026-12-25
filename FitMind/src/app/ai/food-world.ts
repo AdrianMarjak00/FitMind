@@ -9,14 +9,16 @@ import type { RegionalRow } from './food-regional';
  */
 export const WORLD_FOODS: RegionalRow[] = [
   // --- Plnené pečivo a rýchle občerstvenie ---
+  ['Chlieb s bryndzou', 'bryndzovy chlieb|bryndzoveho chleba|bryndzovych chlebov|bryndzove chlebiky|bryndzovy chlebik', 268, 11.5, 31.5, 9.5, 80, { pc: 80, sl: 80 }],
+  ['Kompót', 'kompot|kompotu|ovocny kompot|broskynovy kompot|marhulovy kompot|ceresnovy kompot|visnovy kompot|slivkovy kompot|hruskovy kompot|jablkovy kompot|ananasovy kompot', 72, 0.4, 17.5, 0.1, 150],
   ['Tic Tac', 'tic tac|tictac', 390, 0, 97, 0, 5, { pc: 0.5 }],
   ['Žuvačka bez cukru', 'zuvacka|zuvacky|zuvacku', 160, 0, 60, 0, 2, { pc: 2 }],
   ['Pho polievka', 'pho polievka|polievka pho|pho bo|pho ga', 60, 4, 7, 1.8, 500],
   ['Sladký šnek', 'snek|sneka|slimak|orechovy snek|orechovy slimak|skoricovy snek|skoricovy slimak|makovy snek|vanilkovy snek|sladky slimak', 370, 6.5, 48, 16, 90, { pc: 90 }],
   ['Oškvarkový šnek', 'oskvarkovy snek|oskvarkovy slimak|oskvarkove pecivo', 410, 9, 38, 24, 90, { pc: 90 }],
-  ['Bageta s kuracím mäsom', 'kuracia bageta|bageta kuracia|bageta s kuracim|bageta s kuracim masom|bageta s kuratom', 225, 11, 27, 8, 220, { pc: 220 }],
-  ['Bageta so šunkou a syrom', 'sunkova bageta|bageta sunkova|bageta so sunkou|bageta so syrom|syrova bageta|bageta syrova|bageta so sunkou a syrom|sunkovo syrova bageta|crocodille|oblozena bageta|plnena bageta', 240, 10, 28, 9.5, 200, { pc: 200 }],
-  ['Bageta s tuniakom', 'tuniakova bageta|bageta tuniakova|bageta s tuniakom', 225, 11, 26, 8.5, 210, { pc: 210 }],
+  ['Bageta s kuracím mäsom', 'kuracia bageta|bageta kuracia|bageta s kuracim|bageta s kuracim masom|bagetka s kuracim|bagetka s kuracim masom|kuracia bagetka|bageta s kuratom', 225, 11, 27, 8, 220, { pc: 220 }],
+  ['Bageta so šunkou a syrom', 'sunkova bageta|bageta sunkova|bageta so sunkou|bagetka so sunkou|bagetka so syrom|bagetka so sunkou a syrom|bageta so syrom|syrova bageta|bageta syrova|bageta so sunkou a syrom|sunkovo syrova bageta|crocodille|oblozena bageta|plnena bageta', 240, 10, 28, 9.5, 200, { pc: 200 }],
+  ['Bageta s tuniakom', 'tuniakova bageta|bageta tuniakova|bageta s tuniakom|bagetka s tuniakom', 225, 11, 26, 8.5, 210, { pc: 210 }],
   ['Bageta s vajcom', 'vajickova bageta|bageta s vajcom|bageta s vajickom', 235, 9, 26, 10.5, 200, { pc: 200 }],
   ['Caesar wrap', 'caesar wrap|cezar wrap|wrap caesar', 215, 11, 20, 10, 250, { pc: 250 }],
   ['Falafel v pite', 'falafel v pite|falafel v tortille|falafel wrap|pita s falafelom', 215, 7, 27, 9, 300, { pc: 300 }],

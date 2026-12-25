@@ -18,7 +18,7 @@ export const MORE_FOODS: RegionalRow[] = [
   ['Pistácie', 'pistacie|pistacii|pistacia', 570, 20, 20, 45, 30, { pc: 0.7 }],
   ['Para orechy', 'para orechy|para orech|brazilske orechy', 670, 14, 8, 67, 20, { pc: 5 }],
   ['Pekanové orechy', 'pekanove orechy|pekany', 700, 9, 9, 72, 30, { pc: 2 }],
-  ['Orechy', 'orechy|orech|oriesky|zmes orechov|studentska zmes', 610, 18, 18, 52, 30, { pc: 2 }],
+  ['Orechy', 'orechy|orech|oriesky|orisky|zmes orechov|studentska zmes', 610, 18, 18, 52, 30, { pc: 2 }],
   ['Slnečnicové semienka', 'slnecnicove semienka|slnecnica|slnecnicove semiacka', 590, 21, 15, 51, 15],
   ['Tekvicové semienka', 'tekvicove semienka|tekvicove semiacka|dynove semienka', 570, 30, 11, 49, 15],
   ['Chia semienka', 'chia|chia semienka', 440, 17, 8, 31, 10],
@@ -91,7 +91,7 @@ export const MORE_FOODS: RegionalRow[] = [
   ['Plnotučné mlieko', 'plnotucne mlieko|cele mlieko|domace mlieko|cerstve mlieko|mlieko 3.5', 64, 3.3, 4.7, 3.6, 250, { d: true, sd: 30 }],
   ['Polotučné mlieko', 'polotucne mlieko|mlieko 1.5', 47, 3.4, 4.8, 1.5, 250, { d: true, sd: 30 }],
   ['Nízkotučné mlieko', 'nizkotucne mlieko|odtucnene mlieko|mlieko 0.5', 36, 3.4, 4.9, 0.5, 250, { d: true, sd: 30 }],
-  ['Kyslé mlieko', 'kysle mlieko|kysleho mlieka|zakvaska|zakysane mlieko', 58, 3.2, 4.2, 3.6, 250, { d: true }],
+  ['Kyslé mlieko', 'kyska|kysku|kysle mlieko|kysleho mlieka|zakvaska|zakysane mlieko', 58, 3.2, 4.2, 3.6, 250, { d: true }],
   ['Žinčica', 'zincica|zincicu', 45, 3, 4.5, 1.8, 250, { d: true }],
   ['Skyr', 'skyr|skyru|biely skyr', 63, 11, 4, 0.2, 140, { pc: 140 }],
   ['Ovocný skyr', 'ovocny skyr|jahodovy skyr|vanilkovy skyr|cucoriedkovy skyr', 75, 9, 9, 0.2, 140, { pc: 140 }],
@@ -211,7 +211,7 @@ export const MORE_FOODS: RegionalRow[] = [
   ['Dresing', 'dresing|dressing|dresingu|cezar dresing|cesnakovy dresing|cesnakova omacka|jogurtovy dresing', 300, 1.5, 6, 30, 30],
   ['Tzatziki', 'tzatziki|tzaziky|cacik|cacky', 90, 4, 4, 6.5, 60],
   ['Guacamole', 'guacamole|gvakamole|avokadova natierka', 160, 2, 7, 14, 50],
-  ['Mak', 'mlety mak|makova plnka|makova posypka', 525, 18, 28, 42, 15, { sl: 10 }],
+  ['Mak', 'mak|makom|maku|mlety mak|makova plnka|makova posypka', 525, 18, 28, 42, 15, { sl: 10 }],
   ['Cukor', 'cukor|cukru|cukrom|kryštalovy cukor|trstinovy cukor|hnedy cukor|kocka cukru|kocky cukru', 400, 0, 100, 0, 5, { sd: 5, pc: 4, sl: 4 }],
   ['Olivový olej', 'olivovy olej|oliveho oleja|olivoveho oleja|olivovym olejom', 884, 0, 0, 100, 10]
 ];
