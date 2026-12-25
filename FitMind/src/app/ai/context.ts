@@ -39,6 +39,8 @@ export interface Memory {
   seen?: string[];
   /** záznamy vymazané v predošlej správe, aby sa dali vrátiť */
   removed?: Array<{ type: EntryType; data: any }>;
+  /** obmedzenia zapamätané v predošlej správe, aby ich „vymaž to“ zrušilo */
+  diets?: string[];
 }
 
 /** Otázka na vlastný denník. */

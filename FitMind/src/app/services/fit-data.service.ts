@@ -100,9 +100,10 @@ export class FitDataService {
   async getCoachEntries(userId: string, span = 7): Promise<CoachEntries> {
     const safe = (type: EntryType, days: number, max: number) =>
       this.getEntries(userId, type, days, max).catch(() => []);
+    const many = span > 31 ? 250 : 60;
     const [food, exercise, weight, mood, sleep, stress] = await Promise.all([
-      safe('food', span, span > 7 ? 400 : 200), safe('exercise', span, 100), safe('weight', Math.max(30, span), 60),
-      safe('mood', span, 60), safe('sleep', span, 60), safe('stress', span, 60)
+      safe('food', span, span > 31 ? 2000 : span > 7 ? 400 : 200), safe('exercise', span, many * 2), safe('weight', Math.max(30, span), many),
+      safe('mood', span, many), safe('sleep', span, many), safe('stress', span, many)
     ]);
     return { food, exercise, weight, mood, sleep, stress };
   }

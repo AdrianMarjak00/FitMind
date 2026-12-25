@@ -57,6 +57,54 @@ describe('alergie a diéty', () => {
     for (let i = 0; i < 20; i++) expect(norm(respond('manžel má celiakiu, čo mu uvariť na obed?', ctx()).text)).not.toMatch(/chlieb|cestov|kuskus/);
   });
 
+  it('rozumie vlastným alergiám, zoznamom aj tomu, čo človek nemá rád', () => {
+    for (const [say, list] of [
+      ['mám alergiu na jahody a kiwi', ['alergia na jahody', 'alergia na kiwi']], ['alergia arašidy a sója', ['bez arašidov', 'bez sóje']], ['som alergický na sezam, horčicu a zeler', ['alergia na sezam', 'alergia na horčicu', 'alergia na zeler']],
+      ['mám alergiu na mlieko', ['bez mlieka']], ['mám intoleranciu na mlieko', ['bez laktózy']], ['vadí mi mlieko', ['bez laktózy']], ['nejem ryby', ['bez rýb']], ['nejem bravčové', ['bez bravčového']],
+      ['orechy mi nerobia dobre, opúcham z nich', ['bez orechov']], ['nemám rád tvaroh a cibuľu, čo na raňajky?', ['vynechať: tvaroh', 'vynechať: cibuľu']], ['nesmiem jesť paradajky', ['vynechať: paradajky']]
+    ] as Array<[string, string[]]>) {
+      const r = respond(say, ctx());
+      expect(diet(r), say).toEqual(list);
+      expect(r.actions.filter(a => a.kind === 'save'), say).toEqual([]);
+    }
+    const c = ctx(['alergia na jahody', 'vynechať: tvaroh']);
+    for (const rec of recipesFor(c)) expect(norm(rec.foods.join(', '))).not.toMatch(/jahod|tvaroh/);
+    expect(respond('som vegetarián a na obed som mal šošovicovú polievku', ctx()).actions.filter(a => a.kind === 'save')).toHaveLength(1);
+  });
+
+  it('nezapamätá si, čo nie je pravda, bolo kedysi alebo sa netýka jedla', () => {
+    for (const s of ['prestal som byť vegán', 'nie je pravda že som vegán', 'zabudni že som vegán', 'predtým som bola vegetariánka', 'som vegetarián len v piatok', 'od dnes nejem cukor', 'nejem veľa', 'nemôžem jesť večer', 'mám alergiu na peľ', 'mám alergiu na lieky', 'manželka je vegetariánka, ja jem všetko'])
+      expect(diet(respond(s, ctx())), s).toBeUndefined();
+    for (const s of ['prestal som byť vegán', 'nie je pravda že som vegán', 'zabudni že som vegán', 'už viac nie som vegánka', 'už jem všetko', 'zruš všetky obmedzenia']) expect(diet(respond(s, ctx(['vegánska strava']))), s).toEqual([]);
+    expect(diet(respond('nemám alergiu na orechy', ctx(['bez orechov', 'bez rýb'])))).toEqual(['bez rýb']);
+    // o denníku, nie o alergii
+    expect(diet(respond('vymaž orechy', ctx(['bez orechov'])))).toBeUndefined();
+  });
+
+  it('„vymaž to“ hneď po zapamätaní zruší obmedzenie, nie posledné jedlo', () => {
+    const first = respond('som vegán', { ...ctx(), canUndo: true, lastBatch: [{ type: 'food', data: { name: 'Rožok (45 g)', calories: 131 } }] });
+    for (const s of ['vymaž to', 'zruš to', 'to nie je pravda, vymaž to']) {
+      const r = respond(s, { ...ctx(diet(first)), canUndo: true, lastBatch: [{ type: 'food', data: { name: 'Rožok (45 g)', calories: 131 } }], memory: first.memory });
+      expect(r.actions, s).toEqual([{ kind: 'diet', list: [] }]);
+    }
+  });
+
+  it('nechá v profile, čo si tam človek napísal sám, a znesie aj obyčajný text', () => {
+    expect(diet(respond('mám celiakiu', ctx(['alergia na sezam', 'málo soli'])))).toEqual(['alergia na sezam', 'málo soli', 'bez lepku']);
+    expect(diet(respond('som vegán', ctx(['už nie: bez lepku'], ['celiakia'])))).toEqual(['už nie: bez lepku', 'vegánska strava']);
+    const text = ctx(); text.profile.dietaryRestrictions = 'vegetarian, halal'; text.profile.medicalConditions = 'celiakia';
+    expect(profileDiets(text)).toEqual(['bez lepku', 'vegetariánska strava', 'bez bravčového']);
+    expect(() => respond('ahoj', text)).not.toThrow();
+  });
+
+  it('na „môžem si dať?“ odpovie podľa obmedzení', () => {
+    for (const [d, food] of [['bez lepku', 'pizzu'], ['bez lepku', 'pivo'], ['bez lepku', 'rezeň'], ['bez laktózy', 'halušky'], ['bez mlieka', 'cheesecake'], ['bez vajec', 'majonézu'], ['bez rýb', 'sushi'], ['bez orechov', 'nutellu'], ['bez sóje', 'sushi'], ['vegetariánska strava', 'guláš'], ['vegánska strava', 'pizzu'], ['bez bravčového', 'šunku'], ['alergia na sezam', 'hummus'], ['alergia na jahody', 'jahody']])
+      expect(respond(`môžem si dať ${food}?`, ctx([d])).text, `${d}: ${food}`).toMatch(/^(?:🚫|🤔)/);
+    for (const [d, food] of [['bez lepku', 'ryžu'], ['bez laktózy', 'rezeň'], ['bez vajec', 'banán'], ['vegetariánska strava', 'pizzu'], ['bez orechov', 'opekané zemiaky'], ['bez rýb', 'pomarančový džús']]) expect(respond(`môžem si dať ${food}?`, ctx([d])).text, `${d}: ${food}`).not.toMatch(/^(?:🚫|🤔)/);
+    expect(respond('zjedol som pizzu', ctx(['bez lepku'])).text).toContain('155');
+    expect(respond('zjedol som bezlepkovú pizzu', ctx(['bez lepku'])).text).not.toContain('155');
+  });
+
   it('pri všeobecnej rade upozorní na to, čo človek nesmie', () => {
     expect(respond('aké potraviny majú veľa bielkovín?', ctx(['bez laktózy'])).text).toMatch(/vynechaj: .*tvaroh/);
     expect(respond('aké potraviny majú veľa bielkovín?', ctx()).text).not.toContain('vynechaj:');

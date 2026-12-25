@@ -477,7 +477,7 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
   const alone = /^(?:asi |tak |cca |skor |len |iba |presne |bolo to |boli to |bola to |toho bolo |bolo toho |bolo ich |boli |mal\w* som (?:len |iba )?)*[\d/.]+ ?\w*$/.test(rest || full) || /^(?:asi |tak |skor |len |iba |boli |bolo ich |mal\w* som (?:len |iba )?)*\w+$/.test(rest || full);
   const label = amount?.kcal !== undefined && !EAT_VERB.test(full) && /\b(?:na obale|podla obalu|na etikete|pise|pisu|ma|mal[aoi]?|je|bolo)\b/.test(full) && !LOG_VERB.test(full);
   // "6 km, cca 40 min" po "bola som behať": správa je len miera toho pohybu
-  const measures = sport.length > 0 && /^(?:(?:asi|cca|tak|okolo|priblizne|nejak\w*|presne|zhruba|za|a|po|\d+(?:\.\d+)?|km|k|kilometr\w*|min\w*|hod\w*|h|pol|stvrt) ?)+$/.test(full);
+  const measures = sport.length > 0 && /^(?:(?:asi|cca|tak|okolo|priblizne|nejak\w*|presne|zhruba|za|a|po|\d+(?:\.\d+)?|km|k|kilometr\w*|min\w*|hod\w*|h|pol|stvrt)(?: |$))+$/.test(full);
   const far = measures && !amount?.minutes ? /\b(\d+(?:\.\d+)?) ?(?:km|kilometr\w*)\b/.exec(full) : null;
   const pace = far ? { Beh: 6.2, 'Chôdza': 12, 'Prechádzka': 12, Turistika: 15, Bicykel: 3, 'Plávanie': 30, 'Korčuľovanie': 4 }[String(sport[sport.length - 1].data.type)] : undefined;
   if (far && pace && amount) { delete amount.count; delete amount.bare; amount.minutes = Math.round(+far[1] * pace); }

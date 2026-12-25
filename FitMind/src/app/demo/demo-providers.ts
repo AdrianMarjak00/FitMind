@@ -47,11 +47,13 @@ class DemoDataService {
 
   async getCoachEntries(uid: string, span = 7): Promise<CoachEntries> {
     const [food, exercise, weight, mood, sleep, stress] = await Promise.all([
-      this.getEntries(uid, 'food', span, 400), this.getEntries(uid, 'exercise', span), this.getEntries(uid, 'weight', Math.max(30, span), 60),
+      this.getEntries(uid, 'food', span, 2000), this.getEntries(uid, 'exercise', span, 400), this.getEntries(uid, 'weight', Math.max(30, span), 60),
       this.getEntries(uid, 'mood', span, 60), this.getEntries(uid, 'sleep', span, 60), this.getEntries(uid, 'stress', span, 60)
     ]);
     return { food, exercise, weight, mood, sleep, stress };
   }
+
+  async saveDiet(_uid: string, list: string[]): Promise<void> { this.profile.dietaryRestrictions = list; }
 
   async getCustomFoods() { return [...this.foods]; }
   async saveCustomFood(_uid: string, food: CustomFood) { this.foods.push(food); }
@@ -86,6 +88,8 @@ class DemoDataService {
 }
 
 const data = new DemoDataService();
+// keď FitDataService dostane novú metódu, ukážka sa bez nej nezostaví
+const _complete: { [K in keyof FitDataService]: unknown } = data;
 
 /** Vždy „prihlásený“ vymyslený používateľ; odhlásenie ukážku zavrie. */
 @Injectable()
@@ -107,7 +111,7 @@ class DemoUserFitnessService {
 
 export const demoConfig: ApplicationConfig = {
   providers: [
-    { provide: FitDataService, useValue: data },
+    { provide: FitDataService, useValue: _complete },
     { provide: AuthService, useClass: DemoAuthService },
     { provide: UserFitnessService, useClass: DemoUserFitnessService }
   ]

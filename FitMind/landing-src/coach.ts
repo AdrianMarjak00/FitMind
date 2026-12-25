@@ -123,8 +123,15 @@ async function send(text: string): Promise<void> {
     if (a.kind === 'save') fresh.push({ type: a.type, data: { timestamp: new Date().toISOString(), ...a.data }, id: seq++, label: a.label });
     else if (a.kind === 'learn') foods = [...foods.filter(f => f.name !== a.food.name), a.food];
     else if (a.kind === 'diet') diet = a.list;
-    else if (a.kind === 'remove') { const i = rows.findIndex(r => String(r.id) === a.id); if (i >= 0) rows.splice(i, 1); }
-    else { const gone = batches.pop() || []; gone.forEach(g => rows.splice(rows.indexOf(g), 1)); }
+    else if (a.kind === 'remove') {
+      const i = rows.findIndex(r => String(r.id) === a.id);
+      if (i >= 0) {
+        const [gone] = rows.splice(i, 1);
+        // čo je vymazané, to sa už nedá druhýkrát vrátiť
+        for (let b = batches.length - 1; b >= 0; b--) { batches[b] = batches[b].filter(r => r !== gone); if (!batches[b].length) batches.splice(b, 1); }
+      }
+    }
+    else { const gone = batches.pop() || []; gone.forEach(g => { const i = rows.indexOf(g); if (i >= 0) rows.splice(i, 1); }); }
   }
   if (fresh.length) { rows.unshift(...fresh); batches.push(fresh); }
   dots.remove();

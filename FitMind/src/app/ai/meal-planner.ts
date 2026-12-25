@@ -178,7 +178,7 @@ function allowed(ctx: CoachContext, opts: MenuOptions): Recipe[] {
   const exclude = new Set(opts.exclude || []);
   return RECIPES.filter(rec =>
     (!vegan || rec.vegan) && (!diets.has('vegetariánska strava') || rec.veg) &&
-    (!diets.has('bez laktózy') || rec.noLactose) && (!diets.has('bez lepku') || rec.noGluten) &&
+    (!diets.has('bez laktózy') && !diets.has('bez mlieka') || rec.noLactose) && (!diets.has('bez lepku') || rec.noGluten) &&
     // značky receptov poistí ešte pohľad na každú surovinu
     rec.items.every(([name]) => fitsDiets(name, all)) &&
     (!opts.noCook || rec.items.every(([name]) => RAW.test(norm(name)))) &&
@@ -390,6 +390,8 @@ function dietLabel(ctx: CoachContext, opts: MenuOptions): string {
   if (opts.noLactose) diets.add('bez laktózy');
   if (opts.noGluten) diets.add('bez lepku');
   diets.forEach(d => { if (d.startsWith('bez ')) parts.push(d); });
+  const own = Array.from(diets).filter(d => /^(?:alergia na|vynechať:) /.test(d)).map(d => d.replace(/^(?:alergia na|vynechať:) /, ''));
+  if (own.length) parts.push('vynechané: ' + own.join(', '));
   if (opts.exclude?.length) parts.push('bez: ' + opts.exclude.map(n => n.toLowerCase()).join(', '));
   return parts.length ? ` (${parts.join(', ')})` : '';
 }
@@ -444,7 +446,7 @@ export function parseMenuOptions(text: string, ctx: CoachContext, excludeFoods: 
   if (meals) opts.mealsPerDay = +meals[1];
   if (/vegan/.test(text)) opts.vegan = true;
   if (/veget|bez masa|bezmasit/.test(text)) opts.vegetarian = true;
-  if (/bez laktoz|bezlaktoz|bez mliek|bez mliecn/.test(text)) opts.noLactose = true;
+  if (/bez laktoz|bezlaktoz/.test(text)) opts.noLactose = true;
   if (/bez lepku|bezlepk|bezglut/.test(text)) opts.noGluten = true;
   const said = dietsHere(text);
   if (said.length) opts.diets = said;

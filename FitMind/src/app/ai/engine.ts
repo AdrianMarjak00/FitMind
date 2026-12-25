@@ -20,10 +20,10 @@ import { answerHistory, verdict, rangeOf, twoDays } from './history';
 import { Guess, classify } from './intent-model';
 import { SAFETY, VALUES, aboutOf, agrees, rescueFor } from './rescue';
 import { fillIn } from './resolve';
-import { clashes, dietsDropped, dietsHere, dietsSaid, profileDiets, withoutDiets } from './diet';
+import { TAKES_BACK, clashes, conflicts, dietDenied, dietsDropped, dietsHere, dietsTold, howToDrop, isAllergy, profileDiets, same, savedDiets, withoutTold } from './diet';
 import { safety, carefulTraining } from './safety';
 import {
-  EAT_VERB, FoodHit, LOG_VERB, LOOKUP_WORDS, catalogFind, catalogHit, customIndex, findFoods, foodEntry, isContentWord, originalWord
+  baseName, EAT_VERB, FoodHit, LOG_VERB, LOOKUP_WORDS, catalogFind, catalogHit, customIndex, findFoods, foodEntry, isContentWord, originalWord
 } from './food-text';
 import { fixTypos, norm, pick, round, tokens } from './text';
 import { durations, sleepSpan } from './time-text';
@@ -337,40 +337,51 @@ function rescue(message: string, ctx: CoachContext, guess: Guess): EngineResult 
 }
 
 export function respond(message: string, ctx: CoachContext): EngineResult {
+  // starší alebo ručne upravený záznam bez názvu sa nesmie ukázať ako „undefined“
+  if (ctx.entries.food.some(e => !e.name)) ctx = { ...ctx, entries: { ...ctx.entries, food: ctx.entries.food.filter(e => e.name || num(e.calories)).map(e => e.name ? e : { ...e, name: 'Jedlo bez názvu' }) } };
   const text = fixTypos(message), full = norm(text), known = profileDiets(ctx);
-  // "už jem lepok", "už nie som vegán"
-  const gone = dietsDropped(full).filter(d => known.includes(d));
+  // "už jem lepok", "už nie som vegán", alebo „vymaž to“ hneď po tom, čo si tréner niečo zapamätal
+  const fresh = (ctx.memory?.diets || []).filter(d => known.includes(d)), back = fresh.length > 0 && TAKES_BACK.test(full);
+  const gone = back ? fresh : dietsDropped(text, known);
   if (gone.length) {
     const list = known.filter(d => !gone.includes(d));
-    return { text: `✅ Dobre, **${gone.join(', ')}** už pri návrhoch neriešim.${list.length ? ` Stále platí: ${list.join(', ')}.` : ''}`, actions: [{ kind: 'diet', list: withoutDiets(ctx, gone) }], intent: 'diet', memory: ctx.memory };
+    return { text: `✅ Dobre, **${gone.join(', ')}** ${back ? 'som zrušil' : 'už pri návrhoch neriešim'}.${list.length ? ` Stále platí: ${list.join(', ')}.` : ''}`, actions: [{ kind: 'diet', list: savedDiets(ctx, [], gone) }], intent: 'diet', memory: ctx.memory ? { ...ctx.memory, diets: undefined } : undefined };
+  }
+  const denied = dietDenied(text);
+  if (denied && tokens(full).length <= 8) return { text: '👌 V poriadku. Žiadne také obmedzenie zapísané nemáš, jedlá ti vyberám bez neho.', actions: [], intent: 'diet', memory: ctx.memory };
+  if (/\b(?:ake|co za|moje) (?:mam |su moje |mas zapisan\w* )?(?:alergi|obmedzen|diet|intoleranc)\w*|\bmam (?:u teba )?(?:zapisan|ulozen)\w* (?:nejak\w* )?(?:alergi|obmedzen|diet)/.test(full) && tokens(full).length < 9) {
+    return { text: known.length ? `📌 Máš zapísané: **${known.join(', ')}**. Podľa toho vyberám jedlá aj jedálničky. Zrušíš to napríklad vetou „${howToDrop(known[0])}“.` : '📌 Zatiaľ nemáš zapísané žiadne obmedzenie. Stačí napísať napríklad „mám celiakiu“, „mám alergiu na orechy“ alebo „nemám rád ryby“ a budem to brať do úvahy.', actions: [], intent: 'diet', memory: ctx.memory };
   }
   // "mám celiakiu, čo na obed?": platí to už pre túto odpoveď a aj pre všetky ďalšie
-  const told = dietsSaid(full).filter(d => !known.includes(d));
-  if (told.length) ctx = { ...ctx, profile: { ...(ctx.profile || {}), dietaryRestrictions: [...known, ...told] } };
-  const first = answer(text, ctx);
-  const { firm: _firm, weak: _weak, ...result } = decide(text, first, ctx);
-  // z oznámenia sa nestane otázka na hodnoty: "som alergická na vajcia"
-  if (told.length && /^(?:nutrition|fallback|need|compare)$/.test(result.intent) && !result.actions.length) {
-    result.text = /alergi/.test(full) ? 'Rozumiem, dám na to pozor. Pri alergii si na každom výrobku aj tak vždy prečítaj zloženie, alergény tam bývajú zvýraznené.' : 'Rozumiem, beriem to na vedomie.';
-    result.intent = 'diet';
+  const heard = dietsTold(text), told = heard.ids.filter(d => !known.includes(d)), before = ctx;
+  if (told.length) ctx = { ...ctx, profile: { ...(ctx.profile || {}), dietaryRestrictions: savedDiets(ctx, told) } };
+  // z oznámenia sa nestane zápis ani otázka na hodnoty: "som alergická na vajcia"
+  const allergy = heard.ids.some(isAllergy), rest = heard.ids.length ? withoutTold(text, heard) : text;
+  const say = rest && heard.ids.length && (!heard.ids.some(d => /^veg/.test(d)) || EAT_VERB.test(norm(rest)) || HAD_MEAL.test(norm(rest))) ? rest : text;
+  const first = answer(say, ctx);
+  let { firm: _firm, weak: _weak, ...result } = decide(say, first, ctx);
+  const swells = heard.ids.length > 0 && /\bopuch|\bosypem|\bzihlavk|\bvyrazk/.test(full);
+  if (!rest && !/^topic:(?:lactose|vegan)$/.test(result.intent) || heard.ids.length && /^(?:nutrition|fallback|need|compare)$/.test(result.intent) && !result.actions.length) {
+    const milk = heard.ids.includes('bez mlieka') ? ' Pozor, bezlaktózové mlieko a srvátkový proteín pri alergii na mlieko nestačia, bielkovina v nich ostáva.' : '';
+    result = { text: allergy && /alergi/.test(full) ? `Rozumiem, dám na to pozor.${milk} Pri alergii si na každom výrobku aj tak vždy prečítaj zloženie, alergény tam bývajú zvýraznené.` : swells ? 'Opuch alebo vyrážka po jedle môže byť alergia, daj si to vyšetriť u alergológa a dovtedy to nejedz. Keby ti opúchali pery či jazyk alebo sa ti zle dýchalo, volaj hneď **155**.' : told.length ? 'Rozumiem, beriem to na vedomie.' : `Pamätám si to, máš zapísané: **${known.join(', ')}**.`, actions: [], intent: 'diet' };
   }
+  const mine = [...known, ...told];
   // rada pre všetkých môže obsahovať niečo, čo práve tento človek nesmie
-  const mine = [...known, ...told], bad = /^(?:topic:(?!lactose|vegan)|need|pantry|nutrition|fits|compare|insight|weekly)/.test(result.intent) ? clashes(result.text, mine) : [];
+  const bad = /^(?:topic:(?!lactose|vegan)|need|pantry|nutrition|compare|insight|weekly)/.test(result.intent) ? clashes(result.text, mine) : [];
   if (bad.length) result.text += `\n\n⚠️ Máš zapísané **${mine.join(', ')}**, preto z toho vynechaj: ${bad.join(', ')}${mine.some(d => /laktóz|lepk/.test(d)) ? ', alebo siahni po verzii, ktorá ti neublíži' : ''}.`;
+  // zapísal si niečo, na čo má alergiu
+  const ate = result.intent === 'log' && !/bezlepk|bez lepk|bezlakt|rastlinn|vegansk|sojov|mandlov|bez (?:mliek|vaj|orech)/.test(full) ? result.actions.filter(a => a.kind === 'save' && a.type === 'food' && !toEntryDay((a as any).data, ctx.now)).map(a => baseName(String((a as any).data.name))) : [];
+  const risky = conflicts(ate, mine.filter(isAllergy)).filter(c => c.sure);
+  if (risky.length) result.text += `\n\n⚠️ ${same(risky[0]) ? 'Máš zapísané' : `${risky[0].food}: bežne to obsahuje ${risky[0].part} a máš zapísané`} **${risky[0].diet}**. Ak to bola bezpečná verzia, je to v poriadku. Ak máš alergiu a objaví sa opuch, žihľavka po tele alebo sa ti zle dýcha, volaj hneď **155**.`;
   if (told.length) {
-    result.actions = [...result.actions, { kind: 'diet', list: [...known, ...told] }];
-    result.text += `\n\n🔖 Zapamätal som si: **${told.join(', ')}**. Jedlá aj jedálničky ti odteraz vyberám podľa toho. Keď to prestane platiť, napíš mi „${UNDIET[told[0]] || 'už to jem'}“.`;
+    result.actions = [...result.actions, { kind: 'diet', list: savedDiets(before, told) }];
+    result.text += `\n\n🔖 Zapamätal som si: **${told.join(', ')}**. Jedlá aj jedálničky ti odteraz vyberám podľa toho. Keď to prestane platiť, napíš mi „${howToDrop(told[0])}“.`;
+    if (!result.actions.some(a => a.kind === 'save')) result.memory = { ...(result.memory || remember(result, message, ctx) || { topic: 'diet' }), diets: told };
   }
   result.memory = result.memory || remember(result, message, ctx);
   // po slovensky sa píše 24,3 – bodky v dátumoch (8.12.) ostávajú
   return { ...result, text: result.text.replace(/(\d)\.(\d{1,2})(?![\d.])/g, '$1,$2') };
 }
-
-/** Ako obmedzenie zrušiť. */
-const UNDIET: Record<string, string> = {
-  'bez lepku': 'už jem lepok', 'bez laktózy': 'už jem mliečne', 'vegánska strava': 'už nie som vegán', 'vegetariánska strava': 'už jem mäso', 'bez orechov': 'už môžem orechy',
-  'bez arašidov': 'už môžem arašidy', 'bez vajec': 'už môžem vajcia', 'bez rýb': 'už môžem ryby', 'bez morských plodov': 'už môžem morské plody', 'bez sóje': 'už môžem sóju'
-};
 
 /** Na čo sa dá nadviazať ďalšou vetou. */
 function remember(result: EngineResult, message: string, ctx: CoachContext): Memory | undefined {
@@ -406,7 +417,9 @@ function logAgain(names: string[], ctx: CoachContext, said: Meal | null = null, 
 /** "Aj kúsok koláča, ale ten nezapisuj": zapíše zvyšok a na toto si len spomenie, keby si to človek rozmyslel. */
 const NO_LOG = /\b(?:nezapisuj|nezapis|nezapisovat|nezaznamenavaj|nezaznamenaj|nepridavaj|nerataj|nepocitaj)\b/;
 function without(message: string, full: string, ctx: CoachContext): EngineResult | null {
-  const at = full.search(NO_LOG), clean = message.replace(/[,;]?\s*(?:ale|len|iba|no|a)?\s*(?:to|ten|tu|tú|tie|toto|ho|ju|ich)?\s*(?:mi\s+)?(?:nezap[ií]š|nezapisuj|nezapisovať|nezapisovat|nezaznamen[aá]vaj|nezaznamenaj|nepridávaj|nepridavaj|nerátaj|nerataj|nepočítaj|nepocitaj)(?:\s+(?:mi|to|ho|ju|ich|ten|tú|tie))*/iu, ' ');
+  // opakovaný zákaz by sa čítal stále dokola
+  if (message.length > 600 || (full.match(new RegExp(NO_LOG.source, 'g')) || []).length > 3) return null;
+  const at = full.search(NO_LOG), clean = message.replace(/\s+/g, ' ').replace(/[,;]?\s*(?:ale|len|iba|no|a)?\s*(?:to|ten|tu|tú|tie|toto|ho|ju|ich)?\s*(?:mi\s+)?(?:nezap[ií]š|nezapisuj|nezapisovať|nezapisovat|nezaznamen[aá]vaj|nezaznamenaj|nepridávaj|nepridavaj|nerátaj|nerataj|nepočítaj|nepocitaj)(?:\s+(?:mi|to|ho|ju|ich|ten|tú|tie))*/iu, ' ');
   if (norm(clean) === full) return null;
   const r = answer(clean, { ...ctx, lastBatch: undefined, memory: undefined, pending: undefined });
   const rows = r.actions.filter(a => a.kind === 'save').map(a => ({ type: (a as any).type, data: (a as any).data }));

@@ -72,16 +72,18 @@ function metricOf(t: string): Metric | null {
 
 /** Obdobie dní dozadu, alebo null. */
 export function rangeOf(t: string, now: Date): { from: number; to: number; label: string } | null {
-  const last = /\bza (?:poslednych|posledne|posledny|uplynul\w*|minul\w*) (?:(\d+|\w+) )?(dni|dny|tyzden|tyzdne|mesiac|mesiace)\b/.exec(t) || /\bposledn\w+ (\d+|\w+) (dni|dny|tyzdne|mesiace)\b/.exec(t);
+  const last = /\bza (?:poslednych|posledne|posledny|uplynul\w*|minul\w*) (?:(\d+|\w+) )?(dni|dny|tyzden|tyzdne|tyzdnov|mesiac|mesiace|mesiacov|polrok|rok)\b/.exec(t) || /\bposledn\w+ (\d+|\w+) (dni|dny|tyzdne|tyzdnov|mesiace|mesiacov)\b/.exec(t);
   if (last) {
     const n = last[1] ? parseNumber(last[1]) ?? 1 : /dni|dny/.test(last[2]) ? 7 : 1;
-    const days = Math.round(n * (/^d/.test(last[2]) ? 1 : /^t/.test(last[2]) ? 7 : 30));
+    const days = Math.round(n * (/^d/.test(last[2]) ? 1 : /^t/.test(last[2]) ? 7 : /^p/.test(last[2]) ? 182 : /^r/.test(last[2]) ? 365 : 30));
     return { from: days - 1, to: 0, label: days % 30 === 0 ? (days === 30 ? 'za posledný mesiac' : `za posledných ${days} dní`) : `za posledných ${days} dní` };
   }
   if (/\bminul\w* tyzd\w*/.test(t)) { const today = (now.getDay() + 6) % 7; return { from: today + 7, to: today + 1, label: 'minulý týždeň' }; }
   if (/\b(?:za|tento|cely|tohto|cez|v tomto|do) (?:tento )?tyzd\w*|\btyzdn[ea]\b|\btyzdenn\w*/.test(t)) return { from: 6, to: 0, label: 'za posledných 7 dní' };
   if (/\bvikend\w*/.test(t) && !/\b(?:buduci|na|tento) vikend|\bzajtra\b/.test(t)) {
     const dow = now.getDay(), sunday = dow === 6 ? 0 : dow, back = /\b(?:minul\w*|predosl\w*) vikend/.test(t) && (dow === 6 || !dow) ? 7 : 0;
+    // v sobotu má minulý víkend aj nedeľu, tá bola pred šiestimi dňami
+    if (back && dow === 6) return { from: 7, to: 6, label: 'minulý víkend' };
     return { from: (dow === 6 ? 0 : sunday + 1) + back, to: sunday + back, label: back ? 'minulý víkend' : 'cez víkend' };
   }
   if (/\b(?:za|tento|posledny) mesiac/.test(t)) return { from: 29, to: 0, label: 'za posledný mesiac' };
@@ -119,7 +121,7 @@ function recorded(ctx: CoachContext, type: 'food' | 'exercise' | 'sleep' | 'mood
 }
 
 function foodList(ctx: CoachContext, list: any[]): string[] {
-  return list.map(e => `  • ${e.category === 'drink' ? '🥤' : '🍽️'} ${e.name} – ${Math.round(num(e.calories))} kcal`);
+  return list.map(e => `  • ${e.category === 'drink' ? '🥤' : '🍽️'} ${e.name || 'Jedlo bez názvu'} – ${Math.round(num(e.calories))} kcal`);
 }
 
 const nothing = (what: string, when: string) => `Pre ${when} nemám v denníku ${what}, takže ti k tomu nič poviem naisto. Ak si chceš deň doplniť, napíš napríklad „včera som mal na obed guláš“.`;
@@ -433,19 +435,23 @@ function result(text: string, q: Query): EngineResult {
 }
 
 /** Koľko dní denníka treba načítať, aby sa dalo odpovedať. Bežne stačí týždeň. */
-export function historyDays(message: string, before?: Query): number {
-  const t = norm(message), range = rangeOf(t, new Date()) || before?.range;
-  if (range && range.from > 6) return Math.min(range.from + 1, 92);
-  if (before?.last) return 31;
-  if (/\bnaposled\w*|\bkedy som\b|\bmesiac\w*|\bpred \w+ (?:dnami|tyzdn\w*)|\brekord\w*|\b\d{1,2}\. ?\d{1,2}\b/.test(t)) return 31;
-  return /\bminul\w*|\bpredminul\w*|\b(?:dva|tri|2|3) tyzdn\w*/.test(t) ? 21 : 7;
+export function historyDays(message: string, before?: Query, now = new Date()): number {
+  const t = norm(message), days = twoDays(message, now) || [];
+  const back = Math.max(6, ...days.map(d => d.daysAgo), findWhen(t, now, message)?.daysAgo ?? 0, rangeOf(t, now)?.from ?? 0, before?.range?.from ?? 0, before?.daysAgo ?? 0);
+  // "a v stredu?" po otázke na minulý týždeň, "kedy som naposledy behal?"
+  const wide = before?.last || /\bnaposled\w*|\bkedy som\b|\bmesiac\w*|\bpred \w+ (?:dnami|tyzdn\w*)|\brekord\w*|\bkolkokrat\b|\b\d{1,2}\. ?\d{1,2}\b/.test(t) ? 31
+    : /\bminul\w*|\bpredminul\w*|\bpredosl\w*|\bposledn\w*|\b(?:dva|tri|2|3) tyzdn\w*/.test(t) ? 21 : 7;
+  return Math.min(Math.max(back + 1, wide), OLDEST);
 }
+/** Najviac pol roka dozadu, aby jedna otázka neprečítala celý denník. */
+const OLDEST = 186;
 
 /** Odpoveď na otázku o vlastných záznamoch, alebo null, keď sa správa netýka denníka. */
 export function answerHistory(message: string, ctx: CoachContext, question: boolean): EngineResult | null {
   const t = norm(message);
   const when = findWhen(t, ctx.now, message), meal = findMeal(t), range = rangeOf(t, ctx.now), metric = metricOf(t);
   const before = ctx.memory?.query;
+  if (question && range && range.from >= OLDEST) return { text: 'V chate vidím najviac posledného pol roka denníka. Skús kratšie obdobie, napríklad „za posledné 3 mesiace“.', actions: [], intent: 'data' };
 
   // --- "a v pondelok?", "a stres?", "a na večeru?", "a čo som mal vtedy na obed?" ---
   const short = tokens(t).length <= 9;

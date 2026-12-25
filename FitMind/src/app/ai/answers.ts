@@ -1,4 +1,4 @@
-import { fitsDiets, profileDiets } from './diet';
+import { conflicts, fitsDiets, isAllergy, profileDiets, same } from './diet';
 import { CoachContext, currentWeight, dayTotals, targetCalories } from './context';
 import { ActivityItem } from './exercise-db';
 import { FoodHit, FoodIndex, customIndex, findFoods } from './food-text';
@@ -81,9 +81,16 @@ export function burnLookup(ctx: CoachContext, item: ActivityItem, text: string):
 export function fitsToday(ctx: CoachContext, hits: FoodHit[]): string {
   const kcal = Math.round(hits.reduce((s, h) => s + h.item.kcal * h.grams / 100 * h.factor, 0));
   const names = hits.map(h => `${h.item.name.toLowerCase()} (${h.item.custom ? '1 ks' : `${h.grams} ${isDrink(h)}`})`).join(' a ');
+  // najprv, či to vôbec smie, až potom kalórie
+  const against = conflicts(hits.map(h => h.item.name), profileDiets(ctx)), no = against.filter(c => c.sure), maybe = against.filter(c => !c.sure);
+  if (no.length) {
+    const c = no[0], swap = /lepk/.test(c.diet) ? ' V poriadku je len verzia označená ako bezlepková.' : /laktóz/.test(c.diet) ? ' V poriadku je bezlaktózová verzia.' : /bez mlieka|vegán|sóje/.test(c.diet) ? ' Hľadaj verziu, ktorá to v zložení nemá.' : '';
+    return `${isAllergy(c.diet) ? '🚫 Radšej nie.' : '🤔 Skôr nie.'} ${same(c) ? 'Máš zapísané' : `${c.food}: bežne to obsahuje ${no.filter(x => x.food === c.food).map(x => x.part).filter((x, i, all) => all.indexOf(x) === i).join(' a ')} a máš zapísané`} **${Array.from(new Set(no.map(x => x.diet))).join(', ')}**.${swap}\n\nChceš niečo namiesto toho? Napíš „čo si dať na ${MEAL_SK_ACC[mealByHour(ctx.now.getHours())]}?“ a vyberiem jedlo, ktoré ti sedí. Nič som nezapísal.`;
+  }
+  const care = maybe.length ? `\n\n⚠️ Pozor, podľa receptu to môže obsahovať ${maybe[0].part} a máš zapísané **${maybe[0].diet}**. Pozri si zloženie alebo sa opýtaj.` : '';
   const target = targetCalories(ctx), left = target - dayTotals(ctx).calories, after = left - kcal;
-  if (!target) return `${cap(names)}: približne ${kcal} kcal. Či sa to zmestí, poviem, keď si v Nastaveniach doplníš vek, výšku a váhu.`;
-  const tail = '\n\nZatiaľ som nič nezapísal. Keď si to dáš, napíš „zapíš to“.';
+  if (!target) return `${cap(names)}: približne ${kcal} kcal. Či sa to zmestí, poviem, keď si v Nastaveniach doplníš vek, výšku a váhu.` + care;
+  const tail = care + '\n\nZatiaľ som nič nezapísal. Keď si to dáš, napíš „zapíš to“.';
   if (after >= 0) return `✅ Áno, zmestí sa. ${cap(names)} má približne ${kcal} kcal a dnes ti ostáva ${left} kcal, potom by ti zostalo **${after} kcal**.` + tail;
   const lots = left > 0 ? `Dnes ti ostáva ${left} kcal, takže by to bolo ${-after} kcal nad cieľ.` : `Dnešný cieľ už máš naplnený, takže by to bolo ${kcal} kcal navyše.`;
   return `🤏 Celé sa to nezmestí. ${cap(names)} má približne ${kcal} kcal. ${lots}` +

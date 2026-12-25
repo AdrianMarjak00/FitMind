@@ -229,6 +229,11 @@ export const MORE_TOPICS: Topic[] = [
     }
   },
   {
+    id: 'pollen', first: true,
+    match: /\balergi\w* na (?:\w+ )?(?:pel\w*|trav\w*|briez\w*|burin\w*|ambroz\w*|prach\w*|rozto\w*|mack\w*|ps[aiy]\w*|srst\w*|plesn\w*)|\bsenn\w* nadch\w*|\bpelov\w* alergi\w*/,
+    answer: () => '🌼 Tvoje návrhy jedál sa tým nemenia, ale pár vecí pomôže:\n\n  • v čase peľu cvič radšej dnu alebo hneď po daždi, po tréningu vonku sa osprchuj a prezleč\n  • pri peli z brezy niekomu svrbí v ústach po surovom jablku, orechoch, mrkve či zeleri; uvarené väčšinou neprekážajú\n  • ak máš inhalátor alebo lieky, maj ich pri tréningu so sebou\n\nKeď ti po nejakom jedle svrbí v ústach, napíš mi napríklad „mám alergiu na jablká“ a budem ho vynechávať. Pri opuchu alebo dýchavičnosti volaj 155.'
+  },
+  {
     id: 'lactose', first: true,
     match: /^(?!.*\b(?:navrhn\w*|vymysli\w*|zostav\w*|poskladaj|sprav mi|jedalnic\w*|menu)\b)(?!.*\b(?:co (?:si |mu |jej |im |mi |nam |nej |tomu )?(?:dnes |zajtra )?(?:dat|dam|uvarit|uvarim|navarit|varit|mam (?:si )?dat|moze jest|mozem jest))|.*\b(?:co|nieco|tip\w*|napad\w*) (?:\w+ ){0,3}?na (?:\w+ )?(?:obed|veceru|ranajky|snidan\w*|desiatu|olovrant)\b).*?(?:\b(?:lakto\w*|bezlakto\w*|lepok\w*|lepku|bezlepk\w*|celiak\w*|celiat\w*|gluten\w*)\b(?!.*\b(?:jedalnic\w*|recept\w*|navrhn\w*|menu|na (?:obed|veceru|ranajky))\b)|\b(?:po )?(?:mlie\w*|jogurt\w*|zmrzlin\w*|latte)\b.*\b(?:nafuk\w*|skrc\w*|skvrk\w*|hnack\w*|nerob\w* (?:mi )?dobre|na wc|na zachod|neznas\w*|zle mi)\b|\b(?:nafuk\w*|hnack\w*|neznas\w*)\b.*\b(?:mlie\w*|psenic\w*)\b)/,
     answer: (_ctx, text = '') => {
