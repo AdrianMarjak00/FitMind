@@ -34,7 +34,7 @@ const WORDS = 'ja ty on ona ono my vy oni ony mna mne tebe teba neho nej nemu ni
   'novy nova nove stary stara stare iny ina ine druhy druha druhe treti tretia posledny posledna posledne dalsi dalsia dalsie ostatny ostatne cely cela cele polovicny jediny jedina jedine rovnaky rovnaka rovnake podobny podobne ' +
   'rychlo pomaly pomalsie rychlejsie lahko lahsie tazko tazsie silno slabo hodne kopec kopu fura strasne neskutocne neuveritelne konecne samozrejme urcite asi mozno snad pravdepodobne vlastne prakticky zhruba cca presne ' +
   'spat spanie spanim spanok spanku zobudil zobudila vstaval vstavala vstal vstala budik ' +
-  'dakujem dakuju prosim prosimta diky sorry sory sry pardon prepac prepacte ahoj ahojte cau caute cus servus zdar nazdar hej ahno jasne okej okay okey hmm haha hihi lol omg btw fakt vazne uprimne ' +
+  'klamat klamem klamal klamala klame dakujem dakuju prosim prosimta diky sorry sory sry pardon prepac prepacte ahoj ahojte cau caute cus servus zdar nazdar hej ahno jasne okej okay okey hmm haha hihi lol omg btw fakt vazne uprimne ' +
   'zapis zapisat zapisal zapisala zapisane pridaj pridat zmaz vymaz oprav opravit denník dennik dennika denniku zaznam zaznamy ' +
   'jedlo jedla jedlom jedlu jedal pitie napoj snack taniere stol stole kuchyna kuchyni chladnicka chladnicky chladnicke mraznicka mraznicky zvysky zvysok zvysku';
 

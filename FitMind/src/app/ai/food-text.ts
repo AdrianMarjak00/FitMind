@@ -1,4 +1,5 @@
 import { FOODS, FoodItem } from './food-db';
+import { DRY } from './food-world';
 import { ACTIVITIES } from './exercise-db';
 import { searchCatalog } from './food-catalog';
 import { CustomFood } from './context';
@@ -79,11 +80,14 @@ unit('dl|dcl|deci|decak', { kind: 'amount', value: 100 });
 unit('l|liter|litra|litre|litrov', { kind: 'amount', value: 1000 });
 unit('lyzica|lyzice|lyzic|pl', { kind: 'amount', value: 15 });
 unit('lyzicka|lyzicky|lyziciek', { kind: 'amount', value: 5 });
+unit('odmerka|odmerky|odmerku|odmeriek', { kind: 'piece' });
 unit('hrst|hrste', { kind: 'amount', value: 30 });
 unit('kocka|kocky|kociek|stvorcek|stvorceky', { kind: 'amount', value: 8 });
 unit('riadok|riadky|riadkov', { kind: 'amount', value: 25 });
 unit('pohar|pohare|poharov|salka|salky|hrncek|sklenica|sklenicu', { kind: 'amount', value: 250 });
 unit('flasa|flasu|flase|krigel|krigle', { kind: 'amount', value: 500 });
+unit('poldecak|poldecaky|poldecakov|poldeci|frtan|frtany|frtanov', { kind: 'amount', value: 50 });
+unit('stamperlik|stamperliky|stamprlik|stamprla|panak|panaky|panakov|pohárik', { kind: 'amount', value: 40 });
 unit('plechovka|plechovku|plechovky', { kind: 'amount', value: 330 });
 unit('ks|kus|kusy|kusov|x|kelimok|kelimky|konzerva|konzervu|konzervy|balenie|balicek|sacok|tabulka|tabulku|vrecko|vrecka|vrecusko|vreciek|teglik|tegliky|krabicka|krabicku|krabicky|skatulka|skatulku', { kind: 'piece' });
 unit('libra|libry|libru|libier|lb|lbs', { kind: 'amount', value: 454 });
@@ -112,6 +116,8 @@ export const LIGHT_RE = /^(nizkotucn|odtucnen|light|lajt|dietn)/;
 export const ALREADY_FRIED = /vypráž|hranolky|langoš|čipsy|placky|nugety|krokety|rezeň/i;
 
 /** Celé balenie, keď ho človek zje naraz a gramy nenapíše. */
+const NOT_COOKED = /^(?:such\w*|surov\w*|nevaren\w*|neuvaren\w*|susin\w*)$/;
+const BY_NAME = new Map(FOODS.map(f => [f.name, f]));
 const PACKS: Record<string, number> = { 'Čipsy': 140, 'Popcorn': 90, 'Orechy': 100, 'Keksy': 100, 'Sušienky': 100, 'Cottage cheese': 180, 'Tvaroh': 250, 'Šunka': 100, 'Mozzarella': 125, 'Hrozienka': 100 };
 
 export interface FoodHit {
@@ -148,7 +154,7 @@ export function customIndex(list?: CustomFood[]): FoodIndex | null {
 }
 
 /** Slová, ktoré sa po odrezaní koncovky zhodujú s jedlom, ale jedlom nie sú ("hrozný deň"). */
-export const NEVER_FOOD = new Set(['prosim', 'prosi', 'prosit', 'lina', 'hrozny', 'hrozne', 'hroznu', 'hroznou', 'hroznym', 'kolegami', 'kolegom', 'kolega', 'kolegovia']);
+export const NEVER_FOOD = new Set(['kelo', 'tura', 'ture', 'turu', 'kole', 'kolo', 'linia', 'liniu', 'linie', 'makam', 'make', 'makat', 'milo', 'misu', 'misy', 'misa', 'misou', 'pit', 'pitie', 'pitia', 'pitim', 'press', 'sekta', 'sektu', 'zelam', 'cukre', 'cukrov', 'cukry', 'opekacka', 'opekacku', 'opekacke', 'pupaky', 'pupakov', 'desiatku', 'desiatka', 'desiatke', 'desiatej', 'desiatich', 'babka', 'babku', 'babky', 'babke', 'klasom', 'cviky', 'cvikov', 'cvik', 'cvikmi', 'cvikoch', 'plank', 'planku', 'presne', 'presny', 'casto', 'predsa', 'zacinam', 'zaciname', 'teste', 'testy', 'cisty', 'cista', 'ciste', 'rizika', 'riziko', 'rizik', 'budilo', 'turecke', 'turecky', 'kosil', 'kosila', 'jazera', 'jazero', 'jazere', 'mamine', 'mamina', 'spickach', 'hrozi', 'hrozia', 'parku', 'parkom', 'ramena', 'ramien', 'ramenam', 'ramenach', 'ramenami', 'pondelok', 'pondelka', 'utorok', 'utorka', 'streda', 'stredu', 'stredy', 'stvrtok', 'stvrtka', 'piatok', 'piatka', 'sobota', 'sobotu', 'soboty', 'nedela', 'nedelu', 'nedele', 'plnena', 'plneny', 'plnene', 'plnenu', 'prosim', 'prosi', 'prosit', 'lina', 'hrozny', 'hrozne', 'hroznu', 'hroznou', 'hroznym', 'kolegami', 'kolegom', 'kolega', 'kolegovia']);
 
 /** Jednoslovné aliasy na hľadanie s toleranciou preklepu. */
 export const SINGLE_ALIASES: Array<{ stem: string; entry: AliasEntry<FoodItem> }> = [];
@@ -166,13 +172,15 @@ export function fuzzyFood(tok: Tok): AliasEntry<FoodItem> | null {
 /** Slovo, po ktorom jedlo nebolo zjedené: "namiesto ryže", "bez chleba", "nie s mliekom". */
 const NOT_EATEN = /^(bez|okrem|namiesto|miesto|nie|ani|ziadn\w+|nejedol|nejedla|nemal|nemala)$/;
 /** Slovo medzi jedlom a množstvom: "ryža varená 150 g", "kura na prírodno 200 g". */
-const BETWEEN = /^(varen|pecen|dusen|gril|opek|surov|mrazen|cerstv|vyprazan|udel|uden|celozrn|biel|tmav|hned|na|prirodno|vlastnej|stave|v|nizkotucn|light|zero|ale|asi|cca|tak|spolu|bolo|jej|ho|som|si|mal|mala|mali|dal|dala|celkom|priblizne|okolo|aspon|len|iba|z$|konzerv|plechovk|pohar)/;
+const BETWEEN = /^(klasik|klasick|classic|original|ultra|varen|pecen|dusen|gril|opek|surov|mrazen|cerstv|vyprazan|udel|uden|celozrn|biel|tmav|hned|na|prirodno|vlastnej|stave|v|nizkotucn|light|zero|ale|asi|cca|tak|spolu|bolo|jej|ho|som|si|mal|mala|mali|dal|dala|celkom|priblizne|okolo|aspon|len|iba|z$|konzerv|plechovk|pohar)/;
 const KINDS = /^(lekvarov|bryndzov|tvarohov|makov|slivkov|zemiakov|kapustov|masov|syrov|orechov)\w*(?:ych|ych)$/;
 const COUNTED = /\b(piroh|knedl|buch|palacin|sisk|kolac|rozk|tasti?ck|pagac|krok[ei]t)\w*/g;
 
 /** Prepíše zápis čísel a skratiek tak, aby sa dal čítať po slovách. */
 export function prepareFood(input: string, before = ''): string {
   let t = input
+    // "dva gramy proteínu na kilo", "vysoký príjem proteínu" nie je nápoj
+    .replace(/\bvysok\w* (?:\w+ )?protein\w*|\bprotein\w* na (?:kilo|kg)\b|\bgram\w* protein\w*|\bprotein\w* v (?=\d)|\bobsah\w* protein\w*/g, all => ' '.repeat(all.length))
     .replace(/(\d+(?:\.\d+)?) ?kj\b/g, (_m, n) => `${Math.round(parseFloat(n) / 4.184)} kcal`)
     .replace(/\b(\d+|jeden|jedna|jednu|jedno|dva|dve|tri|styri|pat) a pol(?:ka|ku)?\b(?! hodin)/g, (_m, n) => `${parseNumber(n)}.5`)
     // "o 10 pomaranč" (z "o 10:00"): čas, nie desať pomarančov
@@ -194,6 +202,11 @@ export function prepareFood(input: string, before = ''): string {
 /** Malé, bežné a veľké pohárové miery nápojov v ml. */
 const POURS: Array<[RegExp, number, number]> = [[/^(Pivo|Nealko pivo|Radler|Kofola|Kola|Coca-Cola|Domáca limonáda|Cider)$/, 300, 500]];
 
+/** Hotové jedlá: "pizza so šunkou", "poke bowl s lososom", "kuracie rizoto" je jedna vec, surovina sa nepridáva zvlášť. */
+const COMPLETE = /^(?:Poke bowl|Pizza|Rizoto|Ramen|Sushi|Lasagne|Burrito|Quesadilla|Kebab|Hamburger|Cheeseburger|Sendvič|Bageta|Toast|Hot dog|Pho|Pad thai|Gyros|Zapekané cestoviny|Francúzske zemiaky|Praženica|Omeleta|Palacinky|Lievance|Obložený chlieb|Chlebíček|Paella|Musaka|Quiche|Čína|Kung pao)/;
+/** Prílohy a nápoje pri hotovom jedle sú naozaj navyše. */
+const ASIDE = /^(?:Hranolky|Ryža|Zemiak|Kaša|Šalát|Uhorkový|Kapustový|Cola|Kola|Kofola|Pivo|Chlieb|Rožok|Tatárska|Smotana|Zmrzlina|Šľahačka|Polievka|Opekané|Americké|Knedľa|Vajce)/;
+
 export function findFoods(input: string, custom: FoodIndex | null = null): FoodScan {
   const work = prepareFood(input);
   const toks = tokenize(work);
@@ -207,15 +220,21 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
   if (whole) toks.forEach((t, k) => { if (t.i >= whole.index && t.i < whole.index + whole[0].length) used.add(k); });
 
   for (let i = 0; i < toks.length; i++) {
-    if (NEVER_FOOD.has(toks[i].t) || used.has(i)) continue;
+    if (used.has(i)) continue;
     const before = toks.slice(Math.max(0, i - 3), i).map(t => t.t);
     const foodContext = before.some(t => parseNumber(t) !== null || UNITS.has(stem(t)) || EAT_VERB.test(t)) &&
       !/^(s|so|k|ku|pri|od|u)$/.test(before[before.length - 1] || '');
     const hit = (custom && matchAt(custom, toks, i)) || matchAt(FOOD_INDEX, toks, i) ||
       (foodContext ? fuzzyFood(toks[i]) : null);
-    if (!hit) continue;
-    const item = hit.item;
+    // "plnené" samo jedlo nie je, "plnené papriky" áno
+    if (!hit || NEVER_FOOD.has(toks[i].t) && hit.stems.length === 1) continue;
     const len = hit.stems.length;
+    // "dva taniere kuracieho rizota": prívlastok hotového jedla, nie mäso navyše
+    const main = len === 1 && i + 1 < toks.length && /^(?:Kuracie prsia|Hovädzie mäso|Bravčové mäso|Morčacie mäso)$/.test(hit.item.name) && /(?:e|eho|ej|i|ov[aey]|ovu)$/.test(toks[i].t) ? matchAt(FOOD_INDEX, toks, i + 1) : null;
+    if (main && COMPLETE.test(main.item.name)) { out = blank(out, toks[i].i, toks[i].t.length); continue; }
+    // "120 g cestovín (vážené suché)": suché majú na 100 g viac než dvojnásobok
+    const dry = DRY[hit.item.name] && toks.slice(Math.max(0, i - 2), i + len + 5).some((t, k, l) => NOT_COOKED.test(t.t) && !l.slice(Math.min(k, i - Math.max(0, i - 2)), k).some(x => x.t === 'a'));
+    const item = dry && !hit.item.custom ? BY_NAME.get(DRY[hit.item.name]) || hit.item : hit.item;
 
     // "s tým mliekom" – odkaz na jedlo, ktoré už bolo zapísané; "k tomu pivo" je pridané
     if (i >= 2 && /^(s|so)$/.test(toks[i - 2].t) && /^(tym|tou|tej|tymi|tymto|touto)$/.test(toks[i - 1].t)) {
@@ -234,6 +253,9 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
       i += len - 1;
       continue;
     }
+    // "pizza so šunkou", "poke bowl s lososom": surovina je už započítaná
+    const inside = !item.drink && !item.custom && dish && COMPLETE.test(dish.item.name) && !ASIDE.test(item.name) && /^ (?:s|so|z|zo) (?:[a-z]+(?:ym|ou|ymi|im) )?$/.test(work.slice(dish.end, toks[i].i));
+    if (inside) { for (let k = i - 1; k < i + len; k++) used.add(k); i += len - 1; continue; }
     // "namiesto ryže", "nie s mliekom", "bez chleba"
     const gone = NOT_EATEN.test(toks[i - 1]?.t || '') || (NOT_EATEN.test(toks[i - 2]?.t || '') && /^(s|so|na|tej|toho|tych|varen\w*|biel\w*)$/.test(toks[i - 1].t));
     // "len s vodou" nie je nápoj navyše
@@ -300,6 +322,9 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
         // "pár hranoliek", "pár mandlí": hrsť, nie presne dva kusy
         grams = Math.round(item.portion * 0.4);
         used.add(j); sized = true; quantified = true;
+      } else if (n !== null && item.drink && !item.custom && /^0\.\d+$|^1\.5$/.test(toks[j].t)) {
+        // "0,3 kola", "0,5 piva": litre, nie zlomok pohára
+        grams = Math.round(n * 1000); used.add(j); explicit = true; quantified = true; weighed = true;
       } else if (n !== null) {
         grams = resolve(n, undefined);
         count = n;
@@ -320,6 +345,9 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
       if (toks[k]?.t === ';' && parseNumber(toks[k + 1]?.t) !== null) k++;
       const n = k < toks.length ? parseNumber(toks[k].t) : null;
       const un = k + 1 < toks.length ? UNITS.get(toks[k + 1].s) : undefined;
+      // "kofola 0,3", "pivo 0,5": pri nápoji sú to litre
+      if (grams === null && n !== null && !un && item.drink && free(k) && /^0\.\d+$|^1\.5$/.test(toks[k].t)) { grams = Math.round(n * 1000); used.add(k); explicit = true; quantified = true; weighed = true; }
+      else
       if (n !== null && un && free(k) && (grams === null || un.kind === 'amount')) {
         // "syr 100 g šunky": množstvo patrí ďalšiemu jedlu, ak to nemá vlastné za sebou
         const f = k + 2, next = f < toks.length && matchAt(FOOD_INDEX, toks, f);
@@ -428,8 +456,8 @@ export function foodEntry(hit: FoodHit, meal: MealType, date?: string): any {
   };
 }
 
-export const EAT_VERB = /\b(zjedol|zjedla|jedol|jedla|zjedli|vypil|vypila|pil som|pila som|ranajkoval\w*|obedoval\w*|veceral\w*|desiatoval\w*|olovrantoval\w*|papal\w*|zhltol|zhltla|dojedol|dojedla|najedol|najedla|schrumal\w*)\b/;
-export const LOG_VERB = /\b(mal som|mala som|mal som si|som si dal\w*|som mal|som mala|som si daval\w*|dal som si|dala som si|daval\w* som si|zapis|zapisat|pridaj|pridat|zaznamenaj|zaznac|uloz|dnes som mal\w*|bolo na|bol na|bola na)\b/;
+export const EAT_VERB = /\b(zjedol|zjedla|jedol|jedla|zjedli|vypil|vypila|pil som|pila som|ranajkoval\w*|obedoval\w*|veceral\w*|desiatoval\w*|olovrantoval\w*|papal\w*|zhltol|zhltla|dojedol|dojedla|najedol|najedla|schrumal\w*|vyjed(?:ol|la)|dopil|dopila|spucoval\w*|sprasknul\w*|spraskal\w*|natrepal\w*|zblajzol|zblajzla|do mna sup|padl[aoi] (?:mi )?(?:pri|za|do))\b/;
+export const LOG_VERB = /\b(mal som|mala som|mal som si|som si dal\w*|som mal|som mala|som si daval\w*|dal som si|dala som si|daval\w* som si|zapis|zapisat|pridaj|pridat|zaznamenaj|zaznac|uloz|dnes som mal\w*|bolo na|bol na|bola na|dopln|doplnit|dopis|dopisat|pripis|pripisat|zaloguj|zalogovat|zarataj|zapocitaj|nahod|prihod|hod mi tam|hod tam)\b/;
 
 export const FILLER = new Set(('som si sa mi ma to ten ta tu tam a aj i s so z zo na v vo do po pri k ku od pre len iba este uz dnes vcera rano vecer potom ' +
   'zjedol zjedla jedol jedla mal mala dal dala vypil vypila bol bola bolo dobre velmi trochu trosku pol nieco nejaky nejaku nejake ' +
@@ -449,7 +477,7 @@ export function unknownWords(work: string): number {
 export const LOOKUP_WORDS = /^(kolko|ake|aky|aka|aku|maju|obsahuj|bielkovin|protein|sacharid|tuk|cukr|hodnot|nutricn|zlozen|gram|porci|kusok|kus)/;
 
 /** Spôsob prípravy ("na grile", "pečené") nie je názov jedla. */
-export const COOKING_RE = /^(gril|pecen|pecie|varen|dusen|opekan|zapekan|surov|cerstv|domac|tepl|studen|rozmrazen)/;
+export const COOKING_RE = /^(gril|ugril|pecen|upecen|pecie|varen|uvaren|dusen|uduse|opekan|opecen|zapekan|zapecen|surov|cerstv|domac|tepl|studen|rozmrazen|natvrd|namakk|natrhan|nakrajan|instantn)/;
 
 export const NOT_FOOD = /^(hodin|minut|sekund|dn|den|tyzd|mesiac|rok|krat|raz|kg|km|kcal|kalori|percent|eur|krok|seri|opakovan)/;
 

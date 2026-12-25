@@ -3,6 +3,7 @@
 import { CoachContext, CoachEntries, CustomFood, EntryType, dayTotals } from '../src/app/ai/context';
 import { respond } from '../src/app/ai/engine';
 import { CatalogFile, loadCatalog } from '../src/app/ai/food-catalog';
+import { IntentFile, loadIntents } from '../src/app/ai/intent-model';
 import { entryName, portionOf, searchFoods } from '../src/app/ai/food-search';
 
 const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
@@ -10,11 +11,12 @@ const n = (v: number) => Math.round(v).toLocaleString('sk-SK');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let catalog: Promise<void> | null = null;
-/** Výrobky z obchodov, 0,5 MB. Sťahujú sa až pri prvom dotyku s poľom. */
-const loadFoods = () => catalog ??= fetch('/data/foods.json')
-  .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
-  .then((f: CatalogFile) => { loadCatalog(f); })
-  .catch(() => { catalog = null; });
+const file = (path: string) => fetch(path).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)));
+/** Výrobky z obchodov a rozpoznávač zámeru. Sťahujú sa až pri prvom dotyku s poľom. */
+const loadFoods = () => catalog ??= Promise.all([
+  file('/data/foods.json').then((f: CatalogFile) => { loadCatalog(f); }),
+  file('/data/intents.json').then((f: IntentFile) => { loadIntents(f); }).catch(() => undefined)
+]).then(() => undefined).catch(() => { catalog = null; });
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
 // --- Denník v pamäti ---------------------------------------------------------

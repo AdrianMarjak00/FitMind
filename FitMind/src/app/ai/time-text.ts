@@ -79,7 +79,7 @@ export function durations(text: string): Duration[] {
   return out.sort((a, b) => a.index - b.index);
 }
 
-const BED = '(?:(?:isiel|isla|siel|sla|chodim|som sla|som siel)(?: \\w+){0,3}? (?:spat|do postele)|spat som (?:isiel|isla|siel|sla)|lahol|lahla|zalahol|zalahla|lahnut\\w*|zaspal\\w*|zaspav\\w*|usnul\\w*|v posteli|spat|spal\\w*|spanok|spanie)';
+const BED = '(?:(?:isiel|isla|siel|sla|chodim|som sla|som siel)(?: \\w+){0,3}? (?:spat|do postele)|spat som (?:isiel|isla|siel|sla)|lahol|lahla|zalahol|zalahla|zadriemal\\w*|lahnut\\w*|zaspal\\w*|zaspav\\w*|usnul\\w*|v posteli|spat|spal\\w*|spanok|spanie)';
 const WAKE = '(?:vsta\\w*|zobud\\w*|zobudz\\w*|prebud\\w*|budik\\w*|budil\\w*|hore)';
 const AT = '(?:az |uz |asi |tak |cca |niekedy |presne )*(?:o|okolo|od|po|pred)';
 
@@ -88,9 +88,11 @@ export interface SleepSpan { hours: number; index: number; length: number; }
 /** "zaľahla som o 22:45 a vstávala o 6:15" → 7,5 h, aj cez polnoc. */
 export function sleepSpan(text: string): SleepSpan | null {
   const forms = [
-    new RegExp(`${BED}(?: \\w+){0,4}? ${AT} (${CLOCK})(?: [\\w;]+){0,6}? ${WAKE}(?: \\w+){0,4}? (?:az |uz |asi |tak )*(?:o|okolo|pred|po) (${CLOCK})`),
-    new RegExp(`${BED}(?: \\w+){0,4}? ${AT} (${CLOCK})(?: [\\w;]+){0,6}? (?:o|okolo|pred|po) (${CLOCK})(?: \\w+){0,3}? ${WAKE}`),
-    new RegExp(`${BED}(?: \\w+){0,4}? od (${CLOCK})(?: \\w+){0,2}? do (${CLOCK})`)
+    new RegExp(`${BED}(?: \\w+){0,4}? ${AT} (${CLOCK})(?: [\\w;]+){0,14}? ${WAKE}(?: \\w+){0,4}? (?:az |uz |asi |tak )*(?:o|okolo|pred|po) (${CLOCK})`),
+    new RegExp(`${BED}(?: \\w+){0,4}? ${AT} (${CLOCK})(?: [\\w;]+){0,14}? (?:o|okolo|pred|po) (${CLOCK})(?: \\w+){0,3}? ${WAKE}`),
+    new RegExp(`${BED}(?: \\w+){0,4}? od (${CLOCK})(?: \\w+){0,2}? do (${CLOCK})`),
+    // "ľahla som si o desiatej a spala do siedmej"
+    new RegExp(`${BED}(?: \\w+){0,4}? ${AT} (${CLOCK})(?: \\w+){0,4}? (?:spal\\w*|som spal\\w*|spanok)(?: \\w+){0,2}? do (${CLOCK})`)
   ];
   for (const re of forms) {
     const m = re.exec(text);

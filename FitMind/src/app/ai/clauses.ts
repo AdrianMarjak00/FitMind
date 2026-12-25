@@ -38,6 +38,19 @@ const MONTHS = ['januar', 'februar', 'marec|marca', 'april', 'maj', 'jun', 'jul'
 export const NUMBER_IN_DAYS = /\bpred (\d+|jednym|dvoma|dvomi|troma|tromi|styrmi|piatimi|siestimi)? ?(?:dnami|dnom)\b/;
 const DAY_WORDS: Record<string, number> = { jednym: 1, dvoma: 2, dvomi: 2, troma: 3, tromi: 3, styrmi: 4, piatimi: 5, siestimi: 6 };
 
+/** Dni písané bez predložky ako nadpis: "sobota 4 pivá, nedeľa 2 klobásky". */
+const BARE_DAYS: Array<[RegExp, string]> = [
+  [/^(?:nedela|nedelu)$/, 'v nedeľu'], [/^pondelok$/, 'v pondelok'], [/^utorok$/, 'v utorok'], [/^(?:streda|stredu)$/, 'v stredu'],
+  [/^stvrtok$/, 'vo štvrtok'], [/^piatok$/, 'v piatok'], [/^(?:sobota|sobotu)$/, 'v sobotu']
+];
+function bareDay(text: string, now: Date): When | null {
+  const m = /^(?:(?:a|aj|este|potom|vikend|no|tak|;) )*(\w+)(?=$| (?!je\b|bude\b|bola\b|bol\b|rano sa\b|az\b|a (?:streda|stvrtok|piatok|sobota|nedela)\b))/.exec(text);
+  const d = m ? BARE_DAYS.findIndex(([re]) => re.test(m[1])) : -1;
+  if (d < 0) return null;
+  const back = (now.getDay() - d + 7) % 7;
+  return back ? { daysAgo: back, label: BARE_DAYS[d][1] } : TODAY;
+}
+
 /** Deň, o ktorom text hovorí, alebo null, keď ho nespomína. */
 export function findWhen(text: string, now: Date, raw = text): When | null {
   if (/\bpredvcer/.test(text)) return { daysAgo: 2, label: 'predvčerom' };
@@ -64,7 +77,7 @@ export function findWhen(text: string, now: Date, raw = text): When | null {
     if (back <= 60) return back ? dated(back, now) : TODAY;
   }
   if (/\b(dnes|dneska|teraz|prave)\b/.test(text)) return TODAY;
-  return null;
+  return bareDay(text, now);
 }
 
 function dated(daysAgo: number, now: Date): When {
@@ -87,6 +100,7 @@ export function findMeal(text: string): Meal | null {
 /** Slová, ktorými sa začína nové jedlo dňa. Píšu sa s diakritikou aj bez nej. */
 const MEAL_START = /(?:na|k|ku)\s+(?:fr[uúiý]?[sš]tik\p{L}*|raňajk\p{L}*|ranajk\p{L}*|obedu?|desiat\p{L}*|olovrant\p{L}*|večer\p{L}+|vecer\p{L}+)(?!\p{L})|(?:raňajky|ranajky|obed|večera|vecera|desiata|olovrant)\s*[:\-–]|(?:ráno|rano|večer|vecer|poobede|doobeda|naobed)(?!\p{L})/iu;
 const DAY_START = /(?:včera|vcera|dneska|dnes|predvčerom|predvcerom|zajtra)(?!\p{L})/iu;
+const NAMED_DAY = /(?:v\s+|vo\s+)?(?:pondelok|utorok|stred[au]|štvrtok|stvrtok|piatok|sobot[au]|nede[ľl][au])(?!\p{L})/iu;
 const JOIN = /^(?:\s|,|a|aj|i|plus|potom|ale|tak|no)*$/i;
 
 /** Rozdelí vetu pred každým novým jedlom dňa, prípadne za ním, keď sa píše až po jedle ("rožok na raňajky"). */
@@ -97,7 +111,10 @@ function splitMeals(sentence: string): string[] {
   const loose = named.size > 1 && !/\b(?:po|pred|medzi|bez|alebo|ci|moj|moja|moje) (?:ranajky|desiata|obed|olovrant|vecera)\b/.test(plain);
   const START = loose ? `${MEAL_START.source}|(?:raňajky|ranajky|desiata|obed|olovrant|večera|vecera)(?!\\p{L})` : MEAL_START.source;
   // spätný pohľad (?<!…) staršie iPhony nepoznajú, preto sa znak pred slovom odráta
-  const re = new RegExp(`(^|[^\\p{L}])(?:(?:(?:${DAY_START.source})\\s+)?(?:${START})|(?:${DAY_START.source}))`, 'giu');
+  // "sobota 4 pivá, nedeľa 2 klobásky": veta sa dňom začína a menuje ich viac
+  const listed = (plain.match(/\b(?:pondelok|utorok|streda|stredu|stvrtok|piatok|sobota|sobotu|nedela|nedelu|vcera|dnes)\b/g) || []).length > 1 && /^(?:a |v |vo |tak |no )*(?:pondelok|utorok|streda|stredu|stvrtok|piatok|sobota|sobotu|nedela|nedelu)\b/.test(plain) && !/\b(?:alebo|ci|oproti|az|do)\b/.test(plain);
+  const DAY = listed ? `(?:${DAY_START.source})|(?:${NAMED_DAY.source})` : DAY_START.source;
+  const re = new RegExp(`(^|[^\\p{L}])(?:(?:(?:${DAY})\\s+)?(?:${START})|(?:${DAY}))`, 'giu');
   let m: RegExpExecArray | null;
   while ((m = re.exec(sentence))) marks.push({ at: m.index + m[1].length, end: m.index + m[0].length });
   if (!marks.length) return [sentence];
@@ -117,34 +134,49 @@ function splitMeals(sentence: string): string[] {
     const part = sentence.slice(from, mark.at);
     // "nálada dnes tak 4": samotné slovo ešte nie je myšlienka
     if (/^\s*(?:(?:a|moja|môj|moj) )?(?:nálad|nalad|stres|váh|vah|spán|span|krok)\p{L}*\s*$/iu.test(part)) continue;
+    // "pondelok večer 3 pivá": deň patrí k jedlu za ním
+    if (/^(?:a |v |vo |este )*(?:pondelok|utorok|streda|stredu|stvrtok|piatok|sobota|sobotu|nedela|nedelu)$/.test(norm(part))) continue;
+    // "deti dnes behali", "muž včera zjedol": podmet patrí k tomu, čo nasleduje
+    if (SUBJECT.test(norm(part))) continue;
     if (!JOIN.test(part.replace(/\p{L}+/gu, w => JOIN.test(w) ? '' : 'x'))) { out.push(part); from = mark.at; }
   }
   out.push(sentence.slice(from));
   return out;
 }
 
-const OTHERS = 'manzel|manzelka|zena|muz|frajer|frajerka|priatel|priatelka|partner|partnerka|syn|dcera|dcerka|synak|maly|mala|deti|decka|dieta|brat|sestra|segra|mama|mamka|mami|otec|oco|ocko|tato|tatko|rodicia|kolega|kolegyna|kolegovia|kamarat|kamaratka|kamosi|kamos|kamoska|babka|babicka|dedko|dedo|svokra|svokor|pes|macka|sused|susedka|sef|spolubyvajuci|spolubyvajuca|trener|trenerka|on|ona|oni';
+const OTHERS = 'manzel|manzelka|zena|muz|frajer|frajerka|priatel|priatelka|partner|partnerka|syn|dcera|dcerka|synak|deti|decka|dieta|brat|sestra|segra|mama|mamka|mami|otec|oco|ocko|tato|tatko|rodicia|kolega|kolegyna|kolegovia|kamarat|kamaratka|kamosi|kamos|kamoska|babka|babicka|dedko|dedo|svokra|svokor|starka|stara mama|stary otec|sefka|svagrova|teta|ujo|stryko|bratranec|sesternica|spoluziak|spoluziacka|polovicka|tchan|tchyna|pes|macka|sused|susedka|suseda|svagor|svagrina|vnuk|vnucka|vnucata|decko|mladsi|starsia|starsi|snubenec|snubenica|sef|spolubyvajuci|spolubyvajuca|trener|trenerka|on|ona|oni';
+const SUBJECT = new RegExp(`^(?:(?:a|ale|no|moj|moja|moje|nas|nasa|nase) )*(?:${OTHERS}|maly|mala)$`);
+/** "malý zjedol pol rožka", ale nie "a malá káva" */
+const THEIRS = new RegExp(`\\b(?:zjed\\w*|vypil\\w*|dojed\\w*|spapal\\w*|mal|mala|dal si|dala si) (?:mi |to |ho |ju |cel\\w* )?(?:(?:moj|moja|nas|nasa) )?(?:${OTHERS})\\b`);
+/** "kamoška ma prehovorila na zumbu": išli sme spolu */
+const DRAGGED = /\b(?:ma|nas|mna) (?:\w+ )?(?:prehovoril|vytiahl|zavolal|presvedcil|pozval|zobral|vzal|donutil|nahovoril|nalakal)\w*/;
+const LITTLE_RE = /(?:^|; |\ba |\bale )(?:(?:nas|nasa|ten|ta) )?(?:maly|mala|mlady|mlada) (?:(?:mi|si|dnes|vcera|zas|len|sa) )*(?:zjed|jed|vypil|pil|mal|dostal|dojed|chcel|nechcel|bol|behal|cvic|spal|papal|dal)\w*\b(?! som\b)/;
+/** "behali po ihrisku", "zjedli celú pizzu" bez "sme" hovorí o iných */
+const THEY = /\b(?:behali|cvicili|hrali|plavali|bicyklovali|tancovali|zjedli|jedli|vypili|pili)\b/;
 /** Niekto iný ako podmet: "manžel zjedol", nie "s manželom" ani "od mamy". */
 const OTHER_RE = new RegExp(`(?:^|; |\\ba |\\bale |\\bno )(?:dnes |vcera |rano |vecer |poobede |na \\w+ )*(?:(?:moj|moja|moje|nas|nasa|nase) )?(?:${OTHERS}) (?!som\\b)(?:\\w+ ){0,3}?\\w+(?:l|la|li|lo|je|uje|ju|a|i)\\b`);
 /** "ja", "som", "sme" – hovorím už o sebe. */
 const ME_RE = /\b(som|sme|ja|mne|vazim|citim|mam|dam|davam|jem|pijem|zapis|pridaj)\b/;
 
-const EAT = /\b(zjedol|zjedla|jedol|jedla|zjedli|vypil|vypila|pil|pila|ranajkoval\w*|obedoval\w*|veceral\w*|desiatoval\w*|olovrantoval\w*|papal\w*|zhltol|zhltla|dojedol|dojedla|najedol|najedla|ochutnal\w*|dal|dala|mal|mala|zobol|zobla|zobkal\w*|schrumal\w*|chrumal\w*)\b/;
-const COOKED = /\b(zabalil\w*|nachystal\w*|doniesol|doniesla|priniesol|priniesla|spravil\w*|kupil\w*|nakupil\w*|uvaril\w*|navaril\w*|upiekol|upiekla|napiekol|napiekla|varil\w*|piekol|piekla|pripravil\w*|objednal\w*|vyhodil\w*|zmrazil\w*|odlozil\w*|daroval\w*|dostal\w*|nakrajal\w*)\b/;
+const EAT = /\b(zjedol|zjedla|jedol|jedla|zjedli|vypil|vypila|pil|pila|ranajkoval\w*|obedoval\w*|veceral\w*|desiatoval\w*|olovrantoval\w*|papal\w*|zhltol|zhltla|dojedol|dojedla|najedol|najedla|ochutnal\w*|dal|dala|mal|mala|zobol|zobla|zobkal\w*|schrumal\w*|chrumal\w*|je vo mne|su vo mne|skoncil\w* vo mne|padl[aoi]? mi do zaludka)\b/;
+const COOKED = /\b(robil\w*(?= som (?:\w+ )?(?:det\w*|dec\w*|muz\w*|manz\w*|rodin\w*)\b)|zabalil\w*|nachystal\w*|doniesol|doniesla|priniesol|priniesla|spravil\w*|kupil\w*|nakupil\w*|uvaril\w*|navaril\w*|upiekol|upiekla|napiekol|napiekla|varil\w*|piekol|piekla|piekli|upiekli|napiekli|pripravil\w*|objednal\w*|vyhodil\w*|zmrazil\w*|odlozil\w*|daroval\w*|dostal\w*|nakrajal\w*)\b/;
 /** "kúpila som si kebab" cestou mestom je už aj zjedený kebab, nie nákup */
 const READY = /\b(?:som|sme) si (?:\w+ ){0,3}?(?:kup|objedn)\w*(?= ).*|\b(?:kup|objedn)\w* (?:som|sme) si\b.*/;
 const TO_GO = /\b(?:kebab|gyros|burger\w*|hamburger\w*|cheeseburger\w*|hranolk\w*|hot ?dog\w*|langos\w*|pizz\w*|baget\w*|sendvic\w*|toast\w*|croissant\w*|sisk[auy]|trdelnik\w*|zmrzlin\w*|kav[auy]|kavu|kavicku|latte|capp?u\w*|limonad\w*|sushi|wrap\w*|zemlu|zemla|menu|palacink\w*|parok v rozku|kremes\w*|kolac\w*|donut\w*)\b/;
 /** "nejedol som", "nedal som si", "vynechal som raňajky" */
-const NEGATED = /\bne(?:jed|zjed|mal|dal|pil|vypil|cvic|trenov|beh|bezal|bol|isiel|isla|siel|sla|sportov|stihol|stihla|ranajk|obed|vecer|spal|posil|plav|bicykl|mam\b|dam\b|jem\b|pijem\b|cvicim\b|citim\b|vazim\b)\w*|\bvynechal\w*|\bvratil\w*\b(?! (?:som )?sa\b)|\bposlal\w* (?:som )?spat|\bnechal\w*\b(?! (?:som )?si\b)|\bodmietol|\bodmietla|\bodolal\w*|\bziadn\w+ (?:pohyb|cvicen|trening|sport)/;
+const NEGATED = /\bne(?:jed|zjed|mal|dal|pil|vypil|cvic|trenov|beh|bezal|bol|isiel|isla|siel|sla|sportov|stihol|stihla|ranajk|obed|vecer|spal|posil|plav|bicykl|mam\b|dam\b|jem\b|pijem\b|cvicim\b|citim (?:sa|stres|ziadn)|vazim\b)\w*|\bvynechal\w*|\bvratil\w*\b(?! (?:som )?sa\b)|\bposlal\w* (?:som )?spat|\bnechal\w*\b(?! (?:som )?si\b)|\bodmietol|\bodmietla|\bodolal\w*|\bziadn\w+ (?:pohyb|cvicen|trening|sport)/;
 /** nedojedené sa zapíše, len menej */
 const PARTLY = /\bnedojed\w*|\bnedopil\w*/;
 
 /** kedysi dávno, nie dnes */
-const HABIT = /\b(kedysi|vlani|v lete|na jar|v mladosti|na strednej|na vysokej|minul\w* (?:rok\w*|leto|zimu)|pred (?:rokom|rokmi|mesiacom|mesiacmi|dovolenkou)|zvykol som|zvykla som|zvyknem|predtym som chodil\w*|ako (?:dieta|mlady|mlada))\b/;
+const HABIT = /\b(denne(?! menu)|tyzdenne|kazdy (?:den|vecer|vikend|tyzden)|kazde rano|jedavam|jedavame|dlhodobo|zvycajne|kedysi|vlani|v lete|na jar|v mladosti|na strednej|na vysokej|minul\w* (?:rok\w*|leto|zimu)|pred (?:rokom|rokmi|mesiacom|mesiacmi|dovolenkou)|zvykol som|zvykla som|zvyknem|predtym som chodil\w*|ako (?:dieta|mlady|mlada))\b/;
 /** "skoro som zjedol", "chcel som si dať": napokon sa to nestalo */
 const ALMOST = /\b(skoro som|takmer som|chcel som|chcela som|som chcel|som chcela|planoval\w* som|myslel\w* som si ze|mal\w* som (?:v plane|chut)|rozmyslal\w* som)\b/;
-const PLAN = /\b(chcem|chcel\w* by som|chcela by som|idem (?:si |sa |dnes |teraz |este |ist |zajtra )*\w+(?:at|it|et|ut|st)|pojdem|planujem|zajtra|pozajtra|mal\w* by som|chystam sa|rozmyslam|mam ist|oplati sa|mozem|idem si dat|dam|dame|zjem|vypijem|budem|budeme|buduci|dal\w* by som|mam chut|mal\w* chut|radsej by som|keby)\b/;
-export const ASKS = /^(?:a |ale |no |tak |prosim |ahoj |cau |este |hej |alebo |teda |potom |povedz mi )*((?:o|za|na|do) kolko|kolko|kelo|ako|co|aky|aka|ake|aku|akym|preco|naco|kedy|kde|kam|kto|ktor\w*|mozem|smiem|je |su |da sa|oplati|poradis|vies|navrhni|odporuc|porad|zostav|ukaz|povedz|zhrn(?!ut)|vypis|pripomen|chcem vediet|treba|mal\w* by som|mam (?:radsej|si|ist|jest)|vysvetli|porovnaj|spocitaj|vypocitaj)/;
+const PLAN = /\b(chcem|chcel\w* by som|chcela by som|idem (?:si |sa |dnes |teraz |este |ist |zajtra )*\w+(?:at|it|et|ut|st)|pojdem|planujem|zajtra|pozajtra|mal\w* by som|chystam sa|rozmyslam|mam ist|oplati sa|mozem|idem si dat|dam|dame|zjem|vypijem|budem|budeme|bude|budu|buduci|doprajem|doprajeme|pripravim|skusim|nalozim|(?:rad|rada|najradsej) by som|(?:ked|ak) budem|nas caka|caka nas|ma caka|idem (?:do|na|si|s)|ideme (?:do|na|si|s)|pojdeme|dame si|urobim|spravim|uvarim|upeciem|objednam|caka ma|v plane|chysta\w*|dal\w* by som|mam chut|mal\w* chut|radsej by som|keby)\b/;
+export const ASKS = /^(?:a |ale |no |tak |tu |mi |ze |prosim |prosim ta |ahoj |cau |este |hej |alebo |teda |potom |takze |lebo |pocuj |vies co |proste |akoze |dobry den |povedz mi )*(uved\b|rozpis\b|vymenuj|zrataj|odhadni|skontroluj|poskladaj|vymysli|najdi|v ktor\w+|z ktor\w+|zhodnot|vyhodnot|prepocitaj|pozri(?:te)?\b|hladam|staci|mam sa \w+(?:at|it|iet|ut)\b|(?:o|za|na|do) kolko|kolko|kelo|ako|co|aky|aka|ake|aku|akym|preco|naco|kedy|kde|kam|kto|ktor\w*|mozem|smiem|je |su |da sa|oplati|poradis|vies|navrhni|odporuc|porad(?!a|y|u|e)|zostav|ukaz|povedz|zhrn(?!ut)|vypis|pripomen|chcem vediet|treba|mal\w* by som|mam (?:radsej|si|ist|jest)|vysvetli|porovnaj|spocitaj|vypocitaj)/;
+
+/** Opytovacie slovo až na konci: "takže na 78 budem asi kedy", "mal som včera pivo alebo nie". */
+export const ASKS_LAST = /\w (?:kedy|kolko|preco|kde|ako|kolkokrat|alebo nie|ci nie|alebo (?:vobec |uplne )?nic|alebo ako|alebo co|co s tym|co s nimi|co z toho|co robit|co mam robit|(?:navarit|uvarit|spravit) co|kolko (?:kcal|spali\w*|spalim|som spalil\w*|to spali|to je|to ma|to robi))$/;
 
 /** Otázka schovaná vo vete: "neviem si spomenúť, čo som jedla v nedeľu", "zaujíma ma, koľko…" */
 export const INSIDE = /\b(?:neviem(?: si)?(?: uz)?(?: spomenut| vybavit)?|nepamatam(?: si)?|nespomeniem si|nespominam si|pozri(?: sa)?(?: mi)?|zisti(?: mi)?|zaujima ma|zaujimalo by ma|chcem vediet|chcel\w* by som vediet|napis mi|rada by som vedela|rad by som vedel)\b[^;]{0,12}?;? ?(?:,)? ?(?:co|kolko|kedy|ako|ci|aky|aka|ake) \w+/;
@@ -168,7 +200,10 @@ function sentences(message: string): Array<{ raw: string; question: boolean }> {
 }
 
 /** Slovo, ktorým sa začína nová myšlienka: "ale", "len", "takže". */
-const TURN = /^(?:ale|len|iba|lebo|pretože|pretoze|takže|takze|zato|no|tak)$/iu;
+/** "neskôr ešte dva plátky chleba", "v stredu mám hodinu tenisu" */
+const LATER_ON = /^(?:este )?(?:neskor|o (?:hodinu|hodinku|pol ?hodinu|chvilu|\d+ (?:min|hod)\w*))\b|\b(?:v|vo|cez|po|o) (?:pondelok|utorok|stredu|stvrtok|piatok|sobotu|nedelu|vikend|praci|robote|skole|hodinu|\w+ej)\b(?:.*\b)?(?:mam|mame)\b.*\b(?:trening|hodinu|hodinku|lekciu|zapas|futbal|tenis|jogu|pilates|plavanie|squash|gym|beh|legday)\b/;
+const PAST_ME = /\b(?:som|sme)\b|\w(?:al|ala|il|ila|el|ela|ol|la|li)\b/;
+const TURN = /^(?:ale|len|iba|lebo|pretože|pretoze|takže|takze|zato|no|tak|kým|kym|keďže|kedze)$/iu;
 
 /** Rozdelí časť vety na čiarkach, zátvorkách, spojkách a pred "a ja som…". */
 function clausesOf(part: string): string[] {
@@ -185,6 +220,7 @@ function clausesOf(part: string): string[] {
       cut(m.index, 1); verb = false;
     } else if (/^[()]$/.test(w) || /^\s/.test(w)) { cut(m.index, w.length); verb = false; }
     else if (TURN.test(w) && m.index > from && !(/^tak$/i.test(w) && /^\s*\d/.test(rest))) { cut(m.index); verb = false; }
+    else if (/^ja$/i.test(w) && m.index > from && /^\s+(?:som|sme)\s/i.test(rest)) { cut(m.index); verb = false; }
     else if (/^a$/i.test(w) && verb && /^\s(?:\S+\s){0,4}(?:som|sme|ja)(?:\s|$)/i.test(rest)) { cut(m.index); verb = false; }
     else if (/^(?:som|sme|\p{L}{2,}(?:[aeiyouáéíýóúô]l|la|li|lo))$/iu.test(w)) verb = true;
   }
@@ -192,7 +228,12 @@ function clausesOf(part: string): string[] {
   return out.filter(c => /[\p{L}\d]/u.test(c));
 }
 
-export function segment(message: string, now: Date): Segment[] {
+/** "dala som malému kašu": nakŕmila niekoho iného. */
+const FED = /\bdal\w* (?:som |sme )(?:\w+ )?(?:malemu|malej|synovi|synceku|dcere|dcerke|detom|deckam|dietatu|manzelovi|manzelke|muzovi|zene|frajerovi|frajerke|priatelovi|priatelke|psovi|psikovi|macke|mame|otcovi|ockovi|babke|dedkovi|vnukovi|vnucke|bratovi|sestre)\b/;
+
+export function segment(input: string, now: Date): Segment[] {
+  // "dala som malému kašu a sebe bagetu": druhá časť je moja
+  const message = input.replace(/\s+a\s+(?:pre\s+)?(?:sebe|seba)\s+/giu, ', dala som si ');
   const out: Segment[] = [];
   // "objednal som si burger, zjedol som pol": čo naozaj zjedol, hovorí iná veta
   const eaten = /\b(?:zjed\w*|nechal\w*|nedojed\w*|nezjed\w*|dojed\w*)\b/.test(norm(message));
@@ -201,7 +242,9 @@ export function segment(message: string, now: Date): Segment[] {
   for (const sentence of sentences(message)) {
     const first = out.length;
     const whole = norm(sentence.raw);
-    const asks = sentence.question || ASKS.test(whole) || INSIDE.test(whole);
+    const asks = sentence.question || ASKS.test(whole) || INSIDE.test(whole) || ASKS_LAST.test(whole);
+    // "babka si k obedu dala držkovú a chlieb": celá veta je o nej
+    const theirs = (OTHER_RE.test(whole) || THEIRS.test(whole)) && !DRAGGED.test(whole) && !/\b(?:som|sme|ja|mne|mi|ma|mam|mame|nas|nam|spolu|vsetci)\b/.test(whole);
     let state: Pick<Segment, 'skip' | 'future'> = { skip: '', future: false };
     let question = asks;
 
@@ -220,22 +263,29 @@ export function segment(message: string, now: Date): Segment[] {
         const text = norm(raw);
         if (!text) continue;
         if (several && days[i]) when = days[i]!;
-        const me = ME_RE.test(text), eats = EAT.test(text), other = (OTHER_RE.test(text) || !/\bspolu\b|\bkcal|kalori|\bnapisan|\buveden/.test(text) && /\b(?:mali|ponukali|priniesli|nukali|doniesli)\b/.test(text)) && !/\b(som|sme)\b/.test(text);
+        const me = ME_RE.test(text), eats = EAT.test(text), other = (FED.test(text) || OTHER_RE.test(text) || THEIRS.test(text) || LITTLE_RE.test(text) || !/\bspolu\b|\bkcal|kalori|\bnapisan|\buveden/.test(text) && /\b(?:mali|ponukali|priniesli|nukali|doniesli)\b/.test(text) || THEY.test(text) && !/\b(?:sme|spolu)\b/.test(whole)) && (!/\b(som|sme)\b/.test(text) || FED.test(text)) && !DRAGGED.test(text) && !/\b(?:mi|mne)\b.*\d ?krok/.test(text);
         const negated = NEGATED.test(text) && !PARTLY.test(text) && !/\bokrem\b/.test(text);
-        const plan = PLAN.test(text) && !(/\bzajtra\b/.test(text) === false && /\bdal\w* som si\b|\bzjed\w+ som\b/.test(text));
-        const bought = !eaten && READY.test(text) && TO_GO.test(text) && !/\b(?:domov|na neskor|na zajtra|do mraznick\w*|do chladnick\w*|lidl\w*|tesc\w*|kaufland\w*|bill[ae]|coop\w*|zasob\w*)\b/.test(text);
-        const cooked = COOKED.test(text) && !bought && !eats && !findMeal(text) && !/\ba (zjed|vypil)/.test(text);
+        // "bude to asi 300 g" je odhad množstva, nie plán
+        const plan = LATER_ON.test(text) && !PAST_ME.test(text) || PLAN.test(text.replace(/\bto (?:asi |tak )?bude\b|\bbude to\b/g, ' ')) && !(/\bzajtra\b/.test(text) === false && /\bdal\w* som si\b|\bzjed\w+ som\b/.test(text));
+        const bought = !eaten && READY.test(text) && TO_GO.test(text) && !/\b(?:schoval\w*|odlozil\w*|dam si|az po|neskor)\b/.test(whole) && !/\b(?:domov|na neskor|na zajtra|do mraznick\w*|do chladnick\w*|lidl\w*|tesc\w*|kaufland\w*|bill[ae]|coop\w*|zasob\w*)\b/.test(text);
+        const cooked = COOKED.test(text) && !/\b(?:klik|drep|brus|zhyb|plank|trening|seri|km\b|okruh|tabat)\w*/.test(text) && !bought && !eats && !findMeal(text) && !/\ba (zjed|vypil)/.test(text);
         const almost = ALMOST.test(text) && !/\bnakoniec\b.*\b(?:som|zjedol|zjedla)\b/.test(text);
-        if (other) state = { skip: 'other', future: false };
+        // "vnuk mi dal hodinky a tie mi narátali 6200 krokov": moje kroky
+        if (/\b(?:narata|namera|ukaza|napocita|natika|spocita)l\w*\b.*\d ?krok/.test(text)) state = { skip: '', future: false };
+        else if (other || theirs) state = { skip: 'other', future: false };
         else if (HABIT.test(text) && !/\b(?:dnes|dneska|vcera|predvcerom)\b/.test(text)) state = { skip: 'habit', future: false };
         else if (almost) state = { skip: 'negated', future: false };
         else if (negated) state = { skip: 'negated', future: false };
         else if (plan) state = { skip: '', future: true };
         else if (cooked) state = { skip: 'cooked', future: false };
+        // "dcéra raňajkovala iba kávu": veta sa rozdelila, hovorí sa stále o nej
+        else if (state.skip === 'other' && /^(?:len|iba)\b/.test(text) && !me && !/^(?:len|iba) (?:ja|mne)\b/.test(text)) { /* ostáva */ }
         else if (me || eats || bought || /^(?:ja|mne|len|iba|zato|okrem)\b/.test(text)) {
           state = { skip: '', future: false };
           if (asks && !sentence.question && eats && !ASKS.test(text)) question = false;
         }
+        // "mám slabé ramená, tak mi povedz nejaké cviky": otázka je až v ďalšej časti vety
+        if (i > 0 && !question && !eats && ASKS.test(text)) question = true;
         const last = out[out.length - 1];
         const same = last && last.when.daysAgo === when.daysAgo && last.meal === meal && last.skip === state.skip &&
           last.future === state.future && last.question === question;

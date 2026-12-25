@@ -2,6 +2,7 @@ import { When, findMeal, findWhen } from './clauses';
 import {
   CoachContext, DayTotals, Query, average, currentWeight, dayTotals, num, onDay, proteinTarget, sortByTime, targetCalories, toEntryDay
 } from './context';
+import { FOODS } from './food-db';
 import { ACTIVITY_INDEX, baseName, findFoods, matchAt, tokenize } from './food-text';
 import type { EngineResult } from './parse';
 import { norm, parseNumber, round, stem, toDate, tokens } from './text';
@@ -59,7 +60,7 @@ function metricOf(t: string): Metric | null {
   if (/\bnalad\w*|\bcitil\w* som sa/.test(t)) return 'mood';
   if (/\bstres\w*/.test(t)) return 'stress';
   if (/\bvah[auye]\b|\bvazil\w*|\bvazim|\bschudol|\bschudla|\bnechudn\w*|\bchudnem|\bpribral\w*|\bkil[oa]?\b/.test(t)) return 'weight';
-  if (/\bcvic\w*|\btrening\w*|\btrenov\w*|\bpohyb\w*|\bsport\w*|\baktivit\w*|\bodcvic\w*/.test(t)) return 'exercise';
+  if (/\bhyb(?:al|ala|ali|em|at)\b|\bcvic\w*|\bposil(?:n\w*|k\w*)|\bgym\w*|\bfitk\w*|\bfitnes\w*|\bbeh(?:al\w*|y|ov)?\b|\bbezal\w*|\bplaval\w*|\bbicyklov\w*|\bnabicykl\w*|\bnabehal\w*|\bodbehal\w*|\bnachodil\w*|\bmakal\w*|\bodmakan\w*|\bodcvicen\w*|\btrening\w*|\btrenov\w*|\bpohyb\w*|\bsport\w*|\baktivit\w*|\bodcvic\w*/.test(t)) return 'exercise';
   if (/\b(?:zjedol|zjedla|jedol|jedla|prijal\w*|najedol|najedla)\b/.test(t)) return /\b(?:co|ake|aky)\b/.test(t) ? 'items' : 'kcal';
   if (/\b(?:co|cim)\b.*\b(?:mal|mala|jedlo|raňajkoval|ranajkoval\w*|obedoval\w*|veceral\w*|pil|pila|vypil\w*)\b/.test(t)) return 'items';
   if (/\bco\b.*\bzapisan\w*|\bzapisan\w*.*\bco\b|\b(?:vypis|ukaz)\w* (?:mi )?(?:\w+ )?(?:dnes\w*|vcera\w*|zaznam\w*|dennik\w*)/.test(t)) return 'summary';
@@ -69,7 +70,7 @@ function metricOf(t: string): Metric | null {
 }
 
 /** Obdobie dní dozadu, alebo null. */
-function rangeOf(t: string, now: Date): { from: number; to: number; label: string } | null {
+export function rangeOf(t: string, now: Date): { from: number; to: number; label: string } | null {
   const last = /\bza (?:poslednych|posledne|posledny|uplynul\w*|minul\w*) (?:(\d+|\w+) )?(dni|dny|tyzden|tyzdne|mesiac|mesiace)\b/.exec(t) || /\bposledn\w+ (\d+|\w+) (dni|dny|tyzdne|mesiace)\b/.exec(t);
   if (last) {
     const n = last[1] ? parseNumber(last[1]) ?? 1 : /dni|dny/.test(last[2]) ? 7 : 1;
@@ -78,7 +79,20 @@ function rangeOf(t: string, now: Date): { from: number; to: number; label: strin
   }
   if (/\bminul\w* tyzd\w*/.test(t)) { const today = (now.getDay() + 6) % 7; return { from: today + 7, to: today + 1, label: 'minulý týždeň' }; }
   if (/\b(?:za|tento|cely|tohto|cez|v tomto|do) (?:tento )?tyzd\w*|\btyzdn[ea]\b|\btyzdenn\w*/.test(t)) return { from: 6, to: 0, label: 'za posledných 7 dní' };
+  if (/\bvikend\w*/.test(t) && !/\b(?:buduci|na|tento) vikend|\bzajtra\b/.test(t)) {
+    const dow = now.getDay(), sunday = dow === 6 ? 0 : dow, back = /\b(?:minul\w*|predosl\w*) vikend/.test(t) && (dow === 6 || !dow) ? 7 : 0;
+    return { from: (dow === 6 ? 0 : sunday + 1) + back, to: sunday + back, label: back ? 'minulý víkend' : 'cez víkend' };
+  }
   if (/\b(?:za|tento|posledny) mesiac/.test(t)) return { from: 29, to: 0, label: 'za posledný mesiac' };
+  // "za november", "v máji"
+  const month = /\b(?:za|v|vo|cez|cely|od) (?:minul\w* |cel\w* )?(januar|februar|marec|marc|april|maj|jun|jul|august|septemb|oktob|novemb|decemb)\w*/.exec(t);
+  if (month) {
+    const n = ['januar', 'februar', 'marec|marc', 'april', 'maj', 'jun', 'jul', 'august', 'septemb', 'oktob', 'novemb', 'decemb'].findIndex(x => x.split('|').includes(month[1]));
+    const year = now.getFullYear() - (n > now.getMonth() ? 1 : 0), ago = (d: Date) => Math.round((+new Date(now.getFullYear(), now.getMonth(), now.getDate()) - +d) / 86400000);
+    return { from: ago(new Date(year, n, 1)), to: Math.max(0, ago(new Date(year, n + 1, 0))), label: `za ${['január', 'február', 'marec', 'apríl', 'máj', 'jún', 'júl', 'august', 'september', 'október', 'november', 'december'][n]}` };
+  }
+  if (/\bminul\w* mesiac/.test(t)) { const first = now.getDate(); const prev = new Date(now.getFullYear(), now.getMonth(), 0).getDate(); return { from: first + prev - 1, to: first, label: 'minulý mesiac' }; }
+  if (/\bod zaciatku mesiaca|\btento mesiac|\bod prveho\b/.test(t)) return { from: now.getDate() - 1, to: 0, label: 'od začiatku mesiaca' };
   if (/\bposledn\w+ (?:dni|dny)\b|\bza (?:par|niekolko) dni/.test(t)) return { from: 6, to: 0, label: 'za posledných 7 dní' };
   return null;
 }
@@ -373,6 +387,31 @@ function didEat(ctx: CoachContext, t: string, when: When): string | null {
   return [`Áno, ${day}:`, ...foodList(ctx, list)].join('\n');
 }
 
+/** Staršie zápisy nemajú označený nápoj, vtedy rozhodne názov. */
+const isDrink = (e: any) => e.category === 'drink' || !!FOODS.find(f => f.name === baseName(String(e.name)))?.drink;
+
+/** Čo všetko je v denníku za obdobie, deň po dni; prípadne len nápoje. */
+function listRange(ctx: CoachContext, range: { from: number; to: number; label: string }, drinks: boolean): string {
+  const lines: string[] = [];
+  for (const d of recorded(ctx, 'food', range.from, range.to)) {
+    const list = entriesOn(ctx, 'food', d).filter(e => !drinks || isDrink(e));
+    if (list.length) lines.push(`  • ${dayTitle(d, ctx.now)}: ${list.map(e => e.name).join(', ')} – ${Math.round(list.reduce((s, e) => s + num(e.calories), 0))} kcal`);
+  }
+  if (!lines.length) return `${cap(range.label)} nemáš v denníku zapísan${drinks ? 'ý žiadny nápoj' : 'é žiadne jedlo'}.`;
+  return [`${drinks ? '🥤' : '🍽️'} ${cap(range.label)} máš zapísané:`, ...lines].join('\n');
+}
+
+/** Ktoré jedlá toho dňa či obdobia priniesli najviac kalórií, tuku, bielkovín… */
+function topItems(ctx: CoachContext, metric: Metric, from: number, to: number, label: string, least = false): string {
+  const m = metric === 'protein' || metric === 'carbs' || metric === 'fats' ? metric : 'kcal', key = m === 'kcal' ? 'calories' : m;
+  const list = ctx.entries.food.filter(e => { const d = toEntryDay({ timestamp: e.timestamp }, ctx.now); return d <= from && d >= to; }).sort((a, b) => (num(b[key]) - num(a[key])) * (least ? -1 : 1));
+  if (!list.length) return nothing('žiadne jedlo', label);
+  const sum = list.reduce((s, e) => s + num(e[key]), 0), value = (e: any) => `${round(num(e[key]), m === 'kcal' ? 0 : 1)} ${UNIT[m]}`;
+  const share = sum ? Math.round(num(list[0][key]) / sum * 100) : 0;
+  return [`🍽️ ${cap(label)} ${least ? 'najmenej' : 'najviac'} ${m === 'kcal' ? 'kalórií' : UNIT[m]!.slice(2)} ${least ? 'malo' : 'prinieslo'}: **${list[0].name}**, ${value(list[0])}${!least && share && list.length > 1 ? `, teda ${share} % z ${round(sum, 0)} ${UNIT[m]}` : ''}.`,
+    ...(list.length > 1 ? ['Potom nasleduje:', ...list.slice(1, 4).map(e => `  • ${e.name} – ${value(e)}`)] : [])].join('\n');
+}
+
 function overTarget(ctx: CoachContext, range: { from: number; to: number; label: string }): string {
   const target = targetCalories(ctx), days = recorded(ctx, 'food', range.from, range.to);
   if (!target) return 'Na to potrebujem tvoj denný cieľ. Doplň si v Nastaveniach vek, výšku a váhu.';
@@ -395,7 +434,7 @@ function result(text: string, q: Query): EngineResult {
 /** Koľko dní denníka treba načítať, aby sa dalo odpovedať. Bežne stačí týždeň. */
 export function historyDays(message: string, before?: Query): number {
   const t = norm(message), range = rangeOf(t, new Date()) || before?.range;
-  if (range && range.from > 6) return Math.min(range.from + 1, 60);
+  if (range && range.from > 6) return Math.min(range.from + 1, 92);
   if (before?.last) return 31;
   if (/\bnaposled\w*|\bkedy som\b|\bmesiac\w*|\bpred \w+ (?:dnami|tyzdn\w*)|\brekord\w*|\b\d{1,2}\. ?\d{1,2}\b/.test(t)) return 31;
   return /\bminul\w*|\bpredminul\w*|\b(?:dva|tri|2|3) tyzdn\w*/.test(t) ? 21 : 7;
@@ -409,10 +448,27 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
 
   // --- "a v pondelok?", "a stres?", "a na večeru?", "a čo som mal vtedy na obed?" ---
   const short = tokens(t).length <= 9;
-  const states = !question && (findFoods(t).hits.length > 0 || /\b(?:som|zapis|pridaj)\b/.test(t));
+
+  // --- "a ktoré jedlo z toho malo najviac?", "prečo som mal v nedeľu tak veľa tuku?" ---
+  const biggest = /\b(?:ktor\w*|co) (?:\w+ ){0,3}?(?:jedl\w*|polozk\w*|potravin\w*|vec|z toho|z nich|bol[ao]?|mal[ao]?|to)\b.*\b(?:najviac|najvacsi\w*|najkalorick\w*|najtucn\w*|najmenej)\b/.test(t) && !/\b(?:den|dni|kedy|jest|zjest|ma|maju|je|su|by)\b/.test(t);
+  const cause = /\b(?:preco|z coho|od coho|cim|v com)\b/.test(t) && /\b(?:vela|tolko|tak vysok\w*|vysok\w*|prilis|privela|viac)\b/.test(t) && /\b(?:som|bol[aoi]?|mal[aoi]?)\b/.test(t);
+  if (question && (biggest || cause) && !findFoods(t).hits.length) {
+    const m = metric && FOOD_METRICS.includes(metric) ? metric : before && FOOD_METRICS.includes(before.metric) ? before.metric : biggest ? 'kcal' : null;
+    if (m && (when || range || before || /\bdnes\b/.test(t) || biggest)) {
+      const span = range || (!when ? before?.range : undefined), ago = when?.daysAgo ?? before?.daysAgo ?? 0;
+      return result(topItems(ctx, m, span?.from ?? ago, span?.to ?? ago, span?.label ?? dayLabel(ago, ctx.now), /\bnajmenej\b/.test(t)), { metric: m, mode: 'day', ...(span ? { range: span } : { daysAgo: ago }) });
+    }
+  }
+  const states = !question && (/^(?:mood|stress|sleep|weight)$/.test(metric || '') && /\d/.test(t) && !when && !range || findFoods(t).hits.length > 0 || /\b(?:som|zapis|pridaj)\b/.test(t));
   if (before?.last && short && !states && /^(?:a|aj|no)\b/.test(t)) {
     const text = lastTime(ctx, t);
     if (text) return result(text, before);
+  }
+  // --- "a koľko som mal pred týždňom?", "a pred 4 týždňami?" po váhe ---
+  const back = before?.metric === 'weight' && short && !states ? /\bpred (?:(tyzdnom|mesiacom|rokom)|(\d+|dvoma|dvomi|troma|tromi|styrmi) (dnami|tyzdnami|mesiacmi))\b/.exec(t) : null;
+  if (back && (!metric || metric === 'weight' || !/kalor|kcal|jedol|jedla|prijem/.test(t))) {
+    const count = back[2] ? parseNumber(back[2]) ?? (/^dv/.test(back[2]) ? 2 : /^tr/.test(back[2]) ? 3 : 4) : 1, unit = back[1] || back[3];
+    return result(weightThen(ctx, count * (/^t/.test(unit) ? 7 : /^m/.test(unit) ? 30 : /^r/.test(unit) ? 365 : 1)), { metric: 'weight', mode: 'day' });
   }
   // --- "to je málo, nie?", "je to v poriadku?" ---
   if (before && short && !when && !meal && !findFoods(t).hits.length && /^(?:(?:a|no|hm+|ale) )*(?:to|je to|nie je to|je|neni)\b.*\b(?:malo|vela|privela|pomal\w*|rychl\w*|dobr\w*|zle|v poriadku|normaln\w*|ok|okej|dost|fajn|super|slabe)\b/.test(t)) {
@@ -453,7 +509,7 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
     return result(weightTrend(ctx, 30, false, true), { metric: 'weight', mode: 'day' });
   }
   if (/\b(?:kedy|ako dlho|za ako|kolko tyzdnov|kolko mesiacov|stihnem)\b.*(?:ciel|\bkg\b|\bkil|vah|dosiahn|schudn|budem|bude)/.test(t) && !/\bnaposled/.test(t) && (metric === 'weight' || /ciel|schudn|dosiahn/.test(t)) ||
-    /\b(?:chyba|ostava|zostava)\b.*\b(?:ciel\w* vah|do ciela)\b.*\bkedy\b/.test(t)) {
+    /\b(?:chyba|ostava|zostava)\b.*\b(?:ciel\w* vah|do ciela)\b.*\bkedy\b|\bna \d{2,3}\b.*\bbudem\b.*\bkedy\b|\bkedy\b.*\bbudem\b.*\bna \d{2,3}\b/.test(t)) {
     return result(weightTrend(ctx, 30, true), { metric: 'weight', mode: 'day' });
   }
   if (/\b(?:vah[auy]|vahou|kila)\b.*\b(?:meni|menila|vyvija\w*|klesa\w*|stupa\w*|hybe|trend\w*|vyvoj\w*)\b|\b(?:meni|menila|vyvija\w*|hybe|vyvoj\w*|trend\w*)\b.*\bvah/.test(t) && !/\bpreco\b/.test(t)) {
@@ -464,7 +520,7 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
   }
 
   // --- "koľko mi ešte chýba bielkovín?", "mám už dosť bielkovín?" ---
-  if (metric && !/\bco (?:by som |si |mam |este )*(?:mal\w* |si )*(?:dat|zjest|jest|uvarit|doplnit)\b/.test(t) && ['protein', 'carbs', 'fats', 'kcal'].includes(metric) && (!when || !when.daysAgo) && !range && !findFoods(t).hits.length &&
+  if (metric && !/\bco (?:by som |si |mam |este )*(?:mal\w* |si )*(?:dat|zjest|jest|uvarit|doplnit)\b/.test(t) && ['protein', 'carbs', 'fats', 'kcal'].includes(metric) && (!when || !when.daysAgo) && !range && !findFoods(t.replace(/\bprotein(?:y|u|ov|om|och|ami)?\b/g, ' ')).hits.length &&
     (/\b(?:chyba|ostava|zostava|zvysuje|treba (?:este )?doplnit)\b/.test(t) && /\bmi\b|\bmam\b|\beste\b/.test(t) && metric !== 'kcal' || /\bmam (?:\w+ ){0,3}(?:dost|malo|vela|splnen\w*)\b/.test(t))) {
     const q: Query = { metric, mode: 'day', daysAgo: 0 }, goal = metric === 'protein' ? proteinTarget(ctx) : metric === 'kcal' ? targetCalories(ctx) : 0;
     const have = Math.round(num(dayTotals(ctx, ctx.now)[KEY[metric]!]));
@@ -500,7 +556,9 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
   // --- najviac, najmenej ---
   const superlative = /\bnajviac\b|\bnajvacs\w*|\bnajdlhs\w*|\bnajvyss\w*|\bnajkalorick\w*|\bnajlepsi\w*|\brekord\w*/.test(t) ? 'max' : /\bnajmenej\b|\bnajmens\w*|\bnajkrats\w*|\bnajnizs\w*|\bnajhorsi\w*/.test(t) ? 'min' : null;
   if (superlative && (past || /\bktory\b|\bkedy\b/.test(t)) && !/\bktor\w* (?:jedl|potravin)/.test(t)) {
-    const m = metric || (/\bnalad/.test(t) ? 'mood' : 'kcal'), q: Query = { metric: m, mode: superlative, range: range || undefined };
+    // "ktorý deň som ich mal najviac?" po bielkovinách
+    const same = before && /\b(?:ich|toho|ho|z toho)\b/.test(t) ? before.metric : null;
+    const m = same || metric || (/\bnalad/.test(t) ? 'mood' : before && !/\b(?:jed\w*|zjed\w*|kalor\w*)\b/.test(t) ? before.metric : 'kcal'), q: Query = { metric: m, mode: superlative, range: range || undefined };
     return result(extremes(ctx, q), q);
   }
 
@@ -524,6 +582,12 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
   if (!range && metric && /\bkolko ?krat\b|\bkolkokrat\b|\bako casto\b/.test(t) && past) {
     const q: Query = { metric: 'exercise', mode: 'average', range: { from: 6, to: 0, label: 'za posledných 7 dní' } };
     return result(rangeAnswer(ctx, q), q);
+  }
+
+  // --- "čo som jedol cez víkend?", "pila som cez víkend niečo?" ---
+  if (range && range.from <= 14 && /\b(?:pil|pila|vypil\w*|jedol|jedla|zjed\w*|mal|mala)\b/.test(t) && !/\b(?:kolko|priemer\w*|viac|menej|najviac|najmenej)\b/.test(t) && (!metric || metric === 'items')) {
+    const drinks = /\b(?:pil|pila|vypil\w*)\b/.test(t), counted = howMany(ctx, t, range);
+    return result(counted || listRange(ctx, range, drinks), { metric: 'items', mode: 'day', range });
   }
 
   // --- jedol som dnes ovocie? ---
@@ -551,7 +615,7 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
 }
 
 /** "To je málo, nie?" po odpovedi z denníka. */
-function verdict(ctx: CoachContext, q: Query): string | null {
+export function verdict(ctx: CoachContext, q: Query): string | null {
   const ago = q.daysAgo ?? 0;
   if (q.metric === 'weight') {
     const list = sortByTime(ctx.entries.weight), first = list[0], last = list[list.length - 1];

@@ -11,7 +11,7 @@ import type { RegionalRow } from './food-regional';
 export const MORE_FOODS: RegionalRow[] = [
   // --- Orechy a semienka ---
   ['Mandle', 'mandle|mandla|mandli', 600, 21, 10, 51, 30, { pc: 1.2 }],
-  ['Kešu', 'kesu|kesu orechy|kasu|cashew', 580, 18, 28, 45, 30, { pc: 1.5 }],
+  ['Kešu', 'kesu|kesu orechy|cashew', 580, 18, 28, 45, 30, { pc: 1.5 }],
   ['Vlašské orechy', 'vlasske orechy|vlassky orech|vlasskych orechov', 680, 15, 11, 66, 30, { pc: 5 }],
   ['Lieskovce', 'lieskovce|lieskovec|lieskove orechy|lieskove oriesky', 640, 15, 11, 61, 30, { pc: 1.2 }],
   ['Arašidy', 'arasidy|arasidov|arasidi|burske orisky|solene arasidy|burske oriesky', 590, 26, 13, 49, 30, { pc: 1 }],
@@ -79,7 +79,7 @@ export const MORE_FOODS: RegionalRow[] = [
   ['Vianočné pečivo', 'vianocne pecivo|vianocne kolaciky|vianocne zakusky|vianocne cukrovi|cukrovi|drobne pecivo|zakusky z plechu', 460, 6, 55, 24, 60, { pc: 12 }],
   ['Kokosky', 'kokosky|kokoska', 440, 5, 50, 24, 36, { pc: 12 }],
   ['Salónky', 'salonky|salonka|saloniek', 440, 3, 62, 20, 36, { pc: 12 }],
-  ['Bobaľky s makom', 'bobalky|bobalky s makom|opekance|opekance s makom|pupaky|bobalky s kapustou', 300, 8, 48, 9, 200],
+  ['Bobaľky s makom', 'bobalky|bobalky s makom|opekance|opekance s makom|bobalky s kapustou', 300, 8, 48, 9, 200],
   ['Vianočná oblátka s medom', 'vianocna oblatka|vianocne oblatky|oblatka s medom|oblatky s medom', 370, 4, 82, 2, 10, { pc: 10 }],
   ['Rumové guľky', 'rumove gulky|rumova gulka|rumove gulicky', 430, 5, 55, 20, 40, { pc: 15 }],
 
@@ -95,7 +95,7 @@ export const MORE_FOODS: RegionalRow[] = [
   ['Žinčica', 'zincica|zincicu', 45, 3, 4.5, 1.8, 250, { d: true }],
   ['Skyr', 'skyr|skyru|biely skyr', 63, 11, 4, 0.2, 140, { pc: 140 }],
   ['Ovocný skyr', 'ovocny skyr|jahodovy skyr|vanilkovy skyr|cucoriedkovy skyr', 75, 9, 9, 0.2, 140, { pc: 140 }],
-  ['Tavený syr', 'taveny syr|tavene syry|tavenak|karicka|vesela krava|apetito|tavenych syrov', 260, 12, 5, 21, 34, { pc: 17 }],
+  ['Tavený syr', 'taveny syr|tavene syry|tavenak|syrokrem|syrokremom|karicka|vesela krava|apetito|tavenych syrov', 260, 12, 5, 21, 34, { pc: 17 }],
   ['Čerstvý syr', 'lucina|philadelphia|filadelfia|kremovy syr|smotanovy syr|cerstvy syr|zervé|natierkove maslo', 240, 6, 4, 22, 30],
   ['Parmezán', 'parmezan|parmezanu|parmazan', 400, 33, 1, 29, 10],
   ['Cheddar', 'cheddar|cedar|cedaru', 405, 25, 1, 34, 30, { sl: 20 }],
@@ -110,7 +110,7 @@ export const MORE_FOODS: RegionalRow[] = [
   ['Fašírka', 'fasirka|fasirky|fasiriek|karbonatok|karbonatky|karbanatek', 240, 16, 9, 15, 160, { pc: 80 }],
   ['Mäsové guľky', 'masove gulky|gulky v paradajkovej omacke|masove gulicky|kottbullar', 220, 14, 8, 15, 150, { pc: 25 }],
   ['Bravčová panenka', 'panenka|panenku|bravcova panenka|bravcove medailoniky|svieckovica', 140, 22, 0, 5, 150],
-  ['Bravčová kotleta', 'kotleta|kotletu|kotlety|bravcova kotleta|bravcove kare|karé', 230, 26, 0, 14, 150, { pc: 150 }],
+  ['Bravčová kotleta', 'kotleta|kotletu|kotlety|bravcova kotleta|bravcove kare|kare na grile', 230, 26, 0, 14, 150, { pc: 150 }],
   ['Špekačka', 'spekacka|spekacky|spekaciek|spekacik|spekaciky|opekacka|opekacky', 320, 11, 2, 30, 70, { pc: 70 }],
   ['Jaternica', 'jaternica|jaternicu|jaternice|jaternicka|jaternicky|hurka|hurku|hurky', 270, 12, 12, 19, 150, { pc: 150 }],
   ['Čevapčiči', 'cevapcici|cevapi|cevapcicov', 250, 16, 3, 19, 150, { pc: 25 }],
@@ -211,6 +211,7 @@ export const MORE_FOODS: RegionalRow[] = [
   ['Dresing', 'dresing|dressing|dresingu|cezar dresing|cesnakovy dresing|cesnakova omacka|jogurtovy dresing', 300, 1.5, 6, 30, 30],
   ['Tzatziki', 'tzatziki|tzaziky|cacik|cacky', 90, 4, 4, 6.5, 60],
   ['Guacamole', 'guacamole|gvakamole|avokadova natierka', 160, 2, 7, 14, 50],
-  ['Cukor', 'cukor|cukru|kryštalovy cukor|trstinovy cukor|hnedy cukor|kocka cukru|kocky cukru', 400, 0, 100, 0, 5, { sd: 5, pc: 4, sl: 4 }],
+  ['Mak', 'mlety mak|makova plnka|makova posypka', 525, 18, 28, 42, 15, { sl: 10 }],
+  ['Cukor', 'cukor|cukru|cukrom|kryštalovy cukor|trstinovy cukor|hnedy cukor|kocka cukru|kocky cukru', 400, 0, 100, 0, 5, { sd: 5, pc: 4, sl: 4 }],
   ['Olivový olej', 'olivovy olej|oliveho oleja|olivoveho oleja|olivovym olejom', 884, 0, 0, 100, 10]
 ];

@@ -114,7 +114,13 @@ export function fromPantry(ctx: CoachContext, hits: FoodHit[]): string {
   const recipes = cookFrom(ctx, names, Math.max(300, Math.min(700, left)));
   const lines = ['🍳 **Z toho, čo máš doma**', '', ...quick.slice(0, 3).map(q => `  • ${q}`),
     ...recipes.slice(0, 3 - Math.min(2, quick.length)).map(r => `  • **${r.meal.name}** – ${r.meal.calories} kcal, bielkoviny ${r.meal.protein} g${r.missing.length ? ` (ešte treba: ${r.missing.map(m => m.toLowerCase()).join(', ')})` : ''}`)];
-  if (lines.length === 2) lines.push('  • Najjednoduchšie je zohriať to na panvici s lyžicou oleja a pridať niečo s bielkovinami: vajce, tvaroh, syr, mäso alebo strukoviny.');
+  if (lines.length === 2) {
+    const low = names.map(n => n.replace(/ \(.*\)$/, '').toLowerCase());
+    const bases = low.filter(n => /zemiak|ryz|cestovin|pohank|kuskus|bulgur|pseno|kaš|gnocchi/.test(norm(n))), has = /tvaroh|syr|mas|prsi|sunk|fazul|sosovic|cicer|tofu|ryb|losos|jogurt/.test(all);
+    const rest = low.filter(n => !bases.includes(n));
+    lines.push(`  • **${cap(low.slice(0, 3).join(' + '))}**: ${bases.length ? `${bases[0]} uvar domäkka` : 'priprav si prílohu, zemiaky alebo ryžu'}${rest.length ? `, ${rest.slice(0, 3).join(' a ')} podus na lyžici oleja s cibuľou, asi 10–15 minút` : ', potom opeč na lyžici oleja s cibuľou'}. Ochuť rascou alebo cesnakom.`);
+    if (!has) lines.push('  • Pridaj niečo s bielkovinami: vajce, tvaroh, syr alebo strukoviny, zasýti ťa to na dlhšie.');
+  }
   if (target) lines.push('', left > 0 ? `Dnes ti ostáva ${left} kcal.` : 'Dnešný cieľ už máš naplnený, daj si radšej menšiu porciu.');
   lines.push('Nič som nezapísal. Keď to zješ, napíš mi, koľko toho bolo.');
   return lines.join('\n');
@@ -150,7 +156,8 @@ export function mealSuggestion(ctx: CoachContext, text: string, seen: string[] =
   const cap = /\b(?:do|max|maximalne|okolo|pod) (\d{3,4})(?: ?(?:kcal|kalori\w*|kal))?\b/.exec(text);
   const lighter = /\blahs|\blahk|\bmenej kalori|\bmensi/.test(text) ? 0.7 : 1;
   const budget = cap ? +cap[1] : target ? Math.round(Math.max(150, Math.min(left, target * share[type] * 1.15)) * lighter) : Math.round(500 * lighter);
-  const options = parseMenuOptions(text, ctx, excludedFoods(text));
+  // lacné jedlo nestojí na lososovi ani avokáde
+  const options = parseMenuOptions(text, ctx, excludedFoods(/\blacn|\busetr|\bza par eur/.test(text) ? `${text} ; bez lososa ; bez avokada ; bez mozzarelly ; bez hovadzieho ; bez kreviet` : text));
   const meals = suggestMeals(ctx, type, budget, 3, { ...options, avoid: seen });
   const lines = [`🍽️ **Tipy na ${MEAL_SK_ACC[type]}**`];
   if (target) {

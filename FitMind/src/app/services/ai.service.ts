@@ -5,6 +5,7 @@ import { CoachContext, CustomFood, EMPTY_ENTRIES, EntryType, Memory, PendingFood
 import { goalProgress, recommendations, weeklyReport } from '../ai/coach';
 import { EngineResult, respond } from '../ai/engine';
 import { historyDays } from '../ai/history';
+import { IntentFile, intentsReady, loadIntents } from '../ai/intent-model';
 import { toDate } from '../ai/text';
 import { FoodLookupService } from './food-lookup.service';
 import { FitDataService } from './fit-data.service';
@@ -93,6 +94,7 @@ export class AiService {
   private customFoodsUser = '';
   /** Neznáme jedlo, na ktorého kalórie sa tréner naposledy pýtal. */
   private pending: PendingFood | undefined;
+  private intentsLoading: Promise<void> | null = null;
   /** O čom bola reč v predošlej odpovedi, aby sa dalo nadviazať („a včera?“). */
   private memory: Memory | undefined;
 
@@ -104,8 +106,21 @@ export class AiService {
     return from(this.handleMessage(userId, message, conversationId));
   }
 
+  /** Naučený rozpoznávač zámeru (public/data/intents.json). Bez neho tréner funguje tiež, len menej vetám rozumie. */
+  private ensureIntents(): Promise<void> {
+    if (intentsReady()) return Promise.resolve();
+    this.intentsLoading ??= fetch('data/intents.json')
+      .then(res => res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status)))
+      .then((file: IntentFile) => { loadIntents(file); })
+      .catch(err => {
+        console.warn('[AI] rozpoznávač sa nepodarilo načítať', err);
+        this.intentsLoading = null;
+      });
+    return this.intentsLoading;
+  }
+
   private async loadContext(userId: string, withCatalog = true, span = 7): Promise<CoachContext> {
-    if (withCatalog) await this.lookup.ensureCatalog();
+    if (withCatalog) await Promise.all([this.lookup.ensureCatalog(), this.ensureIntents()]);
     const [profile, entries] = await Promise.all([
       this.data.getProfile(userId).catch(() => null),
       this.data.getCoachEntries(userId, span).catch(() => ({ ...EMPTY_ENTRIES }))

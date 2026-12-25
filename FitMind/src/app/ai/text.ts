@@ -38,8 +38,11 @@ export function norm(input: string): string {
     // zmiešané číslo: "1 1/2 pohára" je 1.5
     .replace(/(^| )(\d+) (\d)\/([2-9])(?![\d/])/g, (all, gap, whole, a, b) => +a < +b ? gap + round(+whole + a / b, 2) : all)
     // "dvadsaťpäť", "stopäťdesiat", "dvesto" číslicami; hodiny "štvrť na dvanásť" ostávajú
-    .replace(SPELLED, (all, h, t, u, teen, only, at, whole) => /\b(?:stvrt|tristvrte) na $/.test(whole.slice(0, at)) ? all
-      : String((HUNDREDS[h || only] || 0) + (TENS[t] || 0) + (UNIT_WORDS[u] || 0) + (TEENS[teen] || 0)))
+    .replace(SPELLED, (all, h, t, u, teen, h2, u2, only, at, whole) => /\b(?:stvrt|tristvrte) na $/.test(whole.slice(0, at)) ? all
+      : String((HUNDREDS[h || h2 || only] || 0) + (TENS[t] || 0) + (UNIT_WORDS[u || u2] || 0) + (TEENS[teen] || 0)))
+    // hlasom: "dvanásť tisíc krokov", "sedemdesiatjeden celých osem"
+    .replace(THOUSANDS, (_all, n) => String((UNIT_WORDS[n] ?? (n === 'desat' ? 10 : +n)) * 1000))
+    .replace(DECIMAL, (_all, a, b) => `${UNIT_WORDS[a] ?? (a === 'desat' ? 10 : a)}.${UNIT_WORDS[b] ?? b}`)
     .trim();
 }
 
@@ -48,7 +51,9 @@ const TENS: Record<string, number> = { dvadsat: 20, tridsat: 30, styridsat: 40, 
 const UNIT_WORDS: Record<string, number> = { jeden: 1, jedna: 1, dva: 2, dve: 2, tri: 3, styri: 4, pat: 5, sest: 6, sedem: 7, osem: 8, devat: 9 };
 const TEENS: Record<string, number> = { jedenast: 11, dvanast: 12, trinast: 13, strnast: 14, patnast: 15, sestnast: 16, sedemnast: 17, osemnast: 18, devatnast: 19 };
 const any = (o: Record<string, number>) => Object.keys(o).join('|');
-const SPELLED = new RegExp(`\\b(?:(${any(HUNDREDS)}) ?)?(?:(${any(TENS)})(?: ?(${any(UNIT_WORDS)}))?|(${any(TEENS)}))\\b|\\b(${any(HUNDREDS)})\\b`, 'g');
+const SPELLED = new RegExp(`\\b(?:(${any(HUNDREDS)}) ?)?(?:(${any(TENS)})(?: ?(${any(UNIT_WORDS)}))?|(${any(TEENS)}))\\b|\\b(${any(HUNDREDS)}) ?(${any(UNIT_WORDS)})\\b|\\b(${any(HUNDREDS)})\\b`, 'g');
+const THOUSANDS = new RegExp(`\\b(${any(UNIT_WORDS)}|desat|\\d{1,2}) ?tisic\\w*(?= krok| kcal| kalor)`, 'g');
+const DECIMAL = new RegExp(`\\b(${any(UNIT_WORDS)}|desat|\\d{1,3}) (?:cela|cele|celych) (${any(UNIT_WORDS)}|\\d)\\b`, 'g');
 
 const SUFFIXES = [
   'iach', 'iam', 'ami', 'ach', 'och', 'ovi', 'ych', 'ich', 'ymi', 'imi', 'eho', 'emu',

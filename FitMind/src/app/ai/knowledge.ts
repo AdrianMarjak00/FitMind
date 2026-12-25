@@ -1,6 +1,7 @@
 import {
   CoachContext, currentWeight, num, proteinTarget, targetCalories, tdee
 } from './context';
+import { MORE_TOPICS } from './knowledge-more';
 
 /**
  * Znalostná báza trénera. Každá téma má vzor (regex nad textom bez diakritiky)
@@ -18,7 +19,7 @@ export interface Topic {
 
 const w = (ctx: CoachContext) => currentWeight(ctx);
 
-export const TOPICS: Topic[] = [
+const BASE_TOPICS: Topic[] = [
   {
     id: 'weather', first: true,
     match: /\bpocasi\w*|\bpredpoved\w*|\bbude (?:zajtra |dnes |vonku )?(?:prsat|snezit|mrznut|pekne|zima)\b|\bkolko (?:je|bude) stupnov/,
@@ -165,7 +166,7 @@ export const TOPICS: Topic[] = [
   {
     id: 'lose',
     why: () => 'Telo siaha do zásob len vtedy, keď dostane menej energie, než spáli. Mierny deficit stačí: pri prísnej diéte strácaš aj svaly, rastie hlad a väčšina ľudí to nevydrží.',
-    match: /schudn|chudn|zhodit|zhadzov|spalit tuk|spalovanie tuk|dieta|dietu|redukci|kalorick\w* deficit/,
+    match: /schudn|(?:^|[^en])chudn|zhodit|zhadzov|spalit tuk|spalovanie tuk|dieta|dietu|redukci|kalorick\w* deficit/,
     answer: ctx => {
       const target = targetCalories(ctx);
       const maintenance = Math.round(tdee(ctx));
@@ -281,7 +282,7 @@ export const TOPICS: Topic[] = [
   {
     id: 'recovery',
     why: () => 'Vznikajú drobné poškodenia svalových vlákien pri nezvyklej záťaži. Pri oprave sval zosilnie, preto nabudúce bolí menej.',
-    match: /regenerac|pretren|boli\w* sval|stuhnut/,
+    match: /regener\w*|pretren|boli\w* sval|stuhnut/,
     answer: () =>
       '🛌 Svalovica je normálna reakcia na novú záťaž a do 2–4 dní sama odíde.\n\n  • ľahký pohyb (chôdza, bicykel) ju zmierni viac než ležanie\n  • dosť bielkovín a spánku\n  • teplá sprcha alebo sauna, jemný strečing\n  • tú istú partiu trénuj znova až o 48 hodín\n\nPri ďalších tréningoch bude slabšia. Ostrá, bodavá bolesť nie je svalovica – tú nechaj vyšetriť.'
   },
@@ -304,7 +305,8 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'workout-fuel',
-    match: /(pred|po) trening|(pred|po) cvicen|jedlo pred treningom/,
+    why: () => 'Plný žalúdok a šport si konkurujú o krv: tesne po jedle býva ťažoba, nafukovanie alebo pichanie v boku. Za jednu až tri hodiny sa jedlo stihne stráviť a energia je pripravená, keď ju potrebuješ.',
+    match: /(pred|po) trening|(pred|po) cvicen|jedlo pred treningom|\b(?:jest|zjest|jedl\w*|dat si|si dat)\b.*\b(?:pred|po) (?:nim|zapas\w*|behom|pretek\w*|maraton\w*|turnaj\w*)|\b(?:pred|po) (?:zapas\w*|behom|pretek\w*|turnaj\w*)\b.*\b(?:jest|zjest|jedl\w*|dat)\b/,
     answer: ctx => {
       const kg = w(ctx);
       const protein = kg ? `asi ${Math.round(kg * 0.3)} – ${Math.round(kg * 0.4)} g` : '20 – 40 g';
@@ -387,6 +389,9 @@ export const TOPICS: Topic[] = [
       '🥦 Vlákniny potrebuješ okolo 25–35 g denne – zasýti, pomáha tráveniu a drží stabilnú hladinu cukru.\n\nNajviac jej je v strukovinách, celozrnných obilninách, zelenine, ovocí, orechoch a semienkach. Pridávaj ju postupne a pi k tomu dosť vody.'
   }
 ];
+
+/** Konkrétnejšie témy majú prednosť pred všeobecnými. */
+export const TOPICS: Topic[] = [...MORE_TOPICS, ...BASE_TOPICS];
 
 export function findTopic(text: string, first = false): Topic | null {
   return TOPICS.find(t => (!first || t.first) && t.match.test(text)) || null;

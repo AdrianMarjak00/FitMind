@@ -71,6 +71,7 @@ function unknownDishes(text: string, hits: FoodHit[], ate: boolean): string[][] 
 /** Slová, ktoré môžu byť názvom jedla. */
 export const dishWords = (text: string) => tokens(text).filter(w => isContentWord(w) && w.length >= 4 && !NOT_DISH.test(w) && !VERB.test(w));
 
+const SHOP = /\b(?:v|vo|z|zo) (?:bill\w*|lidl\w*|tesc\w*|kaufland\w*|coop\w*|penny|terne|terna|fresh\w*|albert\w*|jednot\w*|krajn\w*|metre|metra|potravin\w*|obchod\w*)\b/g;
 /** Slová tesne vedľa jedla v tej istej časti vety, možno značka. */
 function beside(text: string, h: FoodHit, hits: FoodHit[]): string[] {
   if (h.item.catalog || h.item.custom || !h.end) return [];
@@ -78,7 +79,8 @@ function beside(text: string, h: FoodHit, hits: FoodHit[]): string[] {
   // slová pri inom jedle a pred číslom patria tomu druhému: "skyr vanilkový 140 g, hrsť čučoriedok"
   const from = Math.max(0, ...hits.filter(x => x !== h && x.end && x.end <= h.at).map(x => x.end));
   const to = Math.min(text.length, ...hits.filter(x => x !== h && x.end && x.at >= h.end).map(x => x.at));
-  const before = (text.slice(from, h.at).split(split).pop() || '').replace(/^.*\d\S*(?: (?:g|ml|kg|l|dcl|dkg|ks|x)\b)?/, ''), after = text.slice(h.end, to).split(split)[0];
+  // "kúpila som si v Bille bagetu": obchod je miesto, nie značka
+  const before = (text.slice(from, h.at).replace(SHOP, ' ; ').split(split).pop() || '').replace(/^.*\d\S*(?: (?:g|ml|kg|l|dcl|dkg|ks|x)\b)?/, ''), after = text.slice(h.end, to).replace(SHOP, ' ; ').split(split)[0];
   return tokens(`${before} ${after}`.replace(/\b(?:od|znack\w*|firmy)\b/g, ' ')).filter(w => isContentWord(w) && !NOT_DISH.test(w) && !VERB.test(w)).slice(0, 2);
 }
 
@@ -159,7 +161,8 @@ export function detectFood(p: Parse, ctx: CoachContext, original: string): void 
   const guesses: Array<{ words: string[]; guess: typeof GUESSES[number] }> = [];
   if (wantsLog && !unknown.length && explicitKcal === null && (hits.length > 0 || p.ate)) {
     const taken = new Set(hits.filter(h => h.item.catalog).flatMap(h => tokens(h.item.name)));
-    for (const words of unknownDishes(scan.work, hits, p.ate)) {
+    // "v jedálni zas málo mäsa" je sťažnosť, nie jedlo
+    for (const words of unknownDishes(scan.work.replace(/\b(?:zas\w* |opat )?(?:malo|primalo|vela|privela) (?:mas\w*|omack\w*|zelenin\w*|syra)\b/g, w => ' '.repeat(w.length)), hits, p.ate)) {
       if (words.every(w => taken.has(w))) continue;
       const found = catalogFind(words);
       if (found) { hits.push(catalogHit(found, 1)); p.fromCatalog = true; p.estimated = true; continue; }
@@ -205,6 +208,8 @@ export function detectFood(p: Parse, ctx: CoachContext, original: string): void 
   // neznáme jedlo s uvedenými kalóriami: "zjedol som langoš 600 kcal"
   if (!hits.length && explicitKcal !== null && explicitKcal > 0 && explicitKcal < 6000 && wantsLog) {
     if (p.actions.some(a => a.kind === 'save' && a.type === 'exercise') && !p.ate) return;
+    // "hodinky hlásia 720 kcal", "denne 3 jedlá, 2000 kcal" nie je jedlo
+    if (/\b(?:hodink\w*|naram\w*|garmin\w*|appk\w*|aplikaci\w*|tvrdi\w*|hlasi\w*|denne|limit\w*|ciel\w*|spalil\w*|spalen\w*|vypal\w*|strav\w*|cim|naplnim|vymysli\w*|porad(?:te|is|il\w*)?)\b|\bnieco\b.*\bdo \d/.test(p.full)) return;
     const label = dishName(original);
     const count = kcals[0].each ? parseNumber(tokens(p.work).find(w => parseNumber(w) !== null)) ?? 1 : 1;
     const amount = /(\d+(?:\.\d+)?) ?(g|ml)\b/.exec(p.work);

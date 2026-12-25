@@ -18,6 +18,12 @@ export interface EngineResult {
   intent: string;
   /** Engine otázke nerozumel – môže ju prevziať voliteľný LLM. */
   fallback?: boolean;
+  /** Odpoveď nadväzuje na predošlý rozhovor, preto ju rozpoznávač zámeru neopravuje. */
+  firm?: boolean;
+  /** Pri zápise s otázkou: na čo ešte odpovedal. */
+  also?: string;
+  /** Hodnoty potraviny, na ktorú sa človek výslovne nepýtal. */
+  weak?: boolean;
   /** Neznáme jedlo, na ktorého kalórie sa tréner práve opýtal. */
   pending?: PendingFood;
   /** O čom bola reč, aby sa dalo nadviazať („a koľko má bielkovín?“). */
@@ -69,6 +75,7 @@ export interface Note { text: string; when: When; meal?: MealType | null; }
 export interface Parse {
   work: string;          // text s vymaskovanými už spracovanými časťami
   full: string;          // normalizovaný text tejto časti správy
+  whole: string;         // normalizovaná celá správa
   /** používateľ v správe povedal, že niečo jedol, vypil alebo chce zapísať */
   ate: boolean;
   logs: boolean;

@@ -65,9 +65,12 @@ function likeFood(text: string, ctx: CoachContext): FoodHit | null {
   return hits.length === 1 || (hits.length && /\bako\b|\bpodobn/.test(text)) ? hits[0] : null;
 }
 
-const WHY = /^(?:(?:a|ale|no|aha|hm+|ok|dobre) )*(?:preco|naco|z akeho dovodu|aky je dovod|a dovod|z coho|na zaklade coho|ako si na to prisiel|ako to vies|odkial to mas)(?: (?:to|tak|az|prave|zrovna|je|prave|tolko|tolko|vela|vlastne|akoze|by|som|mal\w*|vies|mas|si|zobral|prisiel|to je|toto|asi|by to|malo|byt))*$/;
+const WHY = /^(?:(?:a|ale|no|aha|hm+|ok|dobre) )*(?:preco|naco|z akeho dovodu|aky je dovod|a dovod|z coho|na zaklade coho|ako si na to prisiel|ako to vies|odkial to mas)(?: (?:to|tak|az|prave|zrovna|je|prave|tolko|tolko|vela|vlastne|akoze|by|som|mal\w*|vies|mas|si|zobral|prisiel|to je|toto|asi|by to|malo|byt|\d+|g|gram\w*|kcal|kalori\w*|bielkovin\w*|litr\w*|hodin\w*|denne|na|den|za))*$/;
 
-function why(ctx: CoachContext, memory: Memory): string {
+export function why(ctx: CoachContext, memory: Memory, said = ''): string {
+  // "a prečo práve 150 g denne?" sa pýta na bielkoviny, nech bola reč o čomkoľvek
+  if (/\d+ ?(?:g|gram\w*)\b|\bbielkovin/.test(said)) return why(ctx, { topic: 'data', query: { metric: 'protein', mode: 'day' } });
+  if (/\d+ ?(?:kcal|kalori\w*)\b/.test(said) && memory.topic !== 'nutrition') return why(ctx, { topic: 'energy' });
   const topic = TOPICS.find(t => t.id === memory.topic);
   if (topic?.why) return topic.why(ctx);
   if (memory.query?.metric === 'protein' && (memory.topic === 'data' || memory.topic === 'today')) {
@@ -93,8 +96,14 @@ export function followUp(message: string, full: string, ctx: CoachContext, quest
   const memory = ctx.memory, count = tokens(full).length;
   const names = memory?.foods?.length ? memory.foods : (ctx.lastBatch || []).filter(r => r.type === 'food').map(r => String(r.data.name));
 
-  if (memory && WHY.test(full)) return { text: why(ctx, memory), actions: [], intent: 'why', memory };
+  if (memory && WHY.test(full)) return { text: why(ctx, memory, full), actions: [], intent: 'why', memory };
   if (NOTHING.test(full) && !question) return { text: 'V poriadku, nechávam to tak. Keď budeš chcieť niečo zapísať alebo poradiť, napíš mi.', actions: [], intent: 'ok', memory };
+
+  // --- "už 3 týždne a tŕpne mi aj noha" po bolesti: toto už patrí lekárovi ---
+  if (memory && /^(?:back|injury|headache|stomach|soreness)$/.test(memory.topic) && count <= 22 && !EAT_VERB.test(full) &&
+    /\btrpn\w*|\bbrni\w*|\bslabn\w*|\bvystreluj\w*|\bmravc\w*|\bnecitim\b|\bopuch\w*|\bhoruck\w*|\bteplot\w*|\bkrv\w*|\bzhorsuj\w*|\bhorsi\w* sa|\bcoraz horsie|\bnespim\b|\bv noci (?:ma |to )?(?:bud|bol)\w*|\b(?:\d+|dva|tri|styri|par|niekolko) (?:tyzd\w*|mesiac\w*)|\btyzden\b|\bmesiac\b|\bneprechadza|\bneprestava/.test(full)) {
+    return { text: '🩺 Toto už neriešme cvikmi, objednaj sa k **lekárovi**. Bolesť, ktorá trvá týždne, zhoršuje sa alebo sa k nej pridá tŕpnutie či slabosť, má mať vyšetrenie, prípadne ťa pošle k neurológovi alebo fyzioterapeutovi.\n\n  • dovtedy nedvíhaj ťažké veci a vynechaj cviky, pri ktorých to bolí\n  • chôdza a poloha, v ktorej to povolí, sú v poriadku\n\n⚠️ Ak necitlivie rozkrok, nevieš udržať moč, noha či ruka rýchlo slabne alebo máš vysokú horúčku, choď na pohotovosť hneď alebo volaj **155**.', actions: [], intent: 'topic:injury', memory };
+  }
 
   // --- "a môžem zajtra behať?" po bolesti ---
   if (memory?.topic === 'injury' && count <= 14 && /\b(?:mozem|smiem|mam|mozno|kedy|zajtra|dnes|vadi|skusit|pojdem|cvicit|behat|trenovat|chodit|bicykl\w*|plavat)\b/.test(full) && !EAT_VERB.test(full) && (question || /\bmozem\b|\bzajtra\b/.test(full))) {
@@ -110,18 +119,18 @@ export function followUp(message: string, full: string, ctx: CoachContext, quest
   }
 
   // --- otázka na jedlo, o ktorom je reč: "koľko to má kalórií?", "a bielkovín?", "čo je lepšie?" ---
-  if (names.length && count <= 9 && !memory?.query) {
+  if (names.length && count <= 16 && !memory?.query) {
     const own = findFoods(full, customIndex(ctx.customFoods)).hits;
     const hits = names.map(n => hitFromName(n, ctx)).filter((h): h is FoodHit => !!h);
     const result = (list: FoodHit[], text: string): EngineResult => ({ text, actions: [], intent: 'nutrition', memory: { topic: 'nutrition', foods: list.map(nameOf) } });
-    if (hits.length && !own.length && !findActivities(full).length) {
+    if (hits.length && !own.length && count <= 9 && !findActivities(full).length) {
       if (hits.length > 1 && /\b(?:lepsi\w*|vhodnejsi\w*|zdravsi\w*|menej|viac|ktor\w*|rozdiel|vyhrava)\b/.test(full) && question) return result(hits, compareFoods(hits, full));
       const nutrient = /kalori|\bkcal\b|bielkovin|protein|sacharid|cukr|\btuk|hodnot|zivin/.test(full);
       if (nutrient && (/\b(?:to|ma|maju|mal[aoi]?|v tom|je v)\b/.test(full) && /\bkolko|\bake|\baka|\baky/.test(full) || /^(?:(?:a|aj|co|kolko|ake|no) )*(?:kalori\w*|kcal|bielkovin\w*|protein\w*|sacharid\w*|cukr\w*|tuk\w*)$/.test(full)) &&
         !/\b(?:dnes|denne|mam|mozem|vcera|ostava|zostava|chyba|potrebujem|som)\b/.test(full)) return result(hits, nutritionLookup(hits, askedNutrient(full), memory?.topic === 'nutrition'));
     }
     // "a ryža?" po otázke na zemiaky: rovnaké množstvo, nech sa to dá porovnať
-    if (memory?.topic === 'nutrition' && own.length && question && /^(?:a|aj|co|no)\b/.test(full) && !EAT_VERB.test(full) && !/\b(?:je|su|mam|mozem)\b/.test(full)) {
+    if (memory?.topic === 'nutrition' && count <= 9 && own.length && question && /^(?:a|aj|co|no)\b/.test(full) && !EAT_VERB.test(full) && !/\b(?:je|su|mam|mozem)\b/.test(full)) {
       const last = hits[hits.length - 1];
       for (const h of own) if (!h.explicit && !h.sized && last && last.grams === 100) h.grams = 100;
       return { ...result([...hits.filter(h => !own.some(o => o.item === h.item)), ...own].slice(-4), nutritionLookup(own, askedNutrient(full))) };
@@ -133,6 +142,13 @@ export function followUp(message: string, full: string, ctx: CoachContext, quest
       const h = hits[0];
       h.grams = Math.round(unit?.kind === 'amount' ? amount * unit.value : unit?.kind === 'slice' ? amount * (h.item.slice ?? 25) : !unit && amount >= 20 ? amount : amount * (h.item.piece ?? h.item.portion));
       return { text: '', actions: [], intent: 'repeat', memory: { topic: 'nutrition', foods: [nameOf(h)] } };
+    }
+    // "ok neskoro, už som ho zjedla, zapíš mi ho", "jednu porciu zapíš, mala som ich na obed": v engine sa doplní deň a jedlo dňa
+    if (memory?.topic === 'nutrition' && hits.length && !own.length && !question && !/\bne(?:zapis|zjed|jed|mal|dal)\w*/.test(full) &&
+      (/\b(?:zapis|zapisat|pridaj|uloz|zaznac|zaznamenaj|dopis|pripis)\b/.test(full) || /\b(?:zjed\w*|mal\w*|dal\w*|vypil\w*) som (?:si )?(?:ho|ju|ich|to|z neho|z nej)\b|\bsom (?:si )?(?:ho|ju|ich|to) (?:\w+ )?(?:zjed\w*|mal\w*|dal\w*|vypil\w*)\b/.test(full))) {
+      const times = /\b(?:pol|polovic\w*)\b/.test(full) ? 0.5 : /\bdve porcie\b|\bdvojit/.test(full) ? 2 : 1;
+      hits.forEach(h => { h.grams = Math.round(h.grams * times); });
+      return { text: '', actions: [], intent: 'repeat', memory: { topic: 'nutrition', foods: hits.map(nameOf) } };
     }
     // "zapíš to" po otázke na potravinu
     if (memory?.topic === 'nutrition' && hits.length && !own.length && /^(?:(?:a|ano|tak|dobre|prosim|ok|hej) )*(?:zapis|pridaj|uloz|daj)\w*(?: (?:mi|si|to|ich|ho|ju|tam|do dennika|prosim))*$/.test(full)) {

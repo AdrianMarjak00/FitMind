@@ -10,6 +10,7 @@
     "test": "tsc -p tsconfig.landing.json && vitest run",
     "test:watch": "vitest",
     "build:foods": "node scripts/build-food-catalog.mjs",
+    "train:intents": "node scripts/train-intents.mjs",
     "build:landing": "node scripts/build-landing.mjs",
     "build:native": "ng build --configuration production,native"
   },
