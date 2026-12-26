@@ -44,6 +44,10 @@ export interface Memory {
   said?: string;
   /** záznamy vymazané v predošlej správe, aby sa dali vrátiť */
   removed?: Array<{ type: EntryType; data: any }>;
+  /** všetko, čo sa v tomto rozhovore zmazalo, od najnovšieho; „vráť ryžu“ platí aj po ďalších otázkach */
+  trash?: Array<Array<{ type: EntryType; data: any }>>;
+  /** čo sa v denníku menilo naposledy: mazanie, alebo zápis či oprava */
+  last?: 'cut' | 'save';
   /** obmedzenia zapamätané v predošlej správe, aby ich „vymaž to“ zrušilo */
   diets?: string[];
   /** už povedal, že nevidí profil */
@@ -52,6 +56,8 @@ export interface Memory {
   baby?: Record<string, unknown>;
   /** zdravotné okolnosti povedané v tomto rozhovore (health.ts), platia aj pre ďalšie odpovede */
   health?: string[];
+  /** alergia niekoho iného („syn má alergiu na mlieko“), aby platila aj pre „a syr?“ */
+  theirs?: string[];
 }
 
 /** Otázka na vlastný denník. */
@@ -150,10 +156,10 @@ export function targetCalories(ctx: CoachContext): number {
 export const leastCalories = (ctx: CoachContext): number => ctx.profile?.gender === 'male' ? 1500 : 1200;
 
 /** Prečo sa tomuto človeku nemá počítať deficit; null, keď môže. */
-export type Careful = 'pregnant' | 'nursing' | 'eating' | 'minor' | 'thin';
+export type Careful = 'recovering' | 'pregnant' | 'nursing' | 'eating' | 'minor' | 'thin';
 export function careful(ctx: CoachContext): Careful | null {
   const health = healthOf(ctx.profile, ctx.health || ctx.memory?.health), age = num(ctx.profile?.age), b = bmi(ctx);
-  return health.has('pregnant') ? 'pregnant' : health.has('nursing') ? 'nursing' : health.has('eating') ? 'eating' : age && age < 18 || health.has('minor') ? 'minor' : b && b < 18.5 ? 'thin' : null;
+  return health.has('recovering') ? 'recovering' : health.has('pregnant') ? 'pregnant' : health.has('nursing') ? 'nursing' : health.has('eating') ? 'eating' : age && age < 18 || health.has('minor') ? 'minor' : b && b < 18.5 ? 'thin' : null;
 }
 
 /** Cieľová váha z profilu, pri ktorej by bola podváha. */

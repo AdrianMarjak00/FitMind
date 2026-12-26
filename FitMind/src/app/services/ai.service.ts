@@ -230,7 +230,7 @@ export class AiService {
         if (result.replaced) this.replaced.set(batch[0].id, result.replaced);
       }
       if (unsaid) {
-        text = text.replace(/\n*🔖[\s\S]*$/u, '').replace(/^(?:✅ Dobre, (?:\*\*|tehotenstvo|dojčenie)|💚 Gratulujem!)[\s\S]*$/u, '') + '\n\n⚠️ Do profilu sa mi to teraz nepodarilo uložiť. Skontroluj pripojenie na internet a napíš mi to ešte raz.';
+        text = text.replace(/\n*🔖[\s\S]*$/u, '').replace(/^(?:✅ Dobre, (?:\*\*|tehotenstvo|dojčenie)|💚 (?:Gratulujem!|Dobre, denný cieľ)|🤰 Rozumiem to tak)[\s\S]*$/u, '') + '\n\n⚠️ Do profilu sa mi to teraz nepodarilo uložiť. Skontroluj pripojenie na internet a napíš mi to ešte raz.';
         text = text.trim();
       }
       if (kept) {

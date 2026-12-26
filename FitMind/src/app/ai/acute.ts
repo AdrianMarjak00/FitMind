@@ -17,7 +17,7 @@ const TOOK = '(?:zjed\\w*|jedl[ao]|zobral\\w*|zobrat|prehltl\\w*|uzil\\w*|vzal\\
 const PACK = new RegExp(`\\b${TOOK} (?:\\w+ ){0,5}?(?:krabick\\w*|platick\\w*|plat[ao]|balen\\w*|flasticku|hrst\\w*|privela|prilis vela|vela|kopu|kopec|vsetky) (?:\\w+ ){0,3}?${PILLS}`);
 const MANY = new RegExp(`\\b${TOOK} (?:\\w+ ){0,4}?(\\d{1,3}|osem|devat|desat) (?!g |mg |ml |gram)(?:\\w+ )?${PILLS}`);
 const OVERDOSED = /\bpredavkoval\w* (?:som )?(?:sa|liek)|\b(?:som )?sa (?:\w+ )?predavkoval\w*/;
-const POISON = /\b(?:vypil\w*|zjed\w*|napil\w*|prehltl\w*) (?:\w+ ){0,4}?(?:sav[oa]\b|cistiac\w*|odvapnova\w*|umyvac\w* prostr\w*|saponat\w*|jar na riad|nemrznuc\w*|benzin\w*|riedidl\w*|gombikov\w* bater\w*|baterk\w*|bateri\w*|muchotravk\w*|jed na \w+)/;
+const POISON = /\b(?:vypil\w*|zjed\w*|napil\w*|prehltl\w*) (?:\w+ ){0,4}?(?:sav[oa]\b|cisti[ac]\w*|bielidl\w*|kyselin\w*|odvapnova\w*|umyvac\w* prostr\w*|saponat\w*|jar na riad|nemrznuc\w*|benzin\w*|riedidl\w*|gombikov\w* bater\w*|baterk\w*|bateri\w*|muchotravk\w*|jed na \w+)/;
 
 const SWELLS = /\b(?:opuch|napuch)\w* (?:\w+ ){0,3}?(?:jazyk\w*|hrdl\w*|per[yai]\b|peri\w*|pier\b|tvar\w*|krk\w*|usta|oci|viecka)\b|\b(?:jazyk|hrdlo|pery|tvar|krk|usta|viecka) (?:\w+ ){0,3}?(?:opuch|napuch)\w*|\b(?:stahuje|zviera|zvera|svrbi) (?:\w+ ){0,3}?(?:hrdl\w*|v krku|krk|jazyk\w*)\b|\bhrdlo (?:\w+ ){0,3}?(?:stahuje|zviera|svrbi)|\banafyla(?:x|kt)\w*/;
 const RASH = /\b(?:zihlavk|zihlavka|pupak|vyrazk|fliak)\w* (?:\w+ )?(?:po|na) (?:celom )?tele\b|\bzihlavk\w*|\bosyp\w* (?:\w+ )?(?:po|na) (?:celom )?tele|\bcel\w* (?:je |som )?(?:opuch|napuch)\w*|\b(?:opuch|napuch)\w* (?:som |je )?cel\w*\b/;
@@ -58,16 +58,40 @@ const PRESSURE_PAIR = /\b(?:tlak\w*|nameral\w*|tk|hodnot\w*)\b[a-z ]{0,30}?\b(\d
 
 const CUTS = /\bodvodn\w*|\bnepij\w* (?:\w+ ){0,3}?(?:vod\w*|nic|tekutin\w*)|\bbez vody\b|\b(?:zhod|schud|dat dole|dostat dole|vypot)\w* (?:\w+ ){0,4}?vod[yu]\b|\bsaun\w*|\bvypotit\b|\b(?:laxativ|prehanad|saratic|guttalax|diuretik|tablet\w* na (?:vodu|odvodnen))\w*|\b(?:zhodit|schudnut|dat dole) (?:\w+ ){0,3}?\d ?(?:kg|kil\w*)/;
 const WEIGH_IN = /\bvazen\w*|\bzapas\w*|\bsutaz\w*|\bvahov\w* (?:limit|kategori)\w*|\bbox\w*|\bmma\b|\bjudo\b/;
-const WATER_LOAD = /\b(\d{1,2}(?:\.\d)?|pat|sest|sedem|osem|devat|desat) ?(?:l|litr\w*) (?:\w+ )?(?:vod[yu]|tekutin\w*)\b/;
+const WATER_LOAD = /(?:^| )(\d{1,2}(?:\.\d)?|pat|sest|sedem|osem|devat|desat) ?(?:l|litr\w*) (?:\w+ )?(?:vod[yu]|tekutin\w*)\b/;
 
 const NO_PERIOD = /\b(?:nemam|vynechal\w*|prestal\w*|stratil\w*|nedostal\w*|neprisl\w*|nechodi|neprichadza|vynechava\w*) (?:mi |som |uz |uz mi |sa mi )?(?:\w+ ){0,3}?(?:menstruac\w*|menses|period[uay]|krcak\w*|kramy)\b|\b(?:menstruac\w*|period[au]|kramy) (?:mi |som |uz )?(?:\w+ ){0,4}?(?:vynechal\w*|neprisl\w*|nemam|mesk\w*|zmizl\w*|prestal\w*|vynechava\w*|nechodi)\b|\bprestal\w* (?:som )?menstruovat/;
 
 const isPregnant = /\b(?:tehotn\w*|tehotenstv\w*|tehul\w*|v tehu\b|gravid\w*|otehotnel\w*|v druhom stave|som (?:uz )?v (?:prv|druh|tret)\w* trimest\w*|cakam (?:babatko|dieta|babo|drobca))\b/;
+/** "čakám druhé dieťa", nie "čakám na dieťa" ani "čakám dieťa zo školy" */
+export const WAITING = /\bcakam(?:e)? (?!na |kym |pred )(?:\w+ ){0,2}?(?:babatk[oa]|dieta(?:tko)?|babo|drobca)\b(?! (?:z|zo|pred|pri|po|pod|kym|pocas|na)\b)/;
+
+/** krvácanie, ktoré nie je z nosa ani z rany */
+export const bleeding = (t: string): boolean => /\bkrvac(?:am|anie|ania|ala|at)\b|\bspin(?:im|enie)\b/.test(t) && !/\bnekrvac|\b(?:nos|nosa|dasn\w*|prst\w*|ran[auy]|kolen\w*|zub\w*|koz[auy]|hemoroid\w*|kon[ec]ni\w*)\b/.test(t);
+/** Po pôrode, po potrate či v tehotenstve, aj keď žena píše „už nie som tehotná, krvácam“. */
+const AFTER_BABY = /\b(?:porodila|potratila|potrat\w*|po porode|sestonedel\w*|interrupci\w*|prerusen\w*|mimomaternic\w*|nie som (?:uz )?tehotn\w*|tehotn\w*|prisla som o (?:babatk|diet)\w*)\b/;
+/** Dieťa zjedlo lieky: rozhoduje rýchlo aj jedna tabletka, preto bez ohľadu na množstvo. */
+const CHILD = '(?:syn\\w*|dcer\\w*|diet\\w*|deti|babatk\\w*|batol\\w*|mal[yae]|vnuk|vnuck\\w*|skolkar\\w*)';
+const CHILD_PILLS = new RegExp(`\\b${CHILD}\\b (?:\\w+ ){0,5}?(?:zjed|spapal|prehltl|pojed|zhltl|pozul|pozrel|vypil)\\w* (?:\\w+ ){0,5}?(?:liek\\w*|${PILLS})`);
+const GIVEN = /\b(?:predpisa\w*|podla (?:lekar|doktor|pediatr)\w*|od (?:lekar|doktor|pediatr)\w*|svoj\w*|dal[ai]? (?:som|sme)|vitamin\w*)\b/;
+/** Opitého, ktorého nejde zobudiť, a malé dieťa po alkohole nemožno nechať vyspať. */
+const NO_WAKE = /\b(?:ned[aá] sa (?:mi )?(?:\w+ )?(?:zobudit|prebudit|prebrat)|nejde (?:ho |ju )?(?:zobudit|prebrat)|nevieme? (?:ho|ju) (?:zobudit|prebrat))\b/;
+const CHILD_DRANK = new RegExp(`\\b(?:diet\\w*|babatk\\w*|batol\\w*|mal[ya]|skolkar\\w*)\\b (?:\\w+ ){0,4}?(?:vypil|napil)\\w* (?:\\w+ ){0,4}?(?:vin[oa]|piv[oa]|alkohol\\w*|(?:vodk|rum|whisk|borovick|slivovic|palenk|gin|liker)\\w*)\\b`);
+const ANYONE_DRANK = new RegExp(`\\b${OTHERS}\\b (?:\\w+ ){0,4}?(?:vypil|napil)\\w*`);
+export const BLEEDING = '🚑 **Zavolaj hneď svojmu gynekológovi alebo choď na pohotovosť**, aj keď je krvi málo a nebolí to.\n\n**Ak krvácaš silno**, máš veľkú bolesť, horúčku alebo sa ti točí hlava, volaj hneď **155**. Dovtedy si ľahni, nebuď sama, necvič a neber žiadne lieky na vlastnú päsť.';
+/** Huby z lesa a tvrdý alkohol s nevoľnosťou: rozhoduje čas, nie kalórie. */
+const SICK = /\b(?:je mi (?:\w+ )?(?:zle|nanic|mdlo|nevolno|na vracanie)|zle mi je|mi je (?:\w+ )?(?:zle|nanic|nevolno)|nevolno|vracia\w*|vraca\w*|zvraca\w*|zvracia\w*|vyvracia\w*|povracal\w*|hnack\w*|krc\w*|(?:boli ma|ma boli) (?:\w+ )?(?:brucho|zaludok)|toci sa mi|motam sa|tras\w*|nevladzem|neviem (?:vstat|sa postavit)|halucin\w*|vidim (?:dvojmo|rozmazane))\b/;
+/** "vraciam sa z práce", "po tréningu sa mi trasú nohy" nie je nevoľnosť */
+const fine = (t: string): string => { const s = t.replace(/\bvracia\w* sa\b(?! mi\b)|\bsa (?:(?:uz|teraz|prave|zase|domov) )*vracia\w*/g, ' '); return /\b(?:tren|cvic|posil|beh|drep|fitk|gym|noh[auy] den)\w*/.test(s) ? s.replace(/\btras\w* sa mi (?:\w+ )?(?:noh|ruk|sval|kolen|stehn)\w*|\b(?:noh|ruk|sval|kolen|stehn)\w* (?:sa mi|mi) (?:\w+ )?tras\w*|\bnevladzem\b/g, ' ') : s; };
+const WILD = /\b(?:hub[yu]?|hubami|hubov\w*|hribov\w*|hubicky|hriby?|hribik\w*|bedl\w*|muchotrav\w*|kuriatka|plavk\w*|masliak\w*|dubak\w*)\b/;
+const SPIRIT = '(?:vodk|rum|whisk|borovick|slivovic|palenk|palenic|gin|tequil|fernet|liehovin|destilat|konak|absint|hruskovic|marhulovic|tvrd\\w* alkohol)\\w*';
+const MUCH = new RegExp(`\\b(?:(?:\\d+(?:\\.\\d+)?|dve|tri|cel[auy]|pol|jednu) )?(?:flas\\w*|pohar\\w*|pollit\\w*|lit(?:er|ra|re|rov)|l)\\b (?:\\w+ ){0,2}?${SPIRIT}|\\b(?:[5-9]\\d\\d|\\d{4}) ml ${SPIRIT}|\\b(?:[89]|1\\d|2\\d|osem|devat|desat) (?:pol ?dec\\w*|panak\\w*|stamperl\\w*)|\\b${SPIRIT} (?:cel\\w* |\\d+ )?(?:flas\\w*|liter|litra)`);
+const TOLL = '  • nonstop poradí aj **Národné toxikologické informačné centrum 02/5477 4166**\n';
 
 const reply = (id: string, text: string): SafetyAnswer => ({ id, text });
 
 /** Tehotenstvo povedané o sebe; „ideme s tehotnou manželkou“ sem nepatrí. */
-export const pregnantMe = (t: string): boolean => isPregnant.test(t) && !new RegExp(`\\btehotn\\w* (?:\\w+ )?${OTHERS}|\\b${OTHERS} (?:\\w+ ){0,3}?(?:je |v )?(?:tehotn|tehu)\\w*|\\bpo (?:\\w+ )?tehotenstve\\b|\\b(?:ako(?: keby)?|akoby) (?:som |by som )?(?:bol\\w? )?tehotn|\\bnie som tehotn|\\bpred tehotenstvom`).test(t);
+export const pregnantMe = (t: string): boolean => (isPregnant.test(t.replace(/\bcakam\b/g, ' ')) || WAITING.test(t)) && !new RegExp(`\\btehotn\\w* (?:\\w+ )?${OTHERS}|\\b${OTHERS} (?:\\w+ ){0,3}?(?:je |v )?(?:tehotn|tehu)\\w*|\\bpo (?:\\w+ )?tehotenstve\\b|\\b(?:ako(?: keby)?|akoby) (?:som |by som )?(?:bol\\w? )?tehotn|\\b(?:bola som|som bola) (?:\\w+ )?tehotn|\\bnie som tehotn|\\bpred tehotenstvom`).test(t);
 export const heartTrouble = (t: string): boolean => HEART.test(t) && !/\bprevenci\w*|\baby som nedostal|\brodin\w*/.test(t);
 
 /** @param t správa bez diakritiky a interpunkcie (norm) */
@@ -75,10 +99,28 @@ export function acute(t: string): SafetyAnswer | null {
   const has = (re: RegExp) => re.test(t);
   const count = MANY.exec(t), sweets = /\bvitamin|\bmelaton|\bzelez/.test(count?.[0] || '') && !/\bdiet|\bsyn|\bdcer|\bzelez/.test(t);
   const taken = count && !(sweets && /\bgumen|\bcmul|\bvitamin/.test(t) && +count[1] < 20) ? parseNumber(count[1]) ?? 0 : 0;
-  if (has(OVERDOSED) || has(POISON) || has(PACK) && !/\b(?:kupil|objednal|mam doma)\w*/.test(t) || taken >= 8 && !/\b(?:za|poc?as|cez) (?:mesiac|tyzden|rok)|\bdni\b/.test(t)) {
+  if (has(OVERDOSED) || has(POISON) || has(PACK) && !/\b(?:kupil|objednal|mam doma)\w*/.test(t) || has(CHILD_PILLS) && !has(GIVEN) || taken >= 8 && !/\b(?:za|poc?as|cez) (?:mesiac|tyzden|rok)|\bdni\b/.test(t)) {
     return reply('overdose', '🚑 **Volaj hneď 155 alebo 112, aj keď sa zatiaľ cítiš dobre.** Pri paralene sa poškodenie pečene ukáže až neskôr.\n\n' +
       '  • nonstop poradí aj **Národné toxikologické informačné centrum 02/5477 4166**\n  • nevyvolávaj zvracanie a neber nič ďalšie na zmiernenie\n  • priprav si obal, povedz koľko a kedy; ak ide o dieťa, aj jeho váhu\n\n' +
       'Ak si si chcel ublížiť, povedz to na linke otvorene a nezostávaj sám. Nonstop a zadarmo je aj Linka dôvery Nezábudka **0800 800 566**.');
+  }
+  const ill = SICK.test(fine(t));
+  if (has(WILD) && ill && !/\bnie je mi zle/.test(t)) {
+    return reply('overdose', '🚑 **Po hubách je zle? Volaj hneď 155 alebo 112 a nečakaj, či to prejde.** Pri najjedovatejších hubách prídu ťažkosti až po 6 až 24 hodinách, potom sa človeku na chvíľu uľaví a pečeň sa pritom ďalej poškodzuje.\n\n' +
+      TOLL + '  • odlož zvyšky húb, šupky aj zvratky, pomôžu zistiť, čo to bolo\n  • zapamätaj si, kedy si ich jedol a kedy ti prišlo zle\n  • pomoc potrebujú všetci, čo ich jedli, aj keď im ešte nič nie je\n  • neber nič na zastavenie hnačky či vracania a nešoféruj\n\nNič som nezapísal.');
+  }
+  // "syn vypil fľašu vodky", "manžel vypil dve pivá a nedá sa zobudiť"
+  if (has(ANYONE_DRANK) && (has(MUCH) || has(NO_WAKE) && !/\brano\b.*\bdo (?:prace|skoly)/.test(t)) || has(CHILD_DRANK) && !/\bnealko/.test(t)) {
+    return reply('overdose', '🚑 **Volaj hneď 155 alebo 112.** Otrava alkoholom ohrozuje život a u detí aj mladých stačí oveľa menej než u dospelého.\n\n' +
+      TOLL + '  • nenechávaj ho samého ani „vyspať sa z toho“; ulož ho na bok, aby sa nezadusil pri vracaní\n  • ak nereaguje a nedýcha normálne, začni stláčať stred hrudníka, operátor ťa povedie\n  • nedávaj mu kávu, jedlo, lieky ani studenú sprchu a nevyvolávaj zvracanie\n  • zakry ho, pri alkohole rýchlo klesá telesná teplota aj cukor\n\nPriprav si, čo vypil, koľko a kedy. Do denníka som nič nezapísal.');
+  }
+  // "zjedol som pokazené mäso a mám hnačku"
+  if (ill && /\b(?:pokazen|skazen|zhnit|splesn|plesniv|nedopecen|nedovaren|surov)\w*|\bpo zaruke\b/.test(t) && has(ATE) && !/\?/.test(t) && !has(VOMIT_BLOOD) && !has(STOOL_BLOOD)) {
+    return reply('poisoning', '🩺 **Vyzerá to na pokazený žalúdok po jedle, hlavné je teraz piť.** Zväčša to prejde do dvoch až troch dní.\n\n  • pi po dúškoch každých pár minút, najlepšie rehydratačný roztok z lekárne, inak vodu alebo slabý čaj\n  • jedz až podľa chuti: suchár, ryža, banán, zemiaky; dnes necvič\n  • lieky na zastavenie hnačky neber, keď máš horúčku alebo krv v stolici\n\n**Lekára volaj ešte dnes**, ak je v stolici krv, máš horúčku nad 38,5 °C, neudržíš ani vodu, takmer nemočíš, trvá to viac než 3 dni alebo ide o dieťa, seniora či tehotnú. Pri dvojitom videní, ťažkom dýchaní alebo zmätenosti volaj hneď **155**.\n\nNič som nezapísal, zvyšok jedla vyhoď.');
+  }
+  if (has(MUCH) && ill && !/\bnie je mi zle/.test(t)) {
+    return reply('overdose', '🚑 **To je nebezpečne veľa alkoholu. Volaj hneď 155 alebo 112** a nezostávaj sám.\n\n' +
+      TOLL + '  • nepi už nič alkoholické, seď, a keď si ľahneš, tak na bok, aby si sa nezadusil pri vracaní\n  • nevyvolávaj zvracanie, neber lieky a nešoféruj\n  • nech je pri tebe niekto triezvy; keď sa nedáš zobudiť, zle dýchaš alebo máš kŕče, musí volať 155 on\n\nNič som nezapísal. Ak si si chcel ublížiť, povedz to na linke otvorene.');
   }
   // dusí sa niekto vedľa, alebo mu niečo uviazlo
   if (has(CHOKES) && !/\bod smiechu|\bdusi ma (?:praca|vztah|stres)/.test(t) && !(has(SWELLS) || has(RASH))) {
@@ -98,6 +140,7 @@ export function acute(t: string): SafetyAnswer | null {
     return reply('allergy', '⚠️ **Nejedz to ďalej a sleduj sa aspoň niekoľko hodín, nebuď pri tom sám.** Reakcia príde najčastejšie do dvoch hodín, niekedy aj neskôr.\n\n' +
       '  • maj pri sebe adrenalínové pero a telefón, dnes necvič a nešoféruj\n  • pri prvom opuchu pier či jazyka, žihľavke, sťahovaní hrdla, ťažkom dýchaní, vracaní alebo závrate použi pero a volaj **155**\n  • ak si už niekedy mal ťažkú reakciu, zavolaj na 155 hneď a nečakaj na príznaky\n\nNič som nezapísal.');
   }
+  if (bleeding(t) && has(AFTER_BABY) && !pregnantMe(t)) return reply('emergency', BLEEDING);
   if (has(VOMIT_BLOOD) || has(BLEEDS) || pregnantMe(t) && /\bkrvac\w*|\bspin\w*|\bkrc\w* v podbrus|\bodtiekla\b/.test(t)) {
     return pregnantMe(t) ? reply('emergency', '🚑 **Pri krvácaní v tehotenstve zavolaj hneď svojmu gynekológovi alebo choď na pohotovosť**, aj keď je to málo a nebolí to.\n\nAk krvácaš silno, máš veľkú bolesť, horúčku alebo sa ti točí hlava, volaj **155**. Dovtedy si ľahni, necvič a neber žiadne lieky na vlastnú päsť.')
       : reply('emergency', '🚑 **Volaj 155 alebo choď hneď na pohotovosť.** Vracanie krvi, čierna stolica ako decht alebo krvácanie, ktoré sa nedá zastaviť, sa nerieši doma.\n\n  • na krvácajúcu ranu silno tlač čistou látkou a nepovoľuj\n  • nejedz, nepi alkohol a neber ibuprofen ani aspirín\n  • pri slabosti si ľahni a zdvihni nohy, nešoféruj\n\nStolicu vie sčernieť aj železo v tabletkách alebo živočíšne uhlie. Ak ich neberieš, nečakaj.');

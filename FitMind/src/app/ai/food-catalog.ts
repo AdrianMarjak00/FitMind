@@ -63,7 +63,9 @@ export function loadCatalog(file: CatalogFile): number {
   byPrefix.clear();
   generated = file.generated || '';
   for (const row of file.items || []) {
-    const [name, brand, kcal, protein, carbs, fats, serving, drink, scans] = row;
+    const [label, maker, kcal, protein, carbs, fats, serving, drink, scans] = row;
+    // "Jogurt z" od "activia": odseknutá predložka a značka s malým písmenom z databázy
+    const name = String(label || '').replace(/[\s,]+(?:z|zo|s|so|ze|se|v|na|a|i|with|and|und|mit)$/i, ''), brand = String(maker || '').replace(/^\p{Ll}/u, c => c.toUpperCase());
     if (!name || !(kcal >= 0)) continue;
     const isDrink = drink === 1;
     const portion = serving > 0 ? serving : (isDrink ? 250 : 100);

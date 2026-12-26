@@ -13,6 +13,7 @@ import { mealByHour } from './parse';
 import type { EngineAction, EngineResult } from './parse';
 import type { MealType } from './meal-planner';
 import { norm, parseNumber, round, stem, tokens } from './text';
+import { DELETE, ORDER, dropPlan, strange } from './remove';
 import { durations } from './time-text';
 
 /**
@@ -28,7 +29,6 @@ export interface Row { type: EntryType; data: any; id?: string; }
 export const MEAL_AS: Record<MealType, string> = { breakfast: 'raňajky', lunch: 'obed', dinner: 'večeru', snack: 'desiatu' };
 const NO = /^(?:(?:nie|no|ale|ja+j|aj+aj|ved|och+|hups|joj|uf|pardon|sorry|sory|prepac|oprava|opravujem|vlastne|teda|aha|ups|oj|ou|moment|pockaj|zle|omyl|omylom|chyba|preklep|preklepol|preklepla|pomylil\w*|pomylila|presnejsie|kecam|klamem|kecy|hm|hmm)\b(?: som sa\b)? ?)+/;
 const WAS = /\b(?:bol|bola|bolo|boli|nebol|nebola|nebolo|neboli|mal|mala|malo|mali)\b/;
-const DELETE = /\b(?:zmaz|vymaz|odstran|zrus|vyhod|odober|skrtni|vyskrtni|zahod)\w*|\bdaj (?:to |ten |tu |tie )?prec\b/;
 /** Celý deň sa maže len na jasný pokyn: "vyhodilo mi vyrážku, čo všetko som v sobotu jedol" ním nie je. */
 const DROP_IT = '(?:zmaz|vymaz|odstran|zrus|vyhod|odober|skrtni|vyskrtni|zahod)(?:te|at|it|nut)?\\b', DROP_FIRST = new RegExp(`^(?:(?:prosim\\w*|ta|tak|no|ok|dobre|hej|ups|oj|sorry|pardon|teraz|dnes|vcera|mozes|vies|skus|radsej|nie|a|chcem|potrebujem|treba|mi|to|si) )*${DROP_IT}`), DROP_ANY = new RegExp(`\\b${DROP_IT}`);
 const dropsDay = (full: string, clause: string): boolean => !/\bco vsetk|\b(?:kolko|preco|kedy|kto)\b/.test(full) && (DROP_FIRST.test(clause) || DROP_ANY.test(clause) && clause.split(' ').length <= 8);
@@ -38,6 +38,8 @@ const REPEAT = /\b(?:to iste|toto iste|ten isty|ta ista|tu istu|ten samy|taky is
 const ALSO = (t: string) => /\b(?:aj|tiez)\b/.test(t) && !/\b(?:nie|namiesto|miesto|ale|zamen\w*|vymen\w*|oprav\w*|nebol\w*)\b/.test(t);
 /** "tú horalku nezapisuj, zjedol ju syn", "tie hranolky zjedol kamarát" */
 const NOT_MINE = new RegExp(`\\b(?:nezapisuj|nezapis|nerataj|nepocitaj|nezapocitaj)\\w*\\b|\\b(?:zjed|vypil|dojed|dopil)\\w* (?:\\w+ ){0,2}?(?:${OTHERS})\\b|\\b(?:${OTHERS}) (?:mi |to |ho |ju |ich )*(?:zjed|vypil|dojed|dopil)\\w*`);
+const THEY_ATE = new RegExp(`\\b(?:${OTHERS})\\b(?: \\w+){0,2}? (?:zjed|vypil|dojed|dopil|mal|mala|mali|dal|dala|dali|jed|pil|papal)\\w*\\b|\\b(?:zjed|vypil|dojed|dopil|mal|dal|jed|pil)\\w* (?:\\w+ ){0,3}?(?:${OTHERS})\\b`);
+const amountOrMore = /\b(?:este|tiez|aj|druh\w*|tret\w*|zvysok|zvysn\w*|polovic\w*|polk\w*|jed(?:en|nu|no|na)|dva|dve|tri|styri|pat|sest|\d+)\b/;
 /** Nátierky a drobnosti na chlebe, ktoré oprava „chlieb bol s masťou“ nahradí. */
 const TOPPING = /^(?:Maslo|Masť|Margarín|Rastlinné maslo|Džem|Lekvár|Nutella|Med|Nátierka|Paštéta|Syr|Šunka|Salám|Bryndza|Tavený syr|Arašidové maslo)/;
 const MORE = /^(?:a |aj |k tomu |potom |no )*(?:este|dalsi|dalsie|dalsiu|druhy|druhu|druhe|zopakuj)\b/;
@@ -87,11 +89,14 @@ export function resize(data: any, amount: Amount): any | null {
 
 interface Amount { grams?: number; count?: number; kcal?: number; minutes?: number; bare?: number; }
 
+const NUTRIENT = /\b\d+(?:\.\d+)? ?(?:g|gram\w*) (?:bielkovin\w*|protein\w*|sacharid\w*|cukr\w*|tuk\w*|vlaknin\w*)/g;
+
 /** Posledné platné číslo s jednotkou: v "nie 200 ale 150 g" je to 150 g. */
 export function readAmount(text: string): Amount | null {
   // "hodinu a pol" aj "len hodinu" je číslo v minútach; "500 m" nie sú minúty
   const spans = durations(text).filter(d => !/\d ?m$/.test(text.slice(d.index, d.index + d.length)));
-  const plain = spans.reduceRight((s, d) => `${s.slice(0, d.index)}${d.minutes} min${s.slice(d.index + d.length)}`, text);
+  // "900 kcal a 40 g bielkovín": gramy živín nie sú množstvo jedla
+  const plain = spans.reduceRight((s, d) => `${s.slice(0, d.index)}${d.minutes} min${s.slice(d.index + d.length)}`, text).replace(NUTRIENT, ' ');
   const t = tokens(plain);
   const found: Array<Amount & { denied: boolean; extra?: boolean }> = [];
   for (let i = 0; i < t.length; i++) {
@@ -99,6 +104,8 @@ export function readAmount(text: string): Amount | null {
     if (n === null) {
       if (/^(jedn[aou]?|jeden)$/.test(t[i])) n = 1; else continue;
     }
+    // "kávu o 11" je hodina, "o 50 g menej" je množstvo
+    if (t[i - 1] === 'o' && n <= 24 && !/^(?:g|gram\w*|ml|dl|l|kg|min\w*|hodin\w*|kcal|kal\w*|ks|kus\w*|viac|menej|dlhs\w*|krats\w*)$/.test(t[i + 1] || '')) continue;
     if (t[i + 1] === 'a' && t[i + 2] === 'pol') { n += .5; t.splice(i + 1, 2); }
     const denied = /^(?:nie|neboli|nebol|nebola|nebolo|namiesto|nemal|nemala)$/.test(t[i - 1] || '') || (/^(?:to|tam|len|ich|som|toho)$/.test(t[i - 1] || '') && /^(?:nie|neboli|nebol|nebola|nebolo|nemal|nemala)$/.test(t[i - 2] || ''))
       || /^min/.test(t[i + 1] || '') && /^(?:to )?(?:nebol|nebola|nebolo|neboli)\b/.test(t.slice(i + 2, i + 4).join(' '));
@@ -156,7 +163,7 @@ export function change(ctx: CoachContext, batch: Row[], row: Row, data: any | nu
   const { id: _id, timestamp, ...rest } = row.data;
   // pri staršom zázname povie, z ktorého dňa je
   const ago = toEntryDay(row.data, ctx.now);
-  if (ago > 0) head = head.replace(/:$/, ` (${dayLabel(ago, ctx.now)}):`);
+  if (ago > 0 && !/Presunul/.test(head)) head = head.replace(/:$/, ` (${dayLabel(ago, ctx.now)}):`);
   const actions: EngineAction[] = [{ kind: 'remove', type: row.type, id: row.id }];
   if (data) actions.push({ kind: 'save', type: row.type, label: '', data: { ...data, date: data.date || timestamp } });
   const old: Row = { type: row.type, data: { ...rest, date: timestamp } };
@@ -167,6 +174,9 @@ export function change(ctx: CoachContext, batch: Row[], row: Row, data: any | nu
 /** "jeden rožok daj preč", "to druhé pivo zruš", "posledné vajce škrtni": z viacerých kusov ubudne len toľko. */
 function fewer(ctx: CoachContext, batch: Row[], row: Row, text: string): EngineResult | null {
   if (row.type !== 'food') return null;
+  // "zmaž polovicu ryže", "vymaž dve tretiny pizze", "zmaž pol ryže"
+  const share = /\b(?:(dve|2|tri|3) )?(polovic|polk|tretin|stvrtin|pol\b(?! (?:kus|porci)))\w*/.exec(text), part = share && (share[2] !== 'pol' || !itemOf(row.data.name)?.piece) ? (parseNumber(share[1] || '') ?? 1) / (share[2] === 'tretin' ? 3 : share[2] === 'stvrtin' ? 4 : 2) : 0;
+  if (part > 0 && part < 1) return change(ctx, batch, row, scale(row.data, 1 - part), '✅ Opravil som:');
   const less = readAmount(text) ?? (/\b(?:druh(?:e|y|u|a)|tret(?:ie|i|iu|ia)|posledn(?:e|y|u|a))\b(?! (?:zaznam|zapis|jedlo))/.test(text) ? { count: 1 } : null);
   const weight = gramsOf(row.data.name), one = itemOf(row.data.name)?.piece;
   const off = less ? less.grams ?? (less.count && one ? less.count * one : 0) : 0;
@@ -177,6 +187,182 @@ function fewer(ctx: CoachContext, batch: Row[], row: Row, text: string): EngineR
 function wipe(ctx: CoachContext, gone: Row[], head: string): EngineResult {
   const old = gone.map(r => { const { id: _id, timestamp, ...d } = r.data; return { type: r.type, data: { ...d, date: timestamp } } as Row; });
   return { firm: true, ...edited(ctx, old, [], head, gone.map(r => ({ kind: 'remove' as const, type: r.type, id: r.id! })), old), memory: { topic: 'removed', removed: old } };
+}
+
+/** Vymaže práve tieto riadky, či sú z posledného zápisu alebo z denníka. */
+function dropRows(ctx: CoachContext, batch: Row[], gone: Row[], head = '🗑️ Vymazal som:'): EngineResult | null {
+  if (gone.length === 1) { const r = change(ctx, batch, gone[0], null, head); return r && { ...r, firm: true }; }
+  if (gone.every(r => batch.includes(r))) return { ...rewrite(ctx, batch, batch.filter(r => !gone.includes(r)), head, gone), firm: true };
+  // riadok z posledného zápisu nemá id, jeho dvojča v denníku áno
+  const old = gone.map(r => r.id ? r : diary(ctx, r.type).find(x => x.id && (r.type !== 'food' || x.data.name === r.data.name) && toEntryDay(x.data, ctx.now) === toEntryDay(r.data, ctx.now))).filter(Boolean) as Row[];
+  return old.length === gone.length ? wipe(ctx, old.filter((r, i) => old.findIndex(x => x.id === r.id) === i), head) : null;
+}
+
+/** Deň v pokyne na mazanie: "z dneška", "včerajší banán", "zo stredy" */
+const dayOf = (t: string, now: Date, raw?: string): number | null => /\bdnes/.test(t) ? 0 : /\bpredvcer/.test(t) ? 2 : /\bvcera/.test(t) ? 1
+  : findWhen(t.replace(/\b(?:teraz|prave)\b/g, ' ').replace(/\b(?:z|zo) (pondelka|utorka|stredy|stvrtka|piatka|soboty|nedele)\b/, (_all, d) => `v ${FROM_DAY[d]}`), now, raw)?.daysAgo ?? null;
+const still = (text: string): EngineResult => ({ text, actions: [], intent: 'edit', firm: true });
+
+/** "zmaž všetko z dneška okrem ryže", "kuracie nechaj, zmaž ryžu", "zmaž dnešnú ryžu a včerajší banán". Čomu nerozumie, to nemaže. */
+function selective(message: string, full: string, ctx: CoachContext, batch: Row[]): EngineResult | null {
+  const plan = dropPlan(message), now = ctx.now, own = customIndex(ctx.customFoods);
+  // "kolega vyhodil pečivo", "pomôže, keď vyhodím syry?" nie je pokyn
+  if (!plan || !plan.held && !ORDER.test(full)) return null;
+  const drop = plan.drop.join(' ; '), clause = message.split(/[,;.!?]/).map(norm).find(c => DELETE.test(c)) || full;
+  const hitsOf = (t: string) => findFoods(t, own).hits, every = [...batch, ...(['food', 'exercise', 'weight', 'sleep', 'mood', 'stress'] as EntryType[]).flatMap(t => diary(ctx, t))];
+  const pickRows = (t: string, rows: Row[]): { rows: Row[]; miss: string[] } => {
+    const hits = hitsOf(t), miss: string[] = [], got: Row[] = [];
+    for (const h of hits) { const r = rows.find(x => x.type === 'food' && baseName(x.data.name) === h.item.name) || named(t.slice(h.at, h.end), rows, ctx); if (r) got.push(r); else miss.push(h.item.name); }
+    if (!hits.length) { const r = named(t, rows, ctx); if (r) got.push(r); }
+    return { rows: got, miss };
+  };
+  // "nechaj denník tak, ako bol": žiadne konkrétne jedlo na nechanie
+  plan.keep = plan.keep.filter(k => strange(k).length || hitsOf(k).length || findMeal(k));
+  const goals = piecesOf(plan.drop, now, own), several = new Set(goals.map(g => g.day)).size > 1 || goals.filter(g => findMeal(g.text)).length > 1;
+  // "zmaž všetko z dneška krem ryže": či ryžu zmazať alebo nechať, sa nedá povedať
+  if (plan.drop.some(p => /\b(?:vsetko|jedlo)\b/.test(p) && hitsOf(p).length) && !/\?/.test(message)) return unclearDrop;
+  const whole = !several && !hitsOf(drop).length && (/\bvsetk/.test(drop) || WHOLE_DAY.test(drop)
+    || plan.keep.length > 0 && !!drop && (!!findMeal(drop) || /\bjedl[oa]\b/.test(drop)) && !strange(drop).length);
+  if (whole) {
+    if (/^(?:a )?da sa\b/.test(full) || !dropsDay(full, clause) || /\?/.test(message) && !/\b(?:mozes|vies|vedel|mohol)\b/.test(full)) return null;
+    const about = [drop, ...plan.other].join(' '), odd = strange(about.replace(/\bdobr[eyu] (?:rano|vecer|den)\b/g, ' '));
+    if (odd.length || plan.unsure) return odd.length > 3 || /\?/.test(message) ? null : still('🤔 Nie som si istý, čo presne mám vymazať, preto som nič nezmenil. Napíš napríklad „vymaž všetko z dneška“, „vymaž dnešný obed“ alebo „zmaž všetko z dneška okrem ryže“.');
+    const meal = findMeal(about.replace(/\bdobr[eyu] (?:rano|vecer)\b/g, ' ')), day = dayOf(full, now, message) ?? (meal ? 0 : null);
+    // "vymaž celý včerajšok", "všetko aj s cvičením": jedlo aj pohyb; "všetko zo včera" je len jedlo
+    const both = WHOLE_DAY.test(about) || /\b(?:a|aj|vratane|spolu) (?:s |so )?(?:cvicen|trening|pohyb|aktivit|sport)/.test(full);
+    const types: EntryType[] = both && !meal ? ['food', 'exercise'] : [/\b(?:cvicen|trening|pohyb|aktivit|sport)/.test(about) ? 'exercise' : 'food'], type = types[0], what = both && !meal ? 'jedlo ani cvičenie' : type === 'food' ? 'jedlo' : 'cvičenie';
+    const rows = day === null ? batch : types.flatMap(t => diary(ctx, t)).filter(r => r.id && toEntryDay(r.data, now) === day && (!meal || r.data.mealType === meal)).reverse();
+    if (day === null && !plan.keep.length) return batch.length || plan.held || /\bda sa\b|\bako\b/.test(full) ? null : still('🤔 Neviem, z ktorého dňa to mám vymazať, preto som nič nezmenil. Napíš napríklad „vymaž všetko z dneška“ alebo „vymaž všetko zo včera“.');
+    const label = day === null ? '' : dayLabel(day, now), at = meal ? `na ${MEAL_AS[meal as MealType]}` : '';
+    if (!rows.length && day !== null) return still(`${label.replace(/^./, c => c.toUpperCase())} ${at ? `${at} ` : ''}nemám zapísané žiadne ${what}, takže nie je čo vymazať.`);
+    // "okrem behu": pohyb sa pri mazaní jedla nemaže, stačí, že tam je
+    const near = day === null ? batch : every.filter(r => toEntryDay(r.data, now) === day);
+    const kept: Row[] = [];
+    for (const k of plan.keep) {
+      const hits = hitsOf(k), m = hits.length ? null : findMeal(k);
+      const same = m ? rows.filter(r => r.data.mealType === m) : hits.length ? rows.filter(r => hits.some(h => baseName(r.data.name) === h.item.name)) : [], got = pickRows(k, near);
+      if (/\b(?:cvicen|trening|pohyb|aktivit|sport)/.test(k)) same.push(...near.filter(r => r.type === 'exercise'));
+      if (!same.length && !got.rows.length || !m && got.miss.length) {
+        if (day === null) return still('Neviem, z ktorého dňa to mám vymazať, preto som nič nezmenil. Napíš napríklad „vymaž všetko z dneška okrem ryže“.');
+        return still(`${label.replace(/^./, c => c.toUpperCase())} v denníku nevidím to, čo mám nechať (${got.miss.length ? got.miss.join(', ').toLowerCase() : k}), preto som radšej nič nevymazal. Pozri si denník a napíš mi, čo mám zmazať.`);
+      }
+      kept.push(...same, ...got.rows);
+    }
+    const gone = rows.filter(r => !kept.some(k => k === r || !!k.id && k.id === r.id));
+    if (!gone.length) return still('Okrem toho tam nič iné nie je, takže nie je čo vymazať.');
+    if (day === null) return dropRows(ctx, batch, gone);
+    const others = (['food', 'exercise', 'weight', 'sleep', 'mood', 'stress'] as EntryType[]).some(t => !types.includes(t) && diary(ctx, t).some(r => toEntryDay(r.data, now) === day));
+    const r = wipe(ctx, gone, `🗑️ Vymazal som ${types.length > 1 ? 'jedlo aj cvičenie' : kept.length || meal ? (type === 'food' ? 'jedlo' : 'cvičenie') : type === 'food' ? 'všetko jedlo' : 'všetko cvičenie'} (${[label, at].filter(Boolean).join(', ')}):`);
+    return { ...r, text: `${r.text}\n\n${kept.length ? `Nechal som: ${kept.map(k => k.data.name || k.data.type || 'ostatné záznamy').filter((n, i, a) => a.indexOf(n) === i).join(', ')}. ` : others && !meal ? 'Ostatné záznamy z toho dňa ostali. ' : ''}Ak to bol omyl, napíš „vráť to späť“.` };
+  }
+  if (!plan.drop.length) return plan.held ? still('👌 Dobre, nič nemažem, zápis ostáva, ako je.') : null;
+  if (/\b(?:pridaj|zapis|dopln|namiesto|miesto)\b|\bdaj\b(?! (?:to |ten |tu |tie )?prec)/.test(full)) return null;
+  // "zmaž ryžu a kuracie bolo len 100 g": popri mazaní sa jedno jedlo opravuje
+  const rest = plan.other.join(' '), fix = /\b(?:uprav|oprav|zmen|nastav|bol[aoi]?)\b/.test(rest) && hitsOf(rest).length === 1 && !EAT_VERB.test(rest) ? readAmount(rest) : null;
+  const clear = goals.some(g => hitsOf(g.text).length || findMeal(g.text) || findActivities(g.text).length || /\bvsetk/.test(g.text) || WHOLE_DAY.test(g.text) || named(g.text, every, ctx));
+  if (!plan.keep.length && !fix && (!clear || goals.length < 2 || goals.every(g => hitsOf(g.text).length) && hitsOf(full).length === 1)) return null;
+  if (!goals.length) return plan.keep.length ? still('🤔 Nie som si istý, čo mám vymazať, preto som nič nezmenil. Napíš mi to napríklad „zmaž ryžu“.') : null;
+  const gone: Row[] = [], miss: string[] = [];
+  for (const { text: p, day } of goals) {
+    const hits = hitsOf(p), meal = findMeal(p), acts = findActivities(p).length > 0, inDay = every.filter(r => day === null || toEntryDay(r.data, now) === day);
+    if (hits.length) {
+      const base = meal ? inDay.filter(r => r.data.mealType === meal) : inDay, got = pickRows(p, base);
+      if (readAmount(p) !== null && got.rows.some(r => fewer(ctx, batch, r, p))) return still('🤔 Po častiach to neviem vymazať naraz, preto som nič nezmenil. Napíš mi to po jednom, napríklad „zmaž jeden rožok“.');
+      gone.push(...(/\bvsetk/.test(p) ? base.filter(r => got.rows.some(g => baseName(g.data.name || '') === baseName(r.data.name || '') && g.type === r.type)) : got.rows)); miss.push(...got.miss);
+    } else if (meal && !acts) {
+      const at = day ?? 0, rows = diary(ctx, 'food').filter(r => r.id && toEntryDay(r.data, now) === at && r.data.mealType === meal).reverse();
+      if (rows.length) gone.push(...rows); else miss.push(`${dayLabel(at, now)} ${meal === 'snack' ? 'maškrty' : MEAL_AS[meal as MealType]}`);
+    } else if (/\bvsetk/.test(p) || WHOLE_DAY.test(p)) {
+      if (day === null) return unclearDrop;
+      const rows = (WHOLE_DAY.test(p) ? ['food', 'exercise'] as EntryType[] : ['food'] as EntryType[]).flatMap(t => diary(ctx, t)).filter(r => r.id && toEntryDay(r.data, now) === day).reverse();
+      if (rows.length) gone.push(...rows); else miss.push(`${dayLabel(day, now)} žiadny záznam`);
+    } else {
+      const r = named(p, inDay, ctx);
+      // časť pokynu nedáva zmysel: nemaže sa ani zvyšok
+      if (!r && !acts) return unclearDrop;
+      if (r) gone.push(r); else miss.push(findActivities(p)[0].item.name);
+    }
+  }
+  const spare = plan.keep.map(k => pickRows(k, every)), kept = spare.flatMap(k => k.rows), sure = gone.filter((r, i) => gone.indexOf(r) === i && !kept.includes(r) && !kept.some(k => !!k.id && k.id === r.id));
+  if (!sure.length) return still('Toto jedlo v denníku za posledné dni nevidím, takže som nič nevymazal.');
+  const days = sure.map(r => toEntryDay(r.data, now)).filter((d, i, a) => a.indexOf(d) === i).sort((a, b) => a - b), head = `🗑️ Vymazal som${days.some(d => d > 0) ? ` (${days.map(d => dayLabel(d, now)).join(', ')})` : ''}:`;
+  const other = fix ? pickRows(rest, every.filter(r => toEntryDay(r.data, now) === (dayOf(rest, now) ?? days[0]))).rows[0] : undefined, size = other && fix && fix.minutes === undefined && resize(other.data, fix.bare !== undefined ? { grams: fix.bare } : fix);
+  if (fix && !size) return still('🤔 Neviem to spraviť naraz, preto som nič nezmenil. Napíš mi to v dvoch správach, napríklad „zmaž ryžu“ a potom „kuracie bolo 100 g“.');
+  const r = size ? dropAndFix(ctx, sure, other!, size, head) : dropRows(ctx, batch, sure, head);
+  return r && miss.length ? { ...r, text: `${r.text}\n\nToto v denníku nevidím: ${miss.join(', ').toLowerCase()}.` } : r;
+}
+
+const WHOLE_DAY = /\bcel\w* (?:\w+ )?(?:den|dna|dennik)\b|\b(?:dnesok|vcerajsok|predvcerajsok)\b|\b(?:dnesn|vcerajs|predvcerajs)\w* (?:den|dna)\b/;
+const unclearDrop = still('🤔 Nie som si istý, čo presne mám vymazať a čo nechať, preto som nič nezmenil. Napíš mi to napríklad „zmaž všetko z dneška okrem ryže“, „zmaž dnešný obed“ alebo „zmaž ryžu“.');
+/** Časti pokynu aj s dňom: "obed z dneška a večeru zo včera", "včerajší obed a večeru", "všetko zo včera aj z dneška". */
+function piecesOf(drop: string[], now: Date, own: ReturnType<typeof customIndex>): Array<{ text: string; day: number | null }> {
+  const out: Array<{ text: string; day: number | null }> = [], after: boolean[] = [];
+  for (const p of drop) {
+    const day = dayOf(p, now), says = findFoods(p, own).hits.length > 0 || !!findMeal(p) || findActivities(p).length > 0 || /\bvsetk|\bcvicen|\btrening|\bpohyb/.test(p) || WHOLE_DAY.test(p), odd = strange(p).length > 0;
+    if (!says && !odd && day === null) continue;
+    // "… aj z dneška": to isté z ďalšieho dňa
+    const last = out[out.length - 1];
+    if (!says && !odd && !last) continue;
+    out.push({ text: says || odd ? p : last.text.replace(/\b(?:z|zo) \w+$|\b(?:dnes\w*|vcera\w*|predvcer\w*)\b/g, ' ').trim(), day });
+    after.push(day !== null && (!says || /(?:\b(?:z|zo|v|vo) \w+|\b(?:dnes|dneska|vcera|predvcerom))$/.test(p) && !/^(?:z|zo|v|vo|dnes\w*|vcera\w*|predvcer\w*) ?(?:dnesk\w*|vcera\w*|predvcer\w*)? ?$/.test(p)));
+  }
+  // deň až na konci platí aj pre to, čo je pred ním: "pizzu a halušky zo včera"
+  for (let i = out.length - 2; i >= 0; i--) if (out[i].day === null && after[i + 1]) { out[i].day = out[i + 1].day; after[i] = true; }
+  // deň na začiatku platí ďalej: "včerajší obed a večeru"
+  for (let i = 1; i < out.length; i++) if (out[i].day === null) out[i].day = out[i - 1].day;
+  return out;
+}
+
+/** Zmaže jedno a opraví druhé naraz. */
+function dropAndFix(ctx: CoachContext, gone: Row[], row: Row, data: any, head: string): EngineResult | null {
+  const real = (r: Row) => r.id ? r : diary(ctx, r.type).find(x => x.id && x.data.name === r.data.name && toEntryDay(x.data, ctx.now) === toEntryDay(r.data, ctx.now));
+  const all = gone.map(real), fixed = real(row);
+  if (!fixed || all.some(r => !r || r === fixed)) return null;
+  const drop = wipe(ctx, all as Row[], head), edit = change(ctx, [], fixed, data, '✅ Opravil som:');
+  return edit && { ...drop, text: `${drop.text.split('\n\n')[0]}\n\n${edit.text.split('\n\n')[0]}`, actions: [...drop.actions, ...edit.actions] };
+}
+
+const ERASED = /\b(?:zmazal|vymazal|odmazal|zmazan|vymazan)\w*\b/;
+/** O mazaní sa len hovorí: povie, čo naozaj zmazal, a ponúkne vrátenie. */
+function erased(full: string, ctx: CoachContext): EngineResult {
+  const trash = (ctx.memory?.trash || []).flat(), hits = findFoods(full, customIndex(ctx.customFoods)).hits, row = hits.length ? named(full, trash, ctx) : trash[0], name = (r: Row) => String(r.data.name || r.data.type || 'záznam');
+  if (row) return { ...still(`🗑️ Áno, v tomto rozhovore som vymazal: ${name(row)}. Urobil som to preto, že som tak rozumel tvojej správe. Ak to bol omyl, napíš „vráť to späť“ a zapíšem to znova.`), memory: ctx.memory };
+  const here = hits.length ? named(full, diary(ctx, 'food').filter(r => toEntryDay(r.data, ctx.now) === 0), ctx) : null;
+  return { ...still(here ? `👌 V tomto rozhovore som nič také nevymazal a v denníku to stále je: ${name(here)}. Nič teraz nemením.` : '👌 V tomto rozhovore som nič také nevymazal. Záznam zmazaný inde vrátiť neviem, ale stačí mi napísať, čo to bolo a koľko, a zapíšem to znova.'), memory: ctx.memory };
+}
+
+/** "vráť to", "vráť ryžu", "vráť tú kašu": vráti, čo v tomto rozhovore zmazal, aj po ďalších otázkach. */
+export function restore(message: string, full: string, ctx: CoachContext): EngineResult | null {
+  const trash = ctx.memory?.trash || [], own = customIndex(ctx.customFoods);
+  if (/\?/.test(message) && !/\b(?:mozes|vies|da sa)\b/.test(full) || !/\b(?:vrat|obnov)(?:te|it)?\b|\b(?:daj|hod|zapis|pridaj)(?:te)? (?:\w+ ){0,4}?(?:spat|naspat|nazad)\b/.test(full) || tokens(full).length > 9 || /\b(?:oprav|zmen|uprav)u\b|\bzaznam z\b/.test(full)) return null;
+  const hits = findFoods(full, own).hits, acts = findActivities(full);
+  if (hits.length || acts.length) {
+    for (const group of trash) {
+      const rows = hits.map(h => group.find(r => r.type === 'food' && baseName(r.data.name) === h.item.name) || named(full.slice(h.at, h.end), group, ctx)).concat(acts.map(a => group.find(r => r.type === 'exercise' && r.data.type === a.item.name) || null)).filter((r, i, a): r is Row => !!r && a.indexOf(r) === i);
+      if (!rows.length) continue;
+      const left = trash.map(g => g.filter(r => !rows.includes(r))).filter(g => g.length);
+      return { ...add(ctx, rows, '✅ Vrátil som späť do denníka:'), firm: true, memory: { topic: 'log', foods: rows.filter(r => r.type === 'food').map(r => r.data.name), trash: left, last: 'cut' } };
+    }
+    return tokens(full).length > 6 ? null : { ...still('Toto som v tomto rozhovore nevymazal, takže nie je čo vrátiť. Ak to má byť v denníku, napíš mi, koľko toho bolo, a zapíšem to.'), memory: ctx.memory };
+  }
+  if (ctx.memory?.last !== 'cut' || ctx.memory.topic === 'held') return null;
+  if (!trash.length) return { ...still('👌 Všetko, čo som v tomto rozhovore vymazal, je už späť v denníku.'), memory: ctx.memory };
+  return { ...add(ctx, trash[0], '✅ Vrátil som späť do denníka:'), firm: true, memory: { topic: 'log', foods: trash[0].filter(r => r.type === 'food').map(r => r.data.name), trash: trash.slice(1), last: 'cut' } };
+}
+
+/** "ryže bolo 150 g a kuracieho 200 g", "guláš 400 g a chlieb 80 g": každé jedlo dostane svoje množstvo. */
+function several(message: string, ctx: CoachContext, batch: Row[], foods: Row[]): EngineResult | null {
+  const full = norm(message), parts = message.split(/[;\n]|,(?!\d)|\s(?:a|aj)\s/).map(norm).filter(Boolean), own = customIndex(ctx.customFoods);
+  if (parts.length < 2 || parts.length > 5 || /\?/.test(message) || EAT_VERB.test(full) || LOG_VERB.test(full) || DELETE.test(full) || /\b(?:este|dalsi\w*|potom|neskor|nie|ne\w+l[aio]?|zajtra|budem|dam)\b/.test(full)) return null;
+  const said = parts.map(p => ({ hits: findFoods(p, own).hits, size: readAmount(p), was: WAS.test(p) }));
+  if (!said.every(x => x.hits.length === 1 && x.size && x.size.minutes === undefined) || new Set(said.map(x => x.hits[0].item.name)).size < parts.length) return null;
+  const was = said.some(x => x.was), rows = said.map((x, i) => named(parts[i], foods, ctx));
+  if (rows.every(r => !r) || !was && rows.some(r => !r) || findWhen(full, ctx.now, message)?.daysAgo) return null;
+  if (rows.some(r => !r) || new Set(rows).size < rows.length) return still('🤔 Neviem, ktorému jedlu patrí ktoré množstvo, preto som nič nezmenil. Napíš mi to po jednom, napríklad „ryže bolo 150 g“.');
+  const data = said.map((x, i) => resize(rows[i]!.data, x.size!.bare !== undefined ? { grams: x.size!.bare } : x.size!));
+  if (data.some(d => !d || d.calories >= 8000)) return null;
+  const next = batch.map(r => { const i = rows.indexOf(r); return i < 0 ? r : { type: r.type, data: data[i] }; });
+  return rewrite(ctx, batch, next, '✅ Opravil som:', next.filter((_r, i) => rows.includes(batch[i])));
 }
 
 /** Záznamy z denníka, od najnovšieho. */
@@ -232,7 +418,7 @@ export function add(ctx: CoachContext, rows: Row[], head: string): EngineResult 
 /** Presunie jeden záznam na iný deň alebo jedlo dňa. */
 export function moved(r: Row, when: When | null, meal: MealType | null, now: Date): Row {
   const m = (r.type === 'food' ? meal || r.data.mealType : undefined) as MealType | undefined;
-  return copyOf(r, { ...(m ? { mealType: m } : {}), date: dateFor(when ? when.daysAgo : toEntryDay(r.data, now), m, now) });
+  return copyOf(r, { ...(m ? { mealType: m } : {}), date: dateFor(when ? when.daysAgo : toEntryDay(r.data, now), m, now) ?? (toEntryDay(r.data, now) ? now.toISOString() : undefined) });
 }
 
 /** Začína sa opravou: "nie, …", "pardon, …" */
@@ -253,7 +439,8 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
   if (removed?.length && !/\?/.test(message) && /\b(?:daj|vrat|pridaj|zapis|nechaj|obnov)\w*\b.*\b(?:naspat|spat|tam|to|ju|ho|ich|nech\w*|znova)\b|\bpredsa(?: len)?\b|\bnechaj (?:to|ju|ho|ich)\b/.test(full) && !hitsIn(full, ctx, false).length) {
     const held = ctx.memory?.topic === 'held', size = readAmount(full);
     const rows = removed.map(r => ({ type: r.type, data: removed.length === 1 && r.type === 'food' && size && size.minutes === undefined && resize(r.data, size) || r.data }));
-    return add(ctx, rows, held ? '✅ Dobre, zapísané:' : '✅ Vrátil som späť do denníka:');
+    const back = add(ctx, rows, held ? '✅ Dobre, zapísané:' : '✅ Vrátil som späť do denníka:');
+    return held ? back : { ...back, memory: { topic: 'log', foods: rows.filter(r => r.type === 'food').map(r => r.data.name), trash: (ctx.memory?.trash || []).slice(1), last: 'cut' } };
   }
   if (question && !DELETE.test(full)) return null;
   // "mám vyhodiť maslo z jedálnička?" sa pýta na radu, nie na zápis v denníku
@@ -262,17 +449,34 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
   // "na čo mám kliknúť, aby som odstránil obed?", "kde je tlačidlo na vymazanie?": pýta sa na postup
   if (/\b(?:kde|na co|tlacidl\w*|klikn\w*|ako (?:sa|mam|mozem|by som|viem|to|z))\b/.test(full) && !/\bvies\b/.test(full)) return null;
 
+  // --- "prečo si zmazal ryžu?", "zmazal som si omylom ryžu": hovorí o tom, čo sa stalo, nič nežiada zmazať ---
+  if (ERASED.test(full) && !ORDER.test(full) && words.length <= 12) return erased(full, ctx);
+  // "zmaž predposledný záznam", "zmaž posledné dva záznamy": presné poradie nevie, preto ukáže, čo v denníku je
+  if (ORDER.test(full) && /\bpredposledn|\bposledn\w* (?:dva|dve|tri|styri|pat|[2-9])\b|\b(?:dva|dve|tri|styri|pat|[2-9]) posledn/.test(full) && !hitsIn(full, ctx, false).length) {
+    const list = diary(ctx, 'food').filter(r => toEntryDay(r.data, now) === 0).reverse().map(r => `  • ${rowText(r)}`);
+    return still(`🤔 Nechcem zmazať niečo iné, preto som zatiaľ nič nezmenil. Napíš mi názvy, napríklad „zmaž ryžu a pivo“.${list.length ? `\n\nDnes máš zapísané:\n${list.join('\n')}` : ''}`);
+  }
+  const twice = foods.length || ctx.entries.food.length ? several(message, ctx, batch, foods) : null;
+  if (twice) return twice;
+
   // --- vymazať ---
-  if (DELETE.test(full) && !/\b(?:vaha|kila|kil|tuk\w*|brusk\w*)\b.*\bako\b|\bako\b|\bnechaj\b/.test(full)) {
+  const chosen = selective(message, full, ctx, batch);
+  if (chosen) return chosen;
+  if (ORDER.test(full) && !/\b(?:vaha|kila|kil|tuk\w*|brusk\w*)\b.*\bako\b|\bako\b|\bnechaj\b/.test(full)) {
     // dôvod za "lebo" už nehovorí, čo zmazať: "to posledné zmaž, lebo to zjedla žena"
     const strip = (s: string) => s.replace(/\b(?:bo|lebo|pretoze|kedze|ved)\b.*$/, '').replace(DELETE, ' ').replace(/\b(posledn\w*|zaznam\w*|prosim\w*|mi|z dennika|dennik\w*|ten|tu|tie|to|ta|ju|ho|ich|este|radsej|nakoniec|vlastne|hned|uplne|cele|cely|z|teda|no|a|ale)\b/g, ' ').replace(/\s+/g, ' ').trim();
     // "vlastne ju vymaž, nechal som si ju na zajtra": čo zmazať, hovorí len časť so slovesom
     const clause = message.split(/[,;.!?]/).map(norm).find(c => DELETE.test(c)) || full;
     const without = /\bbez (\w+)/.exec(full), pronoun = !strip(clause) && /\b(?:tu|ten|to|tie|ju|ho|ich)\b/.test(clause) && clause !== full;
+    // "zmaž obed a pridaj guláš": čo pribudne, sa nesmie zmazať
+    const joins = /^(.*?) (?:a|ale) (?:pridaj|zapis|dopln)\w*\b/.exec(full);
+    if (joins && !hitsIn(joins[1], ctx, false).length && findMeal(joins[1])) return still('🤔 Neviem to spraviť naraz, preto som nič nezmenil. Napíš mi to v dvoch správach, najprv napríklad „zmaž dnešný obed“ a potom, čo mám zapísať.');
     const rest = strip(clause) || (pronoun && without && hitsIn(without[1], ctx, false).length ? without[1] : '') || (hitsIn(full, ctx, false).length || findActivities(full).length ? strip(full) : '');
     // "zmaž celú večeru", "vymaž dnešný obed": všetko, čo je v ten deň pri tom jedle
     const course = /^(?:(?:cel\w*|dnesn\w*|vcerajs\w*|dnes|vcera|predvcerom|moj\w*|na|vsetk\w*|zapisan\w*|jedl\w*) )*(?:ranajk\w*|obed\w*|vecer\w*|desiat\w*|olovrant\w*)(?: (?:dnes|vcera|predvcerom))?$/.test(rest) ? findMeal(rest) : null;
     if (course) {
+      // "zmaž obed, zjedol som ho včera": či zmazať dnešný alebo včerajší, sa nedá povedať
+      if (!dayOf(clause, now) && (dayOf(full, now) ?? 0) > 0) return unclearDrop;
       const ago = findWhen(full, now)?.daysAgo ?? 0, gone = diary(ctx, 'food').filter(r => r.id && toEntryDay(r.data, now) === ago && r.data.mealType === course).reverse();
       const only = !gone.length && batch.length && batch.every(r => r.type === 'food' && r.data.mealType === course);
       if (only) return rewrite(ctx, batch, [], '🗑️ Vymazal som:', batch);
@@ -280,7 +484,7 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
       return wipe(ctx, gone, `🗑️ Vymazal som ${ago ? `záznamy na ${MEAL_AS[course as MealType]}` : `dnešné záznamy na ${MEAL_AS[course as MealType]}`}:`);
     }
     // "vymaž všetko z dneška", "zmaž celý dnešný deň": celý deň, nie iba posledný zápis
-    const day = dropsDay(full, clause) && /\bvsetk|\bcel\w* (?:\w+ )?(?:den|dna|dennik)\b/.test(full) && !hitsIn(rest, ctx, false).length ? (/\bdnes/.test(full) ? 0 : /\bpredvceraj/.test(full) ? 2 : /\bvceraj/.test(full) ? 1 : findWhen(full.replace(/\b(?:teraz|prave)\b/g, ' ').replace(/\b(?:z|zo) (pondelka|utorka|stredy|stvrtka|piatka|soboty|nedele)\b/, (_all, d) => `v ${FROM_DAY[d]}`), now)?.daysAgo ?? null) : null;
+    const day = dropsDay(full, clause) && /\bvsetk|\bcel\w* (?:\w+ )?(?:den|dna|dennik)\b/.test(full) && !hitsIn(rest, ctx, false).length && !strange(full).length ? (/\bdnes/.test(full) ? 0 : /\bpredvceraj/.test(full) ? 2 : /\bvceraj/.test(full) ? 1 : findWhen(full.replace(/\b(?:teraz|prave)\b/g, ' ').replace(/\b(?:z|zo) (pondelka|utorka|stredy|stvrtka|piatka|soboty|nedele)\b/, (_all, d) => `v ${FROM_DAY[d]}`), now)?.daysAgo ?? null) : null;
     if (day !== null) {
       const type: EntryType = /\b(?:cvicen|trening|pohyb|aktivit|sport)/.test(full) ? 'exercise' : 'food';
       const gone = diary(ctx, type).filter(r => r.id && toEntryDay(r.data, now) === day).reverse(), label = dayLabel(day, now);
@@ -289,11 +493,11 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
       const r = wipe(ctx, gone, `🗑️ Vymazal som ${type === 'food' ? 'všetko jedlo' : 'všetko cvičenie'} (${label}):`);
       return { ...r, text: `${r.text}\n\n${rest0 ? 'Ostatné záznamy z toho dňa ostali. ' : ''}Ak to bol omyl, napíš „vráť to späť“.` };
     }
-    if (/\bvsetk/.test(rest) && batch.length) return rewrite(ctx, batch, [], '🗑️ Vymazal som celý posledný zápis:', batch);
+    if (/\bvsetk/.test(rest) && batch.length && !strange(clause).length) return rewrite(ctx, batch, [], '🗑️ Vymazal som celý posledný zápis:', batch);
     if (!rest && batch.length === 1 && /\b(?:ju|ho|to|ten|tu)\b/.test(full) && !/\bzaznam/.test(full)) return change(ctx, batch, batch[0], null, '🗑️ Vymazal som:');
     if (rest) {
       const all = [...batch, ...(['food', 'exercise', 'weight', 'sleep', 'mood', 'stress'] as EntryType[]).flatMap(t => diary(ctx, t))];
-      const when = findWhen(full, now), meal = findMeal(rest);
+      const when = findWhen(full, now, message), meal = findMeal(rest);
       const inside = when || meal ? all.filter(r => (!when || toEntryDay(r.data, now) === when.daysAgo) && (!meal || r.data.mealType === meal)) : all;
       const row = named(rest, inside, ctx) || (inside.length === 1 && (when || meal) ? inside[0] : null);
       const swapTo = row?.type === 'food' && /\b(?:namiesto|miesto) (?:neho|nej|nich|toho|tej|nej)\b|\b(?:a|ale) (?:daj|pridaj|zapis|dopln)\w*\b/.test(full) ? hitsIn(full, ctx, false).filter(h => h.item.name !== baseName(row.data.name))[0] : undefined;
@@ -341,9 +545,29 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
     if (rows.length) return add(ctx, rows.map(r => day?.daysAgo ? moved(r, day, target, now) : copyOf(r, r.type === 'food' && target ? { mealType: target } : {})), day?.daysAgo ? `✅ Zapísané (${day.label}):` : '✅ Zapísané znova:');
   }
 
+  // --- "a manžel zjedol druhé": o mojom zápise to nič nehovorí ---
+  if (batch.length && words.length <= 10 && THEY_ATE.test(full) && !/\b(?:som|sme|ja|mi|mne)\b/.test(full) && !(NOT_MINE.test(full) && /\b(?:to|ho|ju|ich|ten|ta|tie|tu)\b|\bnezap\w*|\bnerat\w*/.test(full))
+    && (amountOrMore.test(full) || hitsIn(full, ctx, false).some(h => !foods.some(r => baseName(r.data.name) === h.item.name)))) {
+    return { text: '👌 Rozumiem, to je porcia niekoho iného. Tvoj zápis nechávam tak, ako je. Ak si z toho niečo mal aj ty, napíš mi koľko.', actions: [], intent: 'ok', firm: true, memory: ctx.memory };
+  }
   const late = instead(full, ctx, batch, foods);
   if (late) return late;
-  const denied = notEaten(full, ctx, batch, foods);
+  // "rezeň som nemal, mal som guláš": popreté zmizne, to druhé zapíše engine
+  const cut = /^(.*?\bne(?:mal|jed|zjed|dal|pil|vypil)\w*[^,;.]*)[,;.]\s*(.+)$/.exec(message.normalize('NFC')) , first = cut && norm(cut[1]), next = cut ? norm(cut[2]) : '';
+  if (first && (EAT_VERB.test(next) || LOG_VERB.test(next)) && !/^(?:lebo|ak|ked|aby|ze|kym)\b/.test(next) && hitsIn(next, ctx, false).length) {
+    const off = notEaten(first, ctx, batch, foods, cut![1]);
+    if (off && (off.memory?.topic === 'removed' || /^🤔/.test(off.text))) return off;
+  }
+  // "halušky som včera jedol len polovicu", "z pizze som včera zjedla len dva kúsky": záznam už je, mení sa len koľko
+  if (/\b(?:len|iba)\b/.test(full) && EAT_VERB.test(full) && words.length <= 9 && !/\bne\w+l[aio]?\b|\beste\b/.test(full)) {
+    const one = hitsIn(full, ctx, false), day = dayOf(full, now) ?? 0, meal = findMeal(full);
+    const row = one.length === 1 && one[0].at < full.search(/\b(?:len|iba)\b/) ? diary(ctx, 'food').find(r => baseName(r.data.name) === one[0].item.name && toEntryDay(r.data, now) === day && (!meal || r.data.mealType === meal)) : undefined;
+    if (row) {
+      const less = /\b(?:polovic|polk)/.test(full), size = readAmount(full.slice(full.search(/\b(?:len|iba)\b/))), data = less ? scale(row.data, 0.5) : size && size.minutes === undefined ? resize(row.data, size) : null;
+      if (data && data.calories > 0 && data.calories < 8000) return change(ctx, batch, row, data, '✅ Opravil som:');
+    }
+  }
+  const denied = notEaten(full, ctx, batch, foods, message);
   if (denied) return denied;
   if (!batch.length) return null;
   // --- "tie hranolky zjedol kamarát", "jablko nezapisuj, zjedla ho dcéra" ---
@@ -376,7 +600,7 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
   }
 
   // --- "a včera 3", "v utorok 45 min": to isté jedlo či pohyb v iný deň, len iné množstvo ---
-  if (when && words.length <= 6 && !marked0(full) && !WAS.test(full) && !hitsIn(full, ctx, false).length && !findActivities(full).length && !/\b(?:spal|spala|vaz|vah|nalad|stres|kcal|kalor)\w*/.test(full)) {
+  if (when && words.length <= 6 && !marked0(full) && (!WAS.test(full) || /\b(?:som|si) (?:\w+ )?(?:mal|mala|dal|dala)\b|\b(?:mal|mala|dal|dala) som\b/.test(full) && batch.length === 1 && when.daysAgo !== toEntryDay(batch[0].data, now)) && !hitsIn(full, ctx, false).length && !findActivities(full).length && !/\b(?:spal|spala|vaz|vah|nalad|stres|kcal|kalor)\w*/.test(full)) {
     const size = readAmount(full.replace(/\b\d{1,2}\.(?: ?\d{1,2}\.)?/g, ' ')), row = batch[batch.length - 1];
     if (size && !size.kcal && row.type === 'food' && size.minutes === undefined) {
       const data = resize(row.data, size.bare !== undefined ? { grams: size.bare } : size);
@@ -468,8 +692,8 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
   }
 
   // --- ešte jeden, ešte 100 g, "a poobede ešte jeden" ---
-  if (/\b(?:este|dalsi\w*|druh[yuae])\b/.test(full) && foods.length && !hits.length && words.length <= 7 && !marked && !/\b(?:nie|ostava|zostava|chyba|kolko)\b/.test(full)) {
-    const left = words.filter(w => isContentWord(w) && !findWhen(w, now) && !findMeal(w) && !/^(este|dalsi\w*|druh\w*|taky\w*|rovnak\w*|zjed\w*|vecer|rano|poobede)$/.test(w));
+  if (/\b(?:este|dalsi\w*|druh[yuae]|potom|neskor|nasledne)\b/.test(full) && foods.length && !hits.length && words.length <= 7 && !marked && !/\b(?:nie|ostava|zostava|chyba|kolko)\b/.test(full)) {
+    const left = words.filter(w => isContentWord(w) && !findWhen(w, now) && !findMeal(w) && !/^(este|dalsi\w*|potom|neskor|nasledne|druh\w*|taky\w*|rovnak\w*|zjed\w*|vecer|rano|poobede)$/.test(w));
     const more = amount || { count: 1 };
     if (!left.length && more.kcal === undefined && more.minutes === undefined) {
       const last = foods[foods.length - 1], one = itemOf(last.data.name);
@@ -570,7 +794,7 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
   }
 
   // --- nemal som to: "chlieb som nemal" ---
-  if (foods.length && same.length && !fresh.length && amount === null && /\bne(?:mal|jed|zjed|dal|pil|vypil|bol)\w*|\bnie\b/.test(full) && words.length <= 8 && !LONG_AGO.test(full)) {
+  if (foods.length && same.length && !fresh.length && amount === null && /\bne(?:mal|jed|zjed|dal|pil|vypil|bol)\w*|\bnie\b/.test(full) && words.length <= 8 && !LONG_AGO.test(full) && !leftover(full, hits).length) {
     const row = foods.find(r => baseName(r.data.name) === same[0].item.name)!;
     return change(ctx, batch, row, null, '🗑️ Vymazal som:');
   }
@@ -585,7 +809,7 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
   if (far && pace && amount) { delete amount.count; delete amount.bare; amount.minutes = Math.round(+far[1] * pace); }
   const target = about || ((/\b(?:trval\w*|zabral\w*)\b/.test(full) || amount?.minutes !== undefined) && sport.length ? sport[sport.length - 1] : lead);
   // "večer som mala 2 rožky", "a ešte jedno pivo", "dnes 3 pivá" po včerajšku: nová porcia, nie oprava tej prvej
-  const again = hits.length > 0 && !marked && !swap && !/\b(?:ten|ta|tie|tu|tej|tych|toho)\b/.test(full) && (/\b(?:este|dalsi\w*|znova|opat|druhykrat)\b/.test(full)
+  const again = hits.length > 0 && !marked && !swap && !/\b(?:ten|ta|tie|tu|tej|tych|toho)\b/.test(full) && (/\b(?:este|dalsi\w*|znova|opat|druhykrat|potom|neskor|nasledne)\b/.test(full)
     || !!meal && target.type === 'food' && meal !== target.data.mealType || !!when && when.daysAgo !== toEntryDay(target.data, now));
   if (again) return null;
   if (amount && !fresh.length && words.length <= (target.type === 'exercise' ? 22 : 14) && (marked || measures || was || swap || alone || /\b(?:trval\w*|zabral\w*)\b/.test(full) || about || label || same.length)) {
@@ -625,7 +849,18 @@ function likeBefore(hit: FoodHit, old: any): FoodHit {
 
 /** "namiesto mlieka tam bola voda", "ráno som nemal kašu, ale praženicu": platí aj pre staršie dnešné záznamy. */
 function instead(full: string, ctx: CoachContext, batch: Row[], foods: Row[]): EngineResult | null {
-  const swap = /^(.*?)\b(?:namiesto|miesto) (\w+(?: \w+)?)(.*)$/.exec(full), not = swap ? null : /\b(?:nemal\w* (?:som )?(?:si )?|nebol\w* (?:to )?(?=(?!s |so )))(?:na \w+ )?(.+?) (?:ale|iba|len|bol\w* to|to bol\w*) (?:som (?:mal\w* )?|bol\w* to |to bol\w* )?(.+)$/.exec(full);
+  // "vymeň ryžu za zemiaky"
+  const order = /^(?:(?:prosim\w*|mi|ta|tak|mozes|vies|a) )*(?:vymen|zamen|nahrad)(?:te|it)? (?:(?:mi|prosim\w*) )*(.+?) za (.+)$/.exec(full);
+  if (order) {
+    const gone = findFoods(order[1], customIndex(ctx.customFoods)).hits, fresh = findFoods(order[2], customIndex(ctx.customFoods)).hits;
+    if (!gone.length || !fresh.length) return null;
+    const day = dayOf(order[1], ctx.now), meal = findMeal(order[1]), rows = [...(day === null ? foods : []), ...diary(ctx, 'food').filter(r => toEntryDay(r.data, ctx.now) === (day ?? 0))].filter(r => !meal || r.data.mealType === meal);
+    const row = gone.length === 1 ? named(order[1], rows, ctx) : null;
+    if (/^(?:menu|meal|pantry)/.test(ctx.memory?.topic || '') && day === null) return still(`🤔 Myslíš denník, alebo návrh jedla? V denníku to zmením, keď napíšeš „vymeň dnešnú …“. Iný návrh ti dám, keď napíšeš, čo nechceš, napríklad „daj mi niečo bez toho“.`);
+    if (!row || fresh.length > 1) return still(row ? '🤔 Neviem zameniť jedno jedlo za viac naraz, preto som nič nezmenil. Napíš mi to po jednom.' : `${gone[0].item.name} ${dayLabel(day ?? 0, ctx.now)} v denníku nevidím, preto som nič nezmenil.`);
+    return change(ctx, batch, row, foodEntry(likeBefore(fresh[0], row.data), row.data.mealType, row.data.date || (row.id ? row.data.timestamp : undefined)), '✅ Vymenil som:');
+  }
+  const swap = /^(.*?)\b(?:namiesto|miesto) (\w+(?: \w+)?)(.*)$/.exec(full), not = swap ? null : /\b(?:ne(?:mal|jed|zjed|dal|pil|vypil)\w* (?:som )?(?:si )?|nebol\w* (?:to )?(?=(?!s |so )))(?:na \w+ )?(.+?) (?:ale|iba|len|bol\w* to|to bol\w*) (?:som (?:mal\w* )?|bol\w* to |to bol\w* )?(.+)$/.exec(full);
   if (!swap && !not || tokens(full).length > 14) return null;
   // "ten koláčik nebol makový ale tvarohový" mení druh, nie jedlo
   if (not && /^nebol/.test(not[0]) && hitsIn(full.slice(0, not.index), ctx, false).length) return null;
@@ -644,37 +879,53 @@ function instead(full: string, ctx: CoachContext, batch: Row[], foods: Row[]): E
 
 /** "ešte nikdy som nejedol", "dlho som nemal": nehovorí o zápise */
 const LONG_AGO = /\b(?:este|nikdy|dlho|roky|rok|mesiac\w*|tyzden\w*|uz|odkedy|skoro|takmer|chcem|nechcem|by|aby|preto|kvoli|lebo|ani raz)\b/;
+/** Čo ostane z popretia, keď sa odoberie jedlo, sloveso, deň a výplň: "ryžu som nejedla celú" → celú. Vtedy jedlo zjedol, len inak. */
+function leftover(full: string, hits: FoodHit[]): string[] {
+  const rest = hits.slice().sort((a, b) => b.at - a.at).reduce((s, h) => `${s.slice(0, h.at)} ${s.slice(h.end)}`, full);
+  return rest.split(' ').filter(w => w && !/^(?:ne(?:mal|jed|zjed|dal|pil|vypil|bol)\w*|som|sme|si|to|ten|ta|tu|tie|tych|toho|tej|vlastne|nakoniec|vobec|predsa|len|ani|a|aj|tiez|dnes\w*|vcera\w*|predvcer\w*|teraz|na|v|vo|k|po|ranajk\w*|rano|obed\w*|vecer\w*|desiat\w*|olovrant\w*|poobede|doobeda|pondel\w*|utor\w*|stred\w*|stvrt\w*|piat\w*|sobot\w*|nedel\w*|pomyl\w*|omyl\w*|prepac|pardon|sorry|sa|nie|no|ale|teda|ja|naozaj|vazne|urcite|ziadn\w*|prosim\w*|\d+\.?)$/.test(w));
+}
+/** "Ryža (varená)" → „ryžu“ by bolo treba skloňovať, preto len hlavný názov */
+const plainName = (r: Row) => `to: ${baseName(r.data.name).replace(/ *\(.*\)/, '').toLowerCase()}`;
+const unclear = (r: Row): EngineResult => still(`🤔 ${r.data.name} nechávam v denníku, lebo neviem, či to mám zmazať. Ak si to nemal vôbec, napíš „zmaž ${plainName(r)}“. Ak bolo iné množstvo, napíš mi koľko, napríklad „bolo to 100 g“.`);
 /** "jablko som nejedla", "jogurt nebol 1 ale 2": popretý záznam môže byť aj starší než posledný zápis. */
-function notEaten(said: string, ctx: CoachContext, batch: Row[], foods: Row[]): EngineResult | null {
+function notEaten(said: string, ctx: CoachContext, batch: Row[], foods: Row[], message: string): EngineResult | null {
   const full = said.replace(NO, '').replace(/\bani\b/g, 'a');
   if (!/\bne(?:mal|jed|zjed|dal|pil|vypil|bol)\w*/.test(full) || tokens(full).length > 10 || LONG_AGO.test(full)) return null;
-  const ago = findWhen(full, ctx.now)?.daysAgo ?? 0, own = findFoods(full, customIndex(ctx.customFoods)).hits, amount = readAmount(full);
+  const ago = findWhen(full, ctx.now, message)?.daysAgo ?? 0, own = findFoods(full, customIndex(ctx.customFoods)).hits, amount = readAmount(full);
   if (!own.length) return null;
   const rows = [...foods, ...diary(ctx, 'food').filter(r => toEntryDay(r.data, ctx.now) === ago)];
   const points = /\b(?:ten|ta|to|tu|tie|tych|toho|tej)\b/.test(full);
-  const found = own.map(h => rows.find(r => baseName(r.data.name) === h.item.name) || (points ? named(full.slice(h.at, h.end), rows, ctx) : null));
+  const found = own.map(h => rows.find(r => baseName(r.data.name) === h.item.name) || (points || findMeal(full) ? named(full.slice(h.at, h.end), points ? rows : rows.filter(r => r.data.mealType === findMeal(full)), ctx) : null));
+  // "nemal na večeru ale na obed": jedlo ostáva, mení sa len kedy
+  const tail = /\bale (?:som ju |som ho |som |az |uz )*(.+)$/.exec(full);
+  if (tail && own.length === 1 && found[0] && (findMeal(tail[1]) || findWhen(tail[1], ctx.now)) && !strange(tail[1]).length && readAmount(tail[1]) === null) {
+    const before = full.slice(0, tail.index), meal = findMeal(before), day = findWhen(before, ctx.now)?.daysAgo ?? 0, to = findMeal(tail[1]), when = findWhen(tail[1], ctx.now);
+    const same = [...foods, ...diary(ctx, 'food')].filter(r => baseName(r.data.name) === baseName(found[0]!.data.name) && toEntryDay(r.data, ctx.now) === day), row = same.find(r => r.data.mealType === meal) || same[0];
+    const where = [when ? when.label : '', to ? `na ${MEAL_AS[to as MealType]}` : ''].filter(Boolean).join(' ');
+    if (row) return change(ctx, batch, row, moved(row, when, to, ctx.now).data, `✅ Presunul som ${where}:`);
+  }
+  // "ryžu som nemal so sójovkou": sójovka je len spôsob, nie druhé popreté jedlo
+  const extra = own.some((h, i) => !found[i] && /(?:^| )(?:s|so|bez) (?:\w+ )?$/.test(full.slice(0, h.at))), hit0 = found.find(Boolean);
+  if (hit0 && extra && !tail) return unclear(hit0);
+  if (own.length === 1 && !hit0 && !tail && !amount && (ctx.pending || batch.length) && ago === 0 && !leftover(full, own).length) return still(`👌 ${own[0].item.name} dnes v denníku nemáš, takže nie je čo vymazať.`);
   if (found.some(r => !r) || /\bale (?!\d|jed|dv|tri|styri|pat)/.test(full)) return null;
   const all = (found as Row[]).filter((r, i, list) => list.indexOf(r) === i);
   if (amount) {
-    if (all.length !== 1 || amount.minutes !== undefined || !/\b(?:ale|len|iba)\b/.test(full)) return null;
+    if (all.length === 1 && amount.minutes === undefined && !/\b(?:ale|len|iba)\b/.test(full)) return still(`🤔 Koľko to teda bolo? ${all[0].data.name} nechávam zatiaľ v denníku. Napíš napríklad „bolo to 100 g“, alebo „zmaž to“, ak si to nemal vôbec.`);
+    if (all.length !== 1 || amount.minutes !== undefined) return null;
     const data = resize(all[0].data, amount.bare !== undefined ? { grams: amount.bare } : amount);
     return data && data.calories < 8000 ? change(ctx, batch, all[0], data, '✅ Opravil som:') : null;
   }
   if (!/\bne(?:mal|jed|zjed|dal|pil|vypil)\w*/.test(full)) return null;
-  if (all.length === 1) {
-    const r = change(ctx, batch, all[0], null, '🗑️ Vymazal som:');
-    return r && { ...r, firm: true };
-  }
-  if (all.every(r => batch.includes(r))) return rewrite(ctx, batch, batch.filter(r => !all.includes(r)), '🗑️ Vymazal som:', all);
-  const old = all.map(r => r.id ? r : diary(ctx, 'food').find(x => x.id && x.data.name === r.data.name && toEntryDay(x.data, ctx.now) === toEntryDay(r.data, ctx.now))).filter(Boolean) as Row[];
-  return wipe(ctx, old, '🗑️ Vymazal som:');
+  if (leftover(full, own).length) return unclear(all[0]);
+  return dropRows(ctx, batch, all);
 }
 
-const BACK = /^(?:(?:nie|no|ale|prosim|radsej|pardon|sorry|a) )*(?:(?:to )?(?:vrat|daj|hod)\w* (?:mi )?(?:to |ho |ju |ich )?(?:(?:este |zase )?(?:spat|naspat|nazad)|do povodn\w*|na povodn\w*|ako (?:to )?bol[oa]?)|(?:spat|naspat|undo|krok spat)|(?:zrus|stornuj|vrat)\w* (?:tu |poslednu )?(?:opravu|zmenu|upravu))(?: \w+){0,3}$/;
+const BACK = /^(?:(?:nie|no|ale|prosim|radsej|pardon|sorry|a) )*(?:(?:to )?(?:vrat|daj|hod)\w* (?:mi )?(?:to |ho |ju |ich )?(?:(?:este |zase )?(?:spat|naspat|nazad)|do povodn\w*|na povodn\w*|ako (?:to )?bol[oa]?)|(?:spat|naspat|undo|krok spat)|(?:zrus|stornuj|vrat)\w* (?:tu |poslednu )?(?:opravu|zmenu|upravu))(?: \w+){0,3}$|^(?:(?:nie|no|ale|prosim|radsej|pardon|sorry|a) )*(?:to )?vrat(?:te)?(?: (?:mi|to|ho|ju|ich|prosim))*$/;
 /** "vráť späť" hneď po oprave: vráti pôvodné množstvo, nevymaže celý zápis. */
 export function revert(full: string, ctx: CoachContext): EngineResult | null {
   const old = ctx.replaced, now = ctx.lastBatch;
-  if (!ctx.canUndo || !old?.length || !now?.length || ctx.memory?.removed?.length || !BACK.test(full)) return null;
+  if (!ctx.canUndo || !old?.length || !now?.length || ctx.memory?.last === 'cut' || !BACK.test(full)) return null;
   return { ...edited(ctx, now, old, '↩️ Opravu som zrušil, v denníku je zase:', [{ kind: 'undo' }, ...old.map(r => ({ kind: 'save' as const, type: r.type, data: r.data, label: '' }))], old), intent: 'edit' };
 }
 

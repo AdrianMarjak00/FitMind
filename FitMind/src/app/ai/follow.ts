@@ -8,6 +8,7 @@ import { FOODS } from './food-db';
 import {
   EAT_VERB, FoodHit, LOG_VERB, UNITS, baseName, catalogFind, catalogHit, customIndex, findFoods, foodEntry, isContentWord
 } from './food-text';
+import { DELETE } from './remove';
 import { findActivities } from './detect-body';
 import { norm, parseNumber, stem, tokens } from './text';
 
@@ -49,6 +50,8 @@ export function answerPending(full: string, ctx: CoachContext): EngineResult | n
     return save({ name: `${label} (odhad)`, calories: guess, protein: Math.round(guess * 0.04), carbs: Math.round(guess * 0.11), fats: Math.round(guess * 0.04), mealType: type, category: 'food', date },
       [`Nevadí, zapísal som bežnú porciu na ${MEAL_SK[type]}. Je to len hrubý odhad. Ak si spomenieš, čomu sa to podobalo, napíš napríklad „bolo to ako guláš, 400 g“.`]);
   }
+  // "zmaž rožok", "jogurt som nejedol" neodpovedá na otázku o kalóriách
+  if (DELETE.test(full) || /\bne(?:mal|jed|zjed|dal|pil|vypil|bol)\w*/.test(full)) return null;
   if (EAT_VERB.test(full) || LOG_VERB.test(full) || /\bkolko\b/.test(full) || tokens(full).length > 12) return null;
   // "ešte som zabudol 5 vajec na raňajky", "a lentilky jedno balenie": ďalšie jedlo, nie odpoveď
   if (!/\bako\b|\bpodobn|\btak[yaeu]\b/.test(full) && /^(?:a|aj|este|plus|potom|navyse|k tomu)\b|\bzabud\w*|\bna (?:ranajky|obed|veceru|desiatu|olovrant)\b/.test(full)) return null;

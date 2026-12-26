@@ -5,7 +5,7 @@ import {
 } from './food-text';
 import { refineByBrand } from './food-catalog';
 import { Parse, entryDate, mealByHour, note } from './parse';
-import { parseNumber, round, stem, tokens } from './text';
+import { norm, parseNumber, round, stem, tokens } from './text';
 
 /** Číta zjedené jedlo a pitie: čo tréner pozná, čo nájde v katalógu a na čo sa musí opýtať. */
 
@@ -48,7 +48,8 @@ const VERB = /^(?:(?!salat|granat|muskat|biskvit|rakyt)\w{2,}[aeiy]t|\w{2,}(?:[a
 
 /** "Minulý", "hlbokého", "umieram": prídavné meno ani sloveso samo jedlom nie je. */
 const TRAIT_WORD = /(?:ý|ého|ému|ých|ými|ím|iem|ujem|ejší|ejšia|ejšie|(?:^|[^l])ám)$/i;
-const nameless = (words: string[], original: string) => words.every(w => TRAIT_WORD.test(originalWord(original, w)));
+// ani zvratné sloveso ("vraciam sa", "trasú sa mi") nie je jedlo
+const nameless = (words: string[], original: string) => words.every(w => TRAIT_WORD.test(originalWord(original, w)) || ` ${norm(original)} `.includes(` ${w} sa `));
 
 /** Časti vety bez rozpoznaného jedla, ktoré vyzerajú ako názov jedla. */
 function unknownDishes(text: string, hits: FoodHit[], ate: boolean): string[][] {
@@ -121,6 +122,9 @@ export function detectFood(p: Parse, ctx: CoachContext, original: string): void 
 
   const scan = findFoods(p.work, customIndex(ctx.customFoods));
   const hits = scan.hits;
+  // "guláš som zjedol dvakrát"
+  const times = hits.length === 1 && !hits[0].explicit && !hits[0].sized && p.ate ? /\b(dva|tri)krat\b(?! (?:za|do|v|den|tyz|mes|roc|viac|tolko|menej|tak|vacs))/.exec(p.full) : null;
+  if (times) { hits[0].grams = (hits[0].grams || hits[0].item.portion) * (times[1] === 'dva' ? 2 : 3); hits[0].sized = true; }
   const mealWord = p.meal;
   const hasVerb = p.ate || p.logs;
   const lookup = /\b(kolko|ake|aka|aku|ma|maju|obsahuj\w*)\b.*\b(kalori\w*|kcal|bielkovin|protein\w*|sacharid\w*|tuk\w*|cukr\w*|hodnot\w*)\b/.test(p.full) && !hasVerb && !mealWord && !(kcals.length && !p.question);

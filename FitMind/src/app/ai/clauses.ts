@@ -37,7 +37,7 @@ const WEEKDAYS: Array<[RegExp, string]> = [
   [/\b(?:vo?|cez|za|minuly) stvrt(?:ok|ka)\b/, 'vo štvrtok'], [/\b(?:v|cez|za|minuly) piat(?:ok|ka)\b/, 'v piatok'],
   [/\b(?:v|cez|za|minulu) sobot[uay]\b/, 'v sobotu']
 ];
-const MONTHS = ['januar', 'februar', 'marec|marca', 'april', 'maj', 'jun', 'jul', 'august', 'september|septembra', 'oktober|oktobra', 'november|novembra', 'december|decembra'];
+const MONTHS = ['januara?', 'februara?', 'marec|marca', 'aprila?', 'maja?', 'juna?', 'jula?', 'augusta?', 'september|septembra', 'oktober|oktobra', 'november|novembra', 'december|decembra'];
 export const NUMBER_IN_DAYS = /\bpred (\d+|jednym|dvoma|dvomi|troma|tromi|styrmi|piatimi|siestimi)? ?(?:dnami|dnom)\b/;
 const DAY_WORDS: Record<string, number> = { jednym: 1, dvoma: 2, dvomi: 2, troma: 3, tromi: 3, styrmi: 4, piatimi: 5, siestimi: 6 };
 
@@ -64,8 +64,12 @@ function bareDay(text: string, now: Date): When | null {
 /** Dátum s bodkou za dňom aj mesiacom, aj s rokom: "14.12.", "3. 12. 2026" */
 const DATE = /(^|[^\d.,])(\d{1,2})\. ?(\d{1,2})\.(?!\d{1,2}\b)(?: ?20\d\d\b)?/g;
 
+/** Mesiace aj s diakritikou, ako ich ľudia píšu za číslom dňa: "15. decembra" */
+export const MONTH_WORDS = 'janu[aá]ra?|febru[aá]ra?|marec|marca|apr[ií]la?|m[aá]ja?|j[uú]na?|j[uú]la?|augusta?|septembra?|okt[oó]bra?|okt[oó]ber|septembe?r|november|novembra|december|decembra';
+const LONG_DATE = new RegExp(`(^|[^\\d.,])(\\d{1,2}\\.? (?:${MONTH_WORDS}))(?!\\p{L})(?: 20\\d\\d\\b)?`, 'giu');
+
 /** Text bez dátumov z posledných týždňov. "Spal som 7.5." ostáva, máj to vtedy nie je. */
-export const withoutDates = (raw: string, now: Date): string => raw.replace(DATE, (all, lead) => findWhen('', now, all) ? `${lead} ` : all);
+export const withoutDates = (raw: string, now: Date): string => raw.replace(DATE, (all, lead) => findWhen('', now, all) ? `${lead} ` : all).replace(LONG_DATE, (all, lead, date) => findWhen(norm(date), now) ? `${lead} ` : all);
 
 /** Deň, o ktorom text hovorí, alebo null, keď ho nespomína. */
 export function findWhen(text: string, now: Date, raw = text): When | null {
@@ -84,7 +88,7 @@ export function findWhen(text: string, now: Date, raw = text): When | null {
   if (/\bpred tyzdnom\b/.test(text)) return dated(7, now);
   // "v pondelok 14.12.": dátum je presnejší než deň v týždni
   const date = /(?:^|[^\d.,])(\d{1,2})\. ?(\d{1,2})\.(?!\d{1,2}\b)/.exec(raw);
-  const word = new RegExp(`\\b(\\d{1,2})\\.? (?:${MONTHS.map(m => `(${m})`).join('|')})\\b`).exec(text);
+  const word = new RegExp(`\\b(\\d{1,2})\\.? (?:${MONTHS.map(m => `(${m})`).join('|')})\\b`).exec(raw === text ? text : norm(raw));
   const day = date ? +date[1] : word ? +word[1] : 0;
   const month = date ? +date[2] : word ? word.slice(2).findIndex(Boolean) + 1 : 0;
   if (day && day <= 31 && month && month <= 12) {
@@ -112,7 +116,7 @@ function dated(daysAgo: number, now: Date): When {
 export function findMeal(text: string): Meal | null {
   // "po obede", "pred večerou" je maškrta medzi jedlami, nie obed
   if (/\b(po|pred|medzi) (obed\w*|vecer\w+|ranajk\w+)\b/.test(text)) return 'snack';
-  if (/ranajk|\bfru?stik\w*|\bfristik\w*|\brano\b|na lacno|\bdoobed/.test(text)) return /\bdoobed/.test(text) && !/ranajk|\bfru?stik|\bfristik|\brano\b/.test(text) ? 'snack' : 'breakfast';
+  if (/ranajk|ranajok|\bfru?stik\w*|\bfristik\w*|\brano\b|na lacno|\bdoobed/.test(text)) return /\bdoobed/.test(text) && !/ranajk|ranajok|\bfru?stik|\bfristik|\brano\b/.test(text) ? 'snack' : 'breakfast';
   if (/desiat(?!k)|olovrant|snack|maskrt|poobed|popoludni|svacin/.test(text)) return 'snack';
   if (/\bobed|naobed|na obid|\bobid\b/.test(text)) return 'lunch';
   if (/\bvecer(?!nic)|vecera\b|\bveceru\b/.test(text)) return 'dinner';
@@ -163,6 +167,8 @@ function splitMeals(sentence: string): string[] {
     if (/^(?:a |v |vo |este )*(?:pondelok|utorok|streda|stredu|stvrtok|piatok|sobota|sobotu|nedela|nedelu)$/.test(norm(part))) continue;
     // "deti dnes behali", "muž včera zjedol": podmet patrí k tomu, čo nasleduje
     if (SUBJECT.test(norm(part))) continue;
+    // "ryžu som dnes nejedla", "behal som včera 30 minút": pomocné sloveso a deň patria k tomu istému jedlu či pohybu
+    if (/\b(?:som|sme)(?: si| sa)?$/.test(norm(part))) continue;
     if (!JOIN.test(part.replace(/\p{L}+/gu, w => JOIN.test(w) ? '' : 'x'))) { out.push(part); from = mark.at; }
   }
   out.push(sentence.slice(from));
@@ -181,7 +187,7 @@ const LITTLE_RE = /(?:^|; |\ba |\bale )(?:(?:nas|nasa|ten|ta) )?(?:maly|mala|mla
 /** "behali po ihrisku", "zjedli celú pizzu" bez "sme" hovorí o iných */
 const THEY = /\b(?:behali|cvicili|hrali|plavali|bicyklovali|tancovali|zjedli|jedli|vypili|pili)\b/;
 /** Niekto iný ako podmet: "manžel zjedol", nie "s manželom" ani "od mamy". */
-const OTHER_RE = new RegExp(`(?:^|; |\\ba |\\bale |\\bno )(?:dnes |vcera |rano |vecer |poobede |na \\w+ )*(?:(?:moj|moja|moje|nas|nasa|nase) )?(?:${OTHERS}) (?!som\\b)(?:\\w+ ){0,3}?\\w+(?:l|la|li|lo|je|uje|ju|a|i)\\b`);
+const OTHER_RE = new RegExp(`(?:^|; |\\ba |\\bale |\\bno )(?:dnes |vcera |rano |vecer |poobede |na \\w+ )*(?:(?:moj|moja|moje|nas|nasa|nase) )?(?:(?:${OTHERS}) (?!som\\b)(?:\\w+ ){0,3}?\\w+(?:l|la|li|lo|je|uje|ju|a|i)|(?:maly|mala|mali) (?:sa |si |uz |toho )*(?:zjed|napil|vypil|jedol|jedl|papal|spapal)\\w*)\\b`);
 /** "ja", "som", "sme" – hovorím už o sebe. */
 const ME_RE = /\b(som|sme|ja|mne|vazim|citim|mam|dam|davam|jem|pijem|zapis|pridaj)\b/;
 
@@ -216,6 +222,8 @@ function sentences(message: string): Array<{ raw: string; question: boolean }> {
   while ((m = re.exec(message))) {
     // bodka za číslom alebo skratkou vetu nekončí, pokiaľ nie je úplne posledná
     if (m[0] === '.' && m.index < message.length - 1 && /(?:\d|[\d\s](?:hod|min|cca|napr|resp|atď|atd|ks|st|sv))$/i.test(message.slice(0, m.index))) continue;
+    // "pizzu som mal 12.12.": posledná bodka patrí k dátumu
+    if (m[0] === '.' && /(?:^|[^\d.,])\d{1,2}\. ?\d{1,2}$/.test(message.slice(0, m.index))) continue;
     const raw = message.slice(from, m.index).trim();
     if (raw) out.push({ raw, question: m[0].includes('?') });
     else if (out.length && m[0].includes('?')) out[out.length - 1].question = true;

@@ -1,6 +1,7 @@
 import { When, findMeal, findWhen } from './clauses';
 import { CoachContext, num, toEntryDay } from './context';
 import { findActivities } from './detect-body';
+import { ORDER } from './remove';
 import { MEAL_AS, Row, add, change, diary, gramsOf, hitsIn, moved, named, readAmount, resize, scale } from './dialog';
 import { FOODS } from './food-db';
 import { baseName } from './food-text';
@@ -69,6 +70,8 @@ export function refer(full: string, ctx: CoachContext, question: boolean): Engin
   const foods = hitsIn(src.rest, ctx, false), acts = findActivities(src.rest);
   // "nebol to rožok, ale bageta": zámena jedla je iná oprava
   if (/\bnebol[aoi]?\b/.test(full) || new Set(foods.map(h => h.item.name)).size > 1 && /\b(?:ale|nie|namiesto|miesto)\b/.test(full)) return null;
+  // "ryže bolo 150 g a kuracieho 200 g", "ryžu zmaž a kuracie uprav na 100 g": dve jedlá, dve rôzne veci
+  if (new Set(foods.map(h => h.item.name)).size > 1 && (ORDER.test(full) || (full.match(/\b(?:\d+(?:\.\d+)?|jeden|jedna|jednu|jedno|dva|dve|tri|styri|pat)\b/g) || []).length > 1)) return null;
   const name = [...foods.map(h => ({ at: h.at, end: h.end })), ...acts.map(a => ({ at: a.start, end: a.end }))].sort((a, b) => a.at - b.at)[0];
   if (!name) return null;
   const before = src.rest.slice(0, name.at), after = src.rest.slice(name.end), tail = `${before} ; ${after}`;

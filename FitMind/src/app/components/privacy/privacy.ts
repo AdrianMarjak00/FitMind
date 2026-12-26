@@ -19,7 +19,7 @@ import { RouterLink } from '@angular/router';
         <h2>Čo ukladáme</h2>
         <ul>
           <li><strong>Účet:</strong> e-mail, meno a priezvisko. Heslo spravuje Firebase Authentication, my ho nevidíme. Pri prihlásení cez Google dostaneme od Googlu e-mail, meno a odkaz na profilovú fotku.</li>
-          <li><strong>Profil:</strong> vek, pohlavie, výška, váha, cieľ, úroveň aktivity a, ak ich doplníš, zdravotné obmedzenia, spôsob stravovania a fotku.</li>
+          <li><strong>Profil:</strong> vek, pohlavie, výška, váha, cieľ, úroveň aktivity a, ak ich doplníš, zdravotné obmedzenia, spôsob stravovania a fotku. Keď trénerovi napíšeš o tehotenstve, dojčení alebo strate tehotenstva, zapamätá si to, aby ti neznižoval príjem jedla.</li>
           <li><strong>Denník:</strong> jedlo, pohyb, spánok, váha, nálada a stres, ktoré si zapíšeš.</li>
           <li><strong>Rozhovory s trénerom</strong> a jedlá, ktoré si ho naučil.</li>
           <li><strong>Recenzie:</strong> ak nejakú napíšeš, je verejná aj s menom, ktoré k nej uvedieš.</li>

@@ -23,6 +23,8 @@ export interface UserProfile {
   /** Tehotenstvo a dojčenie, nastavuje ich tréner z rozhovoru. */
   pregnant?: boolean;
   nursing?: boolean;
+  /** Po strate tehotenstva tréner neráta deficit, kým človek nenapíše, že chce pokračovať normálne. */
+  recovering?: boolean;
   // Metadata
   createdAt: Date;
   updatedAt: Date;
