@@ -28,6 +28,9 @@ const UNSENT = 'fm-unsent';
 const unsentOwners = (): string[] => {
   try { return JSON.parse(localStorage.getItem(UNSENT) || '[]'); } catch { return []; }
 };
+const saveUnsent = (ids: string[]): void => {
+  try { localStorage.setItem(UNSENT, JSON.stringify(ids)); } catch { /* bez úložiska niet čo označiť, odhlásenie to nesmie zastaviť */ }
+};
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -99,8 +102,8 @@ export class AuthService {
     if (!sent && others.length && navigator.onLine) sent = unsentWrites() === 0;
     await before();
     const keep = sent || !uid ? others : [...others, uid];
-    if (keep.length) return localStorage.setItem(UNSENT, JSON.stringify(keep));
-    localStorage.removeItem(UNSENT);
+    saveUnsent(keep);
+    if (keep.length) return;
     try {
       await terminate(this.firestore);
       await clearIndexedDbPersistence(this.firestore);
@@ -196,7 +199,7 @@ export class AuthService {
         this.leaving = true;
         await deleteUser(user);
         // na zrušený účet už nemá kópia v zariadení prečo čakať
-        localStorage.setItem(UNSENT, JSON.stringify(unsentOwners().filter(id => id !== user.uid)));
+        saveUnsent(unsentOwners().filter(id => id !== user.uid));
         return;
       } catch (err: any) {
         this.leaving = false;
