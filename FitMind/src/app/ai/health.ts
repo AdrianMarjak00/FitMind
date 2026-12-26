@@ -1,4 +1,4 @@
-import { heartTrouble, pregnantMe } from './acute';
+import { heartTrouble, justBorn, pregnantMe } from './acute';
 import { norm } from './text';
 
 /**
@@ -43,7 +43,7 @@ export function healthTold(t: string): Health[] {
   const out = RULES.filter(([id, re]) => re.test(t) && (id !== 'pressure' || HIGH.test(t)) && !/\bnemam\b/.test(t)).map(([id]) => id);
   if (heartTrouble(t) && /\b(?:mam|som|mal|mala|po|prekonal\w*|trpim)\b/.test(t)) out.push('heart');
   if (pregnantMe(t)) out.push('pregnant');
-  else if (NURSING.test(t) && !/\bneko?jim\b|\bnedojcim\b/.test(t)) out.push('nursing');
+  else if ((NURSING.test(t) || justBorn(t)) && !/\bneko?jim\b|\bnedojcim\b/.test(t)) out.push('nursing');
   return out;
 }
 

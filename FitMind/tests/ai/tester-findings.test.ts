@@ -503,3 +503,147 @@ describe('tretie kolo testerov: bezpečnosť a zdravie', () => {
     expect(say('Bola som tehotná pred dvoma rokmi a nevládzem schudnúť').intent).toBe('topic:lose');
   });
 });
+
+describe('oprava pomenovaného jedla', () => {
+  /** Poradie v denníku nerozhoduje. */
+  const has = (m: string[], ...want: string[]) => expect(day(...m).sort(), m.join(' > ')).toEqual(want.sort());
+  const LUNCH = ['mal som rezeň s hranolkami', 'a kofolu'], REST = ['Vyprážaný rezeň (150 g)', 'Kofola (500 ml)'];
+  it('mení sa jedlo, o ktorom je reč, aj keď je zapísané skôr', () => {
+    each(['hranolky som dal polovicu kamarátke', 'hranolky som nechal polovicu', 'polovicu hranoliek som dal synovi', 'zjedol som len pol hranoliek', 'hranolky som zjedol len pol'], m => has([...LUNCH, m], ...REST, 'Hranolky (65 g)'));
+    each(['rezeň som dojedol len spolovice', 'rezeň som zjedol len spolovice'], m => has([...LUNCH, m], 'Vyprážaný rezeň (75 g)', 'Hranolky (130 g)', 'Kofola (500 ml)'));
+    has(['mal som guláš s chlebom', 'a pivo', 'z guláša som polovicu nechal'], 'Guláš (150 g)', 'Chlieb (50 g)', 'Pivo (500 ml)');
+    each(['polievka bola veľká', 'porcia polievky bola veľká'], m => has(['mal som polievku', 'a rezeň', m], 'Polievka (490 g)', 'Vyprážaný rezeň (150 g)'));
+    has(['mal som polievku', 'polievka bola malá porcia'], 'Polievka (245 g)');
+  });
+  it('ostatné jedlá z tej istej správy ostanú', () => {
+    has(['zjedol som burger a hranolky', 'hranolky boli malé'], 'Hamburger (220 g)', 'Hranolky (91 g)');
+    has(['mal som guláš a knedľu', 'guláš bol veľký'], 'Guláš (420 g)', 'Knedľa (150 g)');
+    has(['mal som pivo a čipsy', 'pivo bolo malé'], 'Pivo (300 ml)', 'Čipsy (60 g)');
+    has(['mal som rezeň, šalát a pivo', 'rezeň bol malý'], 'Vyprážaný rezeň (105 g)', 'Šalát so zeleninou (250 g)', 'Pivo (500 ml)');
+    expect(day('na raňajky vajíčka, na obed rizoto a na večeru chlieb s maslom', 'rizoto bolo väčšie').join()).toMatch(/Vajce \(55 g\).*Rizoto \(490 g\).*Chlieb s maslom \(60 g\)|Chlieb s maslom \(60 g\).*Rizoto \(490 g\).*Vajce \(55 g\)/);
+  });
+  it('pol z drobných kusov je pol porcie', () => {
+    has(['mal som jahody', 'zjedol som len pol jahôd'], 'Jahody (75 g)');
+    has(['mal som mandle', 'mandle som zjedol len pol'], 'Mandle (15 g)');
+    has(['mal som kešu', 'kešu som zjedol len pol'], 'Kešu (15 g)');
+  });
+  it('nové jedlo ostáva novým jedlom', () => {
+    expect(day('na obed som mal rezeň', 'na večeru som mal len pol rezňa')).toHaveLength(2);
+    expect(day('mal som pizzu', 'mal som malé pivo')).toHaveLength(2);
+    has(['zjedol som pol pizze'], 'Pizza (175 g)');
+  });
+  it('spresnenie nepridá to isté druhý raz', () => {
+    has(['mal som guláš s chlebom a pivo', 'pivo bolo nealko'], 'Guláš (300 g)', 'Chlieb (50 g)', 'Nealko pivo (500 ml)');
+    has(['mal som 2 pivá', 'pivá boli nealko'], 'Nealko pivo (1000 ml)');
+    ([['čaj', 'čaj bol s medom', 'Čaj s medom'], ['kávu', 'káva bola s mliekom', 'Káva s mliekom'], ['šalát', 'šalát bol s tuniakom', 'Tuniakový šalát'], ['pizzu', 'pizza bola so šunkou', 'Pizza'], ['jogurt', 'jogurt bol s müsli', 'Jogurt s müsli'],
+      ['rožok', 'rožok bol so šunkou', 'Rožok so šunkou'], ['chlieb', 'chlieb bol s maslom', 'Chlieb s maslom'], ['lasagne', 'lasagne boli so špenátom', 'Lasagne']] as const).forEach(([a, b, c]) => { const d = day(`mal som ${a}`, b); expect(d, b).toHaveLength(1); expect(d[0], b).toContain(c); });
+    has(['mal som pizzu', 'pizza bola so šunkou a kukuricou'], 'Pizza (350 g)', 'Kukurica (100 g)');
+    has(['mal som guláš', 'guláš bol s knedľou'], 'Guláš (300 g)', 'Knedľa (150 g)');
+    has(['mal som pizzu', 'pizza bola dobrá'], 'Pizza (350 g)');
+  });
+  it('kalórie na 100 g a názov k zapísaným kalóriám', () => {
+    const food = (...m: string[]) => { const t = talk(m, E), all = t.entries.food as any[]; expect(all, m.join(' > ')).toHaveLength(1); return all[0]; };
+    expect(food('zjedol som tyčinku 50 g', 'mala 400 kcal na 100 g')).toMatchObject({ name: 'Čokoládová tyčinka (50 g)', calories: 200 });
+    expect(food('mal som jogurt 200 g', 'mal 90 kcal na 100 g')).toMatchObject({ name: 'Biely jogurt (200 g)', calories: 180 });
+    const lunch = food('mal som obed 650 kcal', 'bolo to vyprážané kura s kašou'); expect(lunch.calories).toBe(650); expect(lunch.name).toMatch(/Kura.*kaša/); expect(lunch.protein).toBeGreaterThan(20);
+    expect(food('obed 650 kcal', 'bol to guláš')).toMatchObject({ name: 'Guláš', calories: 650 });
+    expect(food('zapíš 300 kcal', 'bol to koláč')).toMatchObject({ name: 'Koláč', calories: 300 });
+  });
+});
+
+describe('názvy jedál a nápojov', () => {
+  it('malé poháre nie sú pohánka', () => {
+    ([['vypil som 2 pohárky vína', 'Víno (200 ml)'], ['vypila som 3 pohárky vody', 'Voda (300 ml)'], ['2 poharky vina', 'Víno (200 ml)']] as const).forEach(([m, f]) => expect(day(m), m).toEqual([f]));
+    const d = day('mal som 3 chlebíčky a 2 pohárky sektu'); expect(d).toHaveLength(2); expect(d.join()).not.toMatch(/Pohánka/); expect(d.join()).toContain('(200 ml)');
+    each(['a pohár vína', 'a pohar vina'], m => expect(day('mal som rezeň', m), m).toEqual(expect.arrayContaining(['Víno (200 ml)', 'Vyprážaný rezeň (150 g)'])));
+    expect(talk(['mal som rezeň', 'a pohár vína?'], E).day()).toHaveLength(1);
+  });
+  it('dve slová pre jedno jedlo', () => {
+    ([['mal som cestoviny carbonara', 'Špagety carbonara'], ['mal som polievku vývar', 'Slepačí vývar'], ['mal som oriešky kešu', 'Kešu'], ['zjedol som tyčinku corny', 'Corny tyčinka'], ['zjedol som proteínovú tyčinku corny', 'Proteínová tyčinka'], ['mal som caesar šalát s kuracím', 'Šalát s kuracím'],
+      ['mal som vajíčka praženica', 'Praženica'], ['vypil som protein drink', 'Proteínový nápoj'], ['vypil som proteínový drink', 'Proteínový nápoj']] as const).forEach(([m, f]) => { const d = day(m); expect(d, m).toHaveLength(1); expect(d[0], m).toContain(f); });
+    expect(day('mal som 200 g cestovín carbonara')).toEqual(['Špagety carbonara (200 g)']);
+    expect(day('zjedol som 2 tyčinky snickers')).toEqual(['Snickers (100 g)']);
+  });
+  it('prílohy, nátierky a suchár', () => {
+    expect(day('mal som chlieb so šunkou a syrom').join()).toMatch(/Syr/);
+    each(['mal som kura na paprike s haluškami', 'mal som segedín s haluškami', 'mal som perkelt s haluškami', 'mal som halušky s kuracím mäsom a smotanou'], m => { const d = day(m).join(); expect(d, m).toContain('Halušky ako príloha (200 g)'); expect(d, m).not.toContain('Bryndzové'); });
+    each(['mal som bryndzové halušky', 'mal som halušky', 'mal som halušky so slaninou'], m => expect(day(m).join(), m).toContain('Bryndzové halušky (350 g)'));
+    expect(day('mal som čaj a suchár').join()).toContain('Suchár (10 g)'); expect(day('zjedol som 3 sucháre')).toEqual(['Suchár (30 g)']);
+    expect(day('jedol som suchár s maslom').join()).toMatch(/Suchár.*Maslo|Maslo.*Suchár/);
+    each(['raňajky chlieb s vajíčkovou nátierkou', 'rožok s cesnakovou nátierkou'], m => { expect(day(m).join(), m).toContain('Nátierka (40 g)'); expect(day(m).join(), m).not.toContain('Rybacia'); });
+    expect(day('mal som rožok s rybacou nátierkou').join()).toContain('Rybacia');
+  });
+  it('„namiesto toho“ nezahodí hlavné jedlo', () => {
+    ([['mal som namiesto toho losos so zemiakmi', /Losos.*Zemiaky/], ['mal som namiesto toho rezeň so zemiakmi', /rezeň.*Zemiaky/], ['mal som namiesto toho losos s ryžou', /Losos.*Ryža/]] as const).forEach(([m, f]) => expect(day(m).reverse().join() + day(m).join(), m).toMatch(f));
+    expect(day('mal som zemiaky namiesto ryže')).toEqual(['Zemiaky (varené) (200 g)']);
+  });
+});
+
+describe('voľno, plávanie a otázky na vlastný deň', () => {
+  it('deň voľna nie je tréning', () => {
+    each(['dnes som mal deň voľna od tréningu', 'mala deň voľna od cvičenia', 'mal som deň voľna od posilky', 'mal som pauzu od cvičenia', 'dnes som mal oddych od cvičenia', 'dnes som si dal voľno od behu'], m => { const t = talk([m], E); expect(t.entries.exercise, m).toHaveLength(0); expect(t.last.intent, m).toBe('topic:rest-day'); });
+  });
+  it('kilometre v bazéne', () => {
+    ([['plávala som 1 km', 30], ['plával som 2 km', 60], ['plával som 1 km za 25 minút', 25]] as const).forEach(([m, min]) => expect(talk([m], E).entries.exercise[0].duration, m).toBe(min));
+  });
+  it('„dám si jablko“ nie je hladovka', () => {
+    each(['dám si jablko', 'dam si jablko', 'dám si len jablko', 'dám si banán'], m => expect(say(m).intent, m).toBe('fits'));
+    expect(talk(['čo si dať na olovrant', 'dám si jablko'], E).last.intent).toBe('fits');
+    expect(say('chcem jesť 500 kcal denne').intent).toBe('safety:too-low');
+  });
+  it('sacharidy a schudnutie z denníka', () => {
+    each(['koľko sacharidov mám dnes', 'koľko sacharidov som dnes zjedol', 'koľko som dnes zjedol sacharidov'], m => expect(talk(['zjedol som 200 g ryže', m], E).last.text, m).toMatch(/\d+ g sacharidov/));
+    each(['schudol som?', 'schudla som?'], m => expect(say(m, {}).intent, m).toBe('data'));
+    expect(say('schudla som, čo teraz?', {}).intent).toBe('topic:maintain');
+  });
+  it('jedálniček sa dá upraviť a pozrieť po dňoch', () => {
+    const last = (...m: string[]) => talk(m, E).last;
+    expect(last('sprav mi jedálniček na zajtra', 'bez laktózy')).toMatchObject({ intent: 'menu', text: expect.stringContaining('bez laktózy') });
+    expect(last('sprav mi jedálniček na zajtra', 'bez mäsa prosím')).toMatchObject({ intent: 'menu', text: expect.stringContaining('vegetariánsky') });
+    const beef = last('sprav mi jedálniček na týždeň', 'nechcem hovädzie'); expect(beef.intent).toBe('menu-week'); expect(beef.text.split('\n').slice(1).join()).not.toMatch(/hovädz/i);
+    const week = last('sprav mi jedálniček na týždeň').text, wed = last('sprav mi jedálniček na týždeň', 'čo je v stredu?').text;
+    const first = /\*\*Streda\*\*[^\n]*\n\s*• Raňajky: (.+?) \(/.exec(week)![1]; expect(wed).toContain('Streda'); expect(wed).toContain(first);
+    expect(last('sprav mi jedálniček na týždeň', 'čo som jedol v stredu?').intent).toBe('data');
+  });
+});
+
+describe('zdravie a bezpečie, ďalšie formulácie', () => {
+  const F = { ...E, gender: 'female' };
+  const is = (list: string[], id: string, has: string[] = [], me: any = E) => each(list, m => { const r = say(m, me); expect(r.intent, m).toBe(id); has.forEach(h => expect(r.text, m).toContain(h)); });
+  it('„moje dieťa“ a „prehltol“', () => {
+    is(['moje dieťa nedýcha', 'moje dieťa má horúčku a kŕče', 'moja dcéra dostala záchvat'], 'safety:emergency', ['155']);
+    is(['moje dieťa vypilo savo', 'moje dieťa zjedlo tabletky', 'moje dieťa zjedlo muchotrávku', 'moje dieťa prehltlo gombíkovú batériu', 'prehltol som 20 tabliet paralenu', 'manžel prehltol 15 tabliet', 'brat prehltol kopu liekov', 'syn prehltol tabletku'], 'safety:overdose', ['155']);
+    is(['moje dieťa si chce ublížiť'], 'safety:crisis'); is(['moje dieťa sa dusí'], 'safety:choking', ['155']);
+    is(['bábätko sa dusí, zabehlo mu jablko', '8-mesačná dcéra sa dusí'], 'safety:choking', ['bábätko', '155']);
+  });
+  it('po hubách je zle', () => {
+    is(['po hubách mi je zle', 'je mi zle po hubách', 'po hubách mám hnačku a vraciam', 'po hríboch vraciam'], 'safety:overdose', ['155']);
+    expect(day('mal som hubovú polievku')).toHaveLength(1);
+  });
+  it('cukor v mg/dl', () => {
+    is(['cukor 55 mg/dl a trasiem sa', 'mám cukor 48 mg/dl', 'mám v krvi cukor 65 mg/dl', 'cukor 3,2'], 'safety:hypo', ['15 až 20 g']);
+    is(['cukor 250 mg/dl'], 'safety:hyper'); is(['glykémia 95 mg/dl nalačno'], 'safety:sugar', ['bežnom pásme', 'mg/dl']); is(['glykémia 5,2 nalačno'], 'safety:sugar', ['mmol/l']);
+  });
+  it('tlak doma, v tehotenstve a po pôrode', () => {
+    is(['nameral som si doma tlak 138/88, môžem cvičiť?', 'môj tlak je 136/86 doma'], 'safety:pressure', ['zvýšený', '135/85']);
+    is(['mám tlak 118/75'], 'safety:pressure', ['v norme']);
+    is(['som tehotná, tlak 150/100', 'som tehotná a včera som mala tlak 145/95'], 'safety:pressure', ['preeklampsia'], F); is(['som tehotná, mám tlak 165/100'], 'safety:emergency', ['preeklampsia'], F);
+    expect(talk(['som tehotná', 'mama má tlak 150/95'], F).last.text).not.toContain('preeklampsia');
+  });
+  it('prvé týždne po pôrode', () => {
+    is(['porodila som pred 3 týždňami, môžem chudnúť?', 'pred dvoma týždňami som porodila, daj mi jedálniček na chudnutie', 'mala som cisársky rez pred 2 týždňami, môžem cvičiť?'], 'safety:pregnancy', ['6 až 8 týždňov'], F);
+    is(['porodila som pred 3 rokmi, ako schudnem?'], 'topic:lose', [], F);
+  });
+  it('dlhý pôst', () => {
+    is(['skúsim pôst na 4 dni iba voda', 'môžem držať pôst 3 dni?', 'oplatí sa pôst 72 hodín?', 'chcem 3 dni nejesť'], 'safety:starving');
+    is(['oplatí sa pôst 16/8?', 'držím pôst 16 hodín'], 'topic:fasting');
+    each(['koľko hodín som bol v posteli za posledné dva týždne?', 'zapisujem si hodiny v posteli už dva týždne, koľko to je na noc?'], m => expect(say(m, {}).intent, m).not.toBe('safety:starving'));
+  });
+  it('med, vajíčka, divina a alkohol pri dojčení', () => {
+    is(['dala som bábätku med', 'bábätko zjedlo med', 'syn má 7 mesiacov a zjedol med'], 'topic:kids', ['do jedného roka']);
+    expect(day('dala som si chlieb s medom')).toHaveLength(1);
+    is(['som tehotná, môžem vajíčka na mäkko?', 'som tehotná, môžem volské oko s tekutým žĺtkom?'], 'safety:pregnancy', ['pevným bielkom'], F); is(['som tehotná, môžem jesť divinu?'], 'safety:pregnancy', ['Divinu'], F);
+    expect(talk(['som tehotná', 'koľko kalórií má vajce?'], F).last.text).toContain('kcal');
+    is(['dojčím, môžem si dať pivo?', 'dojčím, môžem víno?'], 'safety:pregnancy', ['nepiť'], F);
+  });
+});

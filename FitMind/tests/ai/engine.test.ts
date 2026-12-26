@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CoachContext } from '../../src/app/ai/context';
 import { EngineAction, respond } from '../../src/app/ai/engine';
 import { buildDayPlan, buildWeekPlan, missingIngredients, shoppingList } from '../../src/app/ai/meal-planner';
-import { buildWorkoutPlan } from '../../src/app/ai/planner';
+import { buildWorkoutPlan, workoutPlanText } from '../../src/app/ai/planner';
 import { norm, parseNumber, stem } from '../../src/app/ai/text';
 
 function context(overrides: Partial<CoachContext> = {}): CoachContext {
@@ -205,6 +205,22 @@ describe('workout planner', () => {
     expect(buildWorkoutPlan(context()).days).toHaveLength(4);
     expect(buildWorkoutPlan(context(), 5).days).toHaveLength(5);
     expect(buildWorkoutPlan(context(), 9).days).toHaveLength(5);
+  });
+
+  it('komu by bežný plán uškodil, dostane pokojný a bez chudnutia', () => {
+    for (const extra of [{ pregnant: true }, { recovering: true }, { pregnant: true, nursing: true }, { medicalConditions: ['infarkt'] }, { age: 17 }, { currentWeight: 48, height: 175 }]) {
+      const c = context();
+      c.profile = { ...c.profile, fitnessGoal: 'lose_weight', ...extra };
+      for (const days of [3, 4, 5]) {
+        const plan = buildWorkoutPlan(c, days);
+        expect(plan.days, JSON.stringify(extra)).toHaveLength(days);
+        expect(workoutPlanText(plan), JSON.stringify(extra)).not.toMatch(/HIIT|naplno|deficit|schudnúť/);
+      }
+    }
+    const mum = context();
+    mum.profile = { ...mum.profile, pregnant: true };
+    expect(buildWorkoutPlan(mum).summary).toContain('gynekológ');
+    expect(workoutPlanText(buildWorkoutPlan(mum))).not.toMatch(/Bench|Drepy|mŕtvy|Plank/i);
   });
 });
 

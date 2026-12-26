@@ -525,6 +525,13 @@ export function weekPlanText(ctx: CoachContext, opts: MenuOptions = {}): string 
   return lines.join('\n');
 }
 
+/** "čo je v stredu?" po týždennom jedálničku: ten istý deň aj so surovinami. */
+export function weekDayText(ctx: CoachContext, opts: MenuOptions, day: number): string {
+  const plan = buildWeekPlan(ctx, opts).days[day];
+  return [`📅 **${plan.day}** z tvojho jedálnička – ${plan.calories} kcal, bielkoviny ${plan.protein} g${dietLabel(ctx, opts)}`, '',
+    ...plan.meals.flatMap(m => [`**${m.label}: ${m.name}** – ${m.calories} kcal`, `  • ${m.ingredients.map(ingredientText).join(', ')}`])].join('\n');
+}
+
 export function shoppingListText(ctx: CoachContext, opts: MenuOptions = {}): string {
   const week = buildWeekPlan(ctx, opts);
   const lines = [`🛒 **Nákupný zoznam na týždeň** (jedálniček ${week.target} kcal denne)${dietLabel(ctx, opts)}`, ''];

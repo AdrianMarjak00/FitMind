@@ -377,6 +377,8 @@ export function detectExercise(p: Parse, ctx: CoachContext): void {
     if (logged.has(f.item.name)) return;
     const before = toks.slice(Math.max(0, f.tok - 5), f.tok).map(t => t.t).join(' ');
     if (/\b(po|pred|bez|okrem|namiesto)$/.test(before)) return;
+    // "mal som deň voľna od tréningu", "dal som si pauzu od behu"
+    if (/\b(?:voln\w*|pauz\w*|oddych\w*|prestavk\w*|pokoj\w*) (?:od|z) ?(?:\w+)?$/.test(before)) return;
     if (/\b(na|do|z|zo)$/.test(before) && !own[idx].length && !DID.test(before)) return;
 
     const word = toks[f.tok].t;

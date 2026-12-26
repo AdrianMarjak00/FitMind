@@ -1,4 +1,4 @@
-import { WAITING } from './acute';
+import { WAITING, justBorn } from './acute';
 import { CoachContext } from './context';
 import { healthTold } from './health';
 import { norm, tokens } from './text';
@@ -73,7 +73,7 @@ export function pregnancyChange(message: string, full: string, over: Ended, ctx:
     return short && !/\?/.test(message) && !/\btehot/.test(full) ? { fields, text: '🤰 Rozumiem to tak, že si tehotná. Zapamätal som si to a deficit ti počítať nebudem, ani v ďalších rozhovoroch.\n\nJedz pravidelne, alkohol, surové mäso a nepasterizované syry vynechaj a koľko pribrať, ti povie **gynekológ**. Ak som to pochopil zle, napíš mi „nie som tehotná“.' } : { fields };
   }
   // "čo jesť v tehotenstve?" ani "asi som tehotná" sa do profilu nezapíše, stačí to na tento rozhovor
-  const told = (TOLD.test(full) || WAITING.test(full)) && !UNSURE.test(full) ? healthTold(full) : [], now = told.includes('pregnant') ? 'pregnant' : told.includes('nursing') ? 'nursing' : '';
+  const told = (TOLD.test(full) || WAITING.test(full) || !man && justBorn(full)) && !UNSURE.test(full) ? healthTold(full) : [], now = told.includes('pregnant') ? 'pregnant' : told.includes('nursing') ? 'nursing' : '';
   if (!now || on && !lost && nursing === (now === 'nursing')) return null;
   return { fields: { pregnant: true, nursing: now === 'nursing', ...(lost ? { recovering: false } : {}) } };
 }

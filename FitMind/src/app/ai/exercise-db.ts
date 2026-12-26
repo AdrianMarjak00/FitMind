@@ -25,7 +25,7 @@ export const ACTIVITIES: ActivityItem[] = [
   a('Bicykel', 'bike|bajk|bicigel|bicigli|bicygel|bicygli|bic|bajku|bajkoval|bajkovala|na kole|cestak|horsky bicykel|e bike|ebike|elektrobicykel|bicykel|bicykloval|bicyklovala|najazdene|najazdenych|bajk|cyklistika|bicyklovanie|na bicykli', 7.5, 45, 20),
   a('Rotopéd', 'rotoped|stacionarny bicykel', 7, 30, 22),
   a('Spinning', 'spinning|spining|spinningu|spin bike|indoor cycling', 8.5, 45),
-  a('Plávanie', 'plavanie|plavali|zaplaval|zaplavala|zaplavat|odplaval|odplavala|plaval|plavala|plavat|odplavane|odplavanych|zaplavane|bazen|plavaren', 7, 40),
+  a('Plávanie', 'plavanie|plavali|zaplaval|zaplavala|zaplavat|odplaval|odplavala|plaval|plavala|plavat|odplavane|odplavanych|zaplavane|bazen|plavaren', 7, 40, 2),
   a('Silový tréning', 'posilovat|posilnovat|posilovanie|posiloval|posilovala|posilovna|posilovne|posilovni|posilke|posilku|posilki|fitku|fitka|gymu|vahy v posilke|bodypump|kettlebell|kettlebely|silovka|silovku|posilnovna|posilka|posilnoval|posilnovala|posilnovanie|fitko|fitnes|fitness|gym|silovy trening|cinky|cinkami|trening|cvicil|cvicila|odcvicil|odcvicila|cvicenie|workout', 5, 60),
   a('Kalistenika', 'kliky|klikov|drepy|drepov|brusaky|brusakov|zhyby|zhybov|plank|kalistenika|cvicenie s vlastnou vahou|angličáky|anglicaky', 5, 20),
   a('HIIT', 'hiit|intervalovy trening|intervaly|kruhovy trening|tabata|kruhac|kruhacik', 9, 25),

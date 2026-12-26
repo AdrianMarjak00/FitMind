@@ -42,6 +42,8 @@ export interface Memory {
   meals?: Array<{ name: string; type: 'breakfast' | 'lunch' | 'dinner' | 'snack'; kcal: number; protein: number; foods: string[] }>;
   /** predošlá správa bez diakritiky, keď na nej záleží */
   said?: string;
+  /** podľa čoho sa poskladal týždenný jedálniček, aby sa dal ukázať jeho deň */
+  seed?: number;
   /** záznamy vymazané v predošlej správe, aby sa dali vrátiť */
   removed?: Array<{ type: EntryType; data: any }>;
   /** všetko, čo sa v tomto rozhovore zmazalo, od najnovšieho; „vráť ryžu“ platí aj po ďalších otázkach */

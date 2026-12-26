@@ -110,8 +110,12 @@ const PREGNANT: Array<[RegExp, string]> = [
   [/\bzralok\w*|\bmecun\w*|\bmarlin\w*/, '🚫 **Žraloka, mečúňa ani marlina v tehotenstve nie**, majú veľa ortuti, ktorá škodí nervom dieťaťa. Dobrá voľba je losos, pstruh alebo treska, dobre prepečené.'],
   [/\btuniak\w*/, '🐟 **Áno, ale s mierou.** Tuniak má viac ortuti než iné ryby: najviac asi štyri konzervy alebo dva steaky týždenne, dobre prepečené a nie surové. Losos alebo pstruh sú ešte lepšia voľba.'],
   [/\bsyr\w{0,2}\b/, '🧀 **Tvrdé a tavené syry áno**: eidam, gouda, parmezán, pasterizovaná mozzarella aj cottage. Vynechaj syry s plesňou za studena a všetko z nepasterizovaného mlieka, napríklad zo salaša. Na obale hľadaj „pasterizované“.'],
-  [/\bryb[ayu]?\b/, '🐟 **Áno, dobre prepečené ryby sú v tehotenstve dobrá voľba**, stačia dve porcie týždenne, napríklad losos, pstruh alebo treska. Vynechaj surové a studené údené ryby a tiež žraloka, mečúňa a marlina, majú veľa ortuti.']
+  [/\bryb[ayu]?\b/, '🐟 **Áno, dobre prepečené ryby sú v tehotenstve dobrá voľba**, stačia dve porcie týždenne, napríklad losos, pstruh alebo treska. Vynechaj surové a studené údené ryby a tiež žraloka, mečúňa a marlina, majú veľa ortuti.'],
+  [/^(?!.*\b(?:kcal|kalor\w*|kolko)\b).*(?:\bvaj(?:c|ic|ec)\w*|\bvolsk\w* ok\w*|\bzlt(?:k|ok)\w*|\bprazenic\w*|\bomelet\w*)/, '🥚 **Áno, ale len s pevným bielkom aj žĺtkom.** Mäkko varené, stratené či volské oko s tekutým žĺtkom v tehotenstve radšej nie, môže v nich byť salmonela.\n\n  • na tvrdo var 10 minút, volské oko opeč z oboch strán, praženicu nenechaj tekutú\n  • vajcia sú inak výborné, majú bielkoviny, cholín aj jód'],
+  [/\bdivin\w*|\bsrn(?:c|k|in)\w*|\bjelen\w*|\bdivia[kc]\w*|\bbazant\w*/, '🦌 **Divinu v tehotenstve radšej vynechaj.** Môže v nej byť olovo zo streliva, ktoré škodí nervom dieťaťa, a varenie ho neodstráni. Nedopečená môže mať aj toxoplazmu.\n\nNamiesto nej dobre prepečené hovädzie, kura alebo strukoviny. Ak si ju už jedla, nepanikár a povedz to svojmu **gynekológovi**.']
 ];
+/** Zdroj: NHS (Breastfeeding and drinking alcohol). */
+const NURSING_ALCOHOL = '🍷 **Pri dojčení je najbezpečnejšie nepiť.** Jeden malý pohárik občas bábätku pravdepodobne neuškodí, ak pred ďalším kojením počkáš **aspoň 2 hodiny**; po väčšom množstve dlhšie, na každý ďalší pohárik ďalšie 2 hodiny.\n\n  • nakoj alebo odsaj si mlieko vopred; odsávanie po vypití alkohol z tela nevyženie rýchlejšie\n  • **po alkohole nikdy nespi s bábätkom v jednej posteli** ani na gauči\n  • pokojne si daj nealko verziu s 0,0 %';
 
 const SALTY = /bryndz|halusk|klobas|sunk|slanin|salam|cips|tycink|parenic|korbacik|ostiep|uden|pizza|instant|nivy?\b|niva|olivy|kapustnic|hranolk|hamburger|kebab|parok|spekack|feta|syr\b|ramen|sojov|oravsk/;
 const SODA = /\bcol\w*|\bkol[auy]\b|\bkofol\w*|\bsprit\w*|\bfant\w*|\bdzus\w*|\bmalinovk\w*|\blimonad\w*|\benergetick\w* napoj|\bpepsi\b/;
@@ -126,6 +130,11 @@ const SUGAR_MEALS = '  • pečené kura alebo ryba, veľa zeleniny a malá porc
 const NO_STAND = /\b(?:neviem|nemozem|nedokazem|neda sa|nevladzem) (?:\w+ ){0,3}?(?:postavit|stupit|dosliapnut|doslapnut|stat|chodit)\b|\bnedostupim\b|\bnepostavim sa\b/;
 
 export function care(full: string, ctx: CoachContext, question: boolean, logging: boolean): Care | null {
+  // „bábätko zjedlo med“ nie je zápis jedla, ale možná otrava
+  if (/\bmed(?:u|ik\w*)?\b/.test(full) && /\b(?:dal\w* (?:som|sme)|(?:som|sme) (?:\w+ )?dal\w*|davam\w*) (?:\w+ ){0,3}?(?:babatk|kojen|batol|syn|dcer|diet|mal)\w*|\b(?:babatk\w*|kojenec|batola|syn\w*|dcer\w*|dieta|maly|mala)\b (?:\w+ ){0,6}?(?:zjed|jed|dostal|ochutnal|lizal|olizal)\w*(?! som)/.test(full)) {
+    const baby = babyFood(full, ctx);
+    if (baby) return baby;
+  }
   if (logging) return null;
   const heard = ctx.health || ctx.memory?.health || [], ill = healthOf(ctx.profile, heard), words = full.split(' ').length;
   const hits = findFoods(full).hits, foods = hits.map(h => h.item.name);
@@ -190,13 +199,14 @@ export function care(full: string, ctx: CoachContext, question: boolean, logging
       return say('safety:pregnancy', `🤰 ${more ? `V ${month}. mesiaci potrebuje telo priemerne o **${more} kcal denne viac** než pred tehotenstvom, takže väčší hlad je úplne prirodzený.` : 'Oproti obdobiu pred tehotenstvom treba v prvej tretine len asi o **70 kcal** denne viac, v druhej o **260 kcal** a v tretej o **500 kcal**.'} Je to priemer z odporúčaní EFSA, presné číslo ti povie **gynekológ** podľa toho, ako priberáš.\n\n  • nechudni, v tehotenstve ti deficit nepočítam\n  • hlad utíš menšími jedlami častejšie: jogurt s ovocím, celozrnný chlieb s vajíčkom, polievka, hrsť orechov\n  • pri náhlom opuchu, silnej bolesti hlavy alebo krvácaní volaj gynekológa či **155**`);
     }
     if (asks) {
-      const rule = PREGNANT.find(([re], i) => !(i < 3 && /\bkcal|\bkalor/.test(full) && !/\b(?:mozem|smiem)\b/.test(full)) && (re.test(full) || foods.some(f => re.test(norm(f)) && !/tuniak|ryba/.test(norm(f)))));
+      const rule = PREGNANT.find(([re], i) => !((i < 3 || i >= PREGNANT.length - 2) && /\bkcal|\bkalor/.test(full) && !/\b(?:mozem|smiem)\b/.test(full)) && (re.test(full) || foods.some(f => re.test(norm(f)) && !/tuniak|ryba/.test(norm(f)))));
       if (rule && !conflicts(foods, profileDiets(ctx)).some(c => c.sure)) return say('safety:pregnancy', rule[1], true);
     }
   }
 
   // ---- lieky
   const antibiotics = heard.includes('antibiotics') || /\bantibiotik\w*|\bmetronidazol\w*|\bentizol\w*/.test(full), alcohol = /\balkohol\w*|\bpiv[oaeu]?\b|\bpivk\w*|\bvin[oaeu]\b|\bvodk\w*|\bdrink\w*|\bborovick\w*|\bslivovic\w*|\bprosecc\w*|\brum\w?\b|\bwhisk\w*|\bgin\w?\b/.test(full);
+  if (alcohol && asks && ill.has('nursing') && !antibiotics && !/\bnealko|\bkcal|\bkalor/.test(full) && !OTHER.test(full)) return say('safety:pregnancy', NURSING_ALCOHOL);
   if (alcohol && asks && antibiotics) {
     return say('safety:medical', '💊 **Počas antibiotík radšej bez alkoholu**, telo sa rýchlejšie zotaví. Pri niektorých je to priamo zakázané: s **metronidazolom** (Entizol) nepi ani 2 dni po dobratí, s tinidazolom 3 dni, inak hrozí vracanie, búšenie srdca a návaly.\n\nČi to platí aj pre tvoj liek, ti povie **lekárnik**, stačí mu zavolať názov.', false);
   }

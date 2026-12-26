@@ -70,6 +70,8 @@ export function scale(data: any, factor: number): any {
 /** Nové množstvo: gramy priamo, kusy podľa hmotnosti jedného kusu. */
 export function resize(data: any, amount: Amount): any | null {
   const now = gramsOf(data.name), item = itemOf(data.name);
+  // "mala 400 kcal na 100 g": hmotnosť ostáva, menia sa len kalórie
+  if (amount.per100 !== undefined) return now ? resize(data, { kcal: amount.per100 * now / 100 }) : null;
   if (amount.kcal !== undefined) {
     const old = num(data.calories);
     if (!old) return { ...data, calories: Math.round(amount.kcal) };
@@ -84,15 +86,19 @@ export function resize(data: any, amount: Amount): any | null {
     return { ...d, name: count === 1 ? baseName(data.name) : `${baseName(data.name)} ×${String(count).replace('.', ',')}` };
   }
   const one = item?.piece ?? item?.slice;
+  // pol hranoliek je pol porcie, nie pol jednej hranolky
+  if (count === 0.5 && one && one < 25) return scale(data, 0.5);
   return scale(data, one ? count * one / now : count);
 }
 
-interface Amount { grams?: number; count?: number; kcal?: number; minutes?: number; bare?: number; }
+interface Amount { grams?: number; count?: number; kcal?: number; minutes?: number; bare?: number; per100?: number; }
 
 const NUTRIENT = /\b\d+(?:\.\d+)? ?(?:g|gram\w*) (?:bielkovin\w*|protein\w*|sacharid\w*|cukr\w*|tuk\w*|vlaknin\w*)/g;
 
 /** Posledné platné číslo s jednotkou: v "nie 200 ale 150 g" je to 150 g. */
 export function readAmount(text: string): Amount | null {
+  const per = /\b(\d+(?:\.\d+)?) ?(kcal|kal\w*|kj)(?: (?:je |ma )?(?:na|v|vo|za)|\/) ?(?:kazd\w* )?100 ?(?:g|gram\w*|ml)\b/.exec(text) || /\b(?:na|v|vo) 100 ?(?:g|gram\w*|ml) (?:to )?(?:ma |mal\w* |je |bolo )?(\d+(?:\.\d+)?) ?(kcal|kal\w*|kj)\b/.exec(text);
+  if (per) return { per100: per[2] === 'kj' ? +per[1] / 4.184 : +per[1] };
   // "hodinu a pol" aj "len hodinu" je číslo v minútach; "500 m" nie sú minúty
   const spans = durations(text).filter(d => !/\d ?m$/.test(text.slice(d.index, d.index + d.length)));
   // "900 kcal a 40 g bielkovín": gramy živín nie sú množstvo jedla
@@ -550,6 +556,8 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
     && (amountOrMore.test(full) || hitsIn(full, ctx, false).some(h => !foods.some(r => baseName(r.data.name) === h.item.name)))) {
     return { text: '👌 Rozumiem, to je porcia niekoho iného. Tvoj zápis nechávam tak, ako je. Ak si z toho niečo mal aj ty, napíš mi koľko.', actions: [], intent: 'ok', firm: true, memory: ctx.memory };
   }
+  const size0 = portion(full, ctx, batch, foods);
+  if (size0) return size0;
   const late = instead(full, ctx, batch, foods);
   if (late) return late;
   // "rezeň som nemal, mal som guláš": popreté zmizne, to druhé zapíše engine
@@ -569,7 +577,11 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
   }
   const denied = notEaten(full, ctx, batch, foods, message);
   if (denied) return denied;
+  const kind = property(full, ctx, batch, foods);
+  if (kind) return kind;
   if (!batch.length) return null;
+  const title = naming(rest0(full), ctx, batch, foods);
+  if (title) return title;
   // --- "tie hranolky zjedol kamarát", "jablko nezapisuj, zjedla ho dcéra" ---
   if (foods.length && NOT_MINE.test(full) && words.length <= 12 && !/\b(?:som|sme|ja)\b/.test(full)) {
     const mine = hitsIn(full, ctx, false), gone = mine.length ? foods.filter(r => mine.some(h => h.item.name === baseName(r.data.name))) : foods.length === 1 && /\b(?:to|ho|ju|ich)\b/.test(full) ? foods : [];
@@ -577,8 +589,6 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
     if (part) return part;
     if (gone.length) return rewrite(ctx, batch, batch.filter(r => !gone.includes(r)), '🗑️ Vymazal som:', gone);
   }
-  const trait = property(full, ctx, batch, foods);
-  if (trait) return trait;
   // "nie včera, to bolo predvčerom": popretý deň neplatí
   const when = findWhen(full.replace(/\b(?:nie|nebol\w*|neboli) (?:to )?(?:(?:v|vo|na|uz) )?\w+/g, ' '), now) || findWhen(full, now), meal = findMeal(full);
 
@@ -704,7 +714,7 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
 
   // --- nedojedené: "jedno som nechala na tanieri", "polovicu som nechal" ---
   if (foods.length && /\b(?:nechal|nedojed|vratil|vyhodil|nezjed|nedopil|zvysil|ostal|zostal)\w*\b/.test(full) && !/\bnechal\w* (?:som )?si\b/.test(full)) {
-    const row = named(full, foods, ctx) || (foods.length === 1 ? foods[0] : null), size = row && gramsOf(row.data.name), piece = row && itemOf(row.data.name)?.piece;
+    const row = named(full, foods, ctx) || (foods.length === 1 && !hits.length ? foods[0] : null), size = row && gramsOf(row.data.name), piece = row && itemOf(row.data.name)?.piece;
     if (row && /\bpol(?:ovic\w*|ku|ka)?\b|\bpolk\w*/.test(full)) return change(ctx, batch, row, scale(row.data, 0.5), '✅ Opravil som:');
     const n = amount?.count ?? 0;
     if (row && size && amount?.grams && amount.grams < size) return change(ctx, batch, row, scale(row.data, (size - amount.grams) / size), '✅ Opravil som:');
@@ -801,7 +811,7 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
 
   // --- iné množstvo: "nie, bolo to 200 g", "vlastne dva", "malo to 650 kcal", "na obale má 190 kcal" ---
   const alone = /^(?:asi |tak |cca |skor |len |iba |presne |bolo to |boli to |bola to |toho bolo |bolo toho |bolo ich |boli |mal\w* som (?:len |iba )?)*[\d/.]+ ?\w*$/.test(rest || full) || /^(?:asi |tak |skor |len |iba |boli |bolo ich |mal\w* som (?:len |iba )?)*\w+$/.test(rest || full);
-  const label = amount?.kcal !== undefined && !EAT_VERB.test(full) && /\b(?:na obale|podla obalu|na etikete|pise|pisu|ma|mal[aoi]?|je|bolo)\b/.test(full) && !LOG_VERB.test(full);
+  const label = (amount?.kcal ?? amount?.per100) !== undefined && !EAT_VERB.test(full) && /\b(?:na obale|podla obalu|na etikete|pise|pisu|ma|mal[aoi]?|je|bolo)\b/.test(full) && !LOG_VERB.test(full);
   // "6 km, cca 40 min" po "bola som behať": správa je len miera toho pohybu
   const measures = sport.length > 0 && /^(?:(?:asi|cca|tak|okolo|priblizne|nejak\w*|presne|zhruba|za|a|po|\d+(?:\.\d+)?|km|k|kilometr\w*|min\w*|hod\w*|h|pol|stvrt)(?: |$))+$/.test(full);
   const far = measures && !amount?.minutes ? /\b(\d+(?:\.\d+)?) ?(?:km|kilometr\w*)\b/.exec(full) : null;
@@ -818,8 +828,8 @@ export function continueDialog(message: string, input: string, ctx: CoachContext
       if (label && !about && foods.length > 1 && foods.length === batch.length && !/\bta\b|\bten\b/.test(full)) {
         // údaj o celom jedle sa rozdelí pomerne
         const sum = foods.reduce((s, r) => s + num(r.data.calories), 0);
-        const next = batch.map(r => ({ type: r.type, data: resize(r.data, { kcal: num(r.data.calories) / Math.max(1, sum) * amount.kcal! }) }));
-        if (/\bspolu\b|\bdokopy\b|\bvsetko\b|\bto\b/.test(full)) return rewrite(ctx, batch, next, '✅ Opravil som:', next);
+        const next = amount.kcal === undefined ? [] : batch.map(r => ({ type: r.type, data: resize(r.data, { kcal: num(r.data.calories) / Math.max(1, sum) * amount.kcal! }) }));
+        if (next.length && /\bspolu\b|\bdokopy\b|\bvsetko\b|\bto\b/.test(full)) return rewrite(ctx, batch, next, '✅ Opravil som:', next);
       }
       const data = resize(target.data, fix);
       if (data && data.calories < 8000) return change(ctx, batch, target, data, '✅ Opravil som:');
@@ -930,9 +940,80 @@ export function revert(full: string, ctx: CoachContext): EngineResult | null {
 }
 
 /** "ten syr bol tavený", "ten koláčik nebol makový ale tvarohový", "nie, ten chlieb bol s masťou a cibuľou" */
+/** "hranolky boli malé", "z guláša som polovicu nechal", "zjedol som len pol hranoliek": zmení sa len jedlo, o ktorom je reč, aj keď sa zapísalo skôr. */
+const HALF = /\b(?:polovic\w*|spolovic\w*|polk[auy]|spolky|pol)\b/, LEFT = /\b(?:len|iba|nechal\w*|nedojed\w*|dojed\w*|nezjed\w*|vratil\w*|vyhodil\w*|zostal\w*|ostal\w*|zvysil\w*|nedopil\w*|spolovic\w*)\b/;
+const BIG = /^(?:velk\w*|vacs\w*|obrovsk\w*|poriadn\w*)$/, TINY = /^(?:mal[yaeiuo]|malej|mens\w*|drobn\w*|mal(?:ick|insk)\w*)$/;
+const SIZE_TALK = /^(?:nie|no|a|ale|vlastne|inak|ten|ta|to|tie|tu|ti|tych|toho|tej|z|zo|bol[aoi]?|porci\w*|kus\w*|dost|celkom|trochu|ovela|o|nieco|len|iba|fakt|velmi|dnes\w*|tak\w*|asi|skor|tanier\w*|misk\w*|ako|zvycajne|obvykle|bezne|normalne|nez|je|aj|moj\w*)$/;
+function portion(full: string, ctx: CoachContext, batch: Row[], foods: Row[]): EngineResult | null {
+  if (tokens(full).length > 11 || /\d|\b(?:este|dalsi\w*|znova|zajtra|keby|ak|nabuduce|chcem|mozem|budem|dam|litr\w*|kil\w*|dec\w*)\b/.test(full) || (findWhen(full, ctx.now)?.daysAgo ?? 0) > 0) return null;
+  const words = tokens(full), half = HALF.test(full) && (LEFT.test(full) && !/\bnechal\w* (?:som )?si\b/.test(full) || /\bdal[aio]?\b/.test(full) && !/\bsi\b/.test(full));
+  const size = half || /\b(?:som|sme)\b/.test(full) || EAT_VERB.test(full) || !/\bbol[aoi]?\b|\bporci\w*/.test(full) ? 0 : words.some(w => BIG.test(w)) ? 1.4 : words.some(w => TINY.test(w)) ? 0.7 : 0;
+  if (!half && !size) return null;
+  // slová o zvyšku nech nezmenia, o akom jedle je reč
+  const plain = full.replace(half ? /\b(?:polovic\w*|spolovic\w*|polk[auy]|spolky|pol|len|iba|nechal\w*|nedojed\w*|dojed\w*|nezjed\w*|vratil\w*|vyhodil\w*|zostal\w*|ostal\w*|zvysil\w*|nedopil\w*|z|zo)\b/g : /\b(?:velk\w*|vacs\w*|obrovsk\w*|poriadn\w*|mal[yaeiuo]|malej|mens\w*|drobn\w*|porci\w*|tanier\w*|misk\w*)\b/g, all => ' '.repeat(all.length));
+  const hits = hitsIn(plain, ctx, false), meal = findMeal(full);
+  if (!hits.length || !half && leftOf(full, hits).some(w => !BIG.test(w) && !TINY.test(w) && !SIZE_TALK.test(w))) return null;
+  // "dal som polovicu hranoliek": komu, to musí byť povedané
+  if (half && !LEFT.test(full) && !leftOf(full, hits).some(w => w.length > 3 && !HALF.test(w) && !/^(?:dal[aio]?|dnes\w*|som|sme)$/.test(w))) return null;
+  const today = diary(ctx, 'food').filter(r => toEntryDay(r.data, ctx.now) === 0 && (!meal || r.data.mealType === meal));
+  // "na večeru som mal len pol rezňa" po rezni na obed je nové jedlo
+  const near = foods.filter(r => !meal || r.data.mealType === meal);
+  const find = (h: FoodHit) => near.find(r => baseName(r.data.name) === h.item.name) || named(plain.slice(h.at, h.end), near, ctx) || (half || /\bbol[aoi]?\b/.test(full) ? today.find(r => baseName(r.data.name) === h.item.name) : null);
+  const rows = hits.map(find).filter((r, i, all): r is Row => !!r && r.type === 'food' && all.indexOf(r) === i);
+  if (!rows.length || hits.some((h, i) => !find(h) && !(i && /(?:^| )(?:s|so) (?:\w+ )?$/.test(plain.slice(0, h.at))))) return null;
+  const next = (r: Row): Row => {
+    const g = gramsOf(r.data.name), item = itemOf(r.data.name);
+    if (half) return { type: 'food', data: /\bpol\b/.test(full) && item?.piece && item.piece >= 40 && g && g > item.piece ? scale(r.data, item.piece / 2 / g) : scale(r.data, 0.5) };
+    const sized = item && g === (item.piece ?? item.portion) ? findFoods(`${size > 1 ? 'velke' : 'male'} ${norm(item.aliases[0])}`).hits[0] : undefined;
+    return { type: 'food', data: scale(r.data, g && sized && sized.item === item && sized.grams !== g ? sized.grams / g : size) };
+  };
+  if (rows.length === 1) return change(ctx, batch, rows[0], next(rows[0]).data, '✅ Opravil som:');
+  if (!rows.every(r => batch.includes(r))) return null;
+  const after = batch.map(r => rows.includes(r) ? next(r) : r);
+  return rewrite(ctx, batch, after, '✅ Opravil som:', after.filter((_r, i) => rows.includes(batch[i])));
+}
+/** Slová vety bez pomenovaných jedál. */
+const leftOf = (full: string, hits: FoodHit[]) => tokens(hits.slice().sort((a, b) => b.at - a.at).reduce((s, h) => `${s.slice(0, h.at)} ${s.slice(h.end)}`, full));
+
+const rest0 = (full: string) => full.replace(NO, '').trim();
+/** "mal som obed 650 kcal" a potom "bolo to vyprážané kura s kašou": pribudne názov, povedané kalórie ostanú. */
+function naming(full: string, ctx: CoachContext, batch: Row[], foods: Row[]): EngineResult | null {
+  const row = foods.length === 1 ? foods[0] : null, name = row ? norm(baseName(row.data.name)) : '';
+  if (!row || !num(row.data.calories) || num(row.data.protein) || !/^(?:jedlo|obed|vecera|ranajky|desiata|olovrant|snack|zapis|kalorie|nieco|bez nazvu)\b/.test(name)) return null;
+  if (!/^(?:to )?bol[aoi]? to\b|^to bol[aoi]?\b/.test(full) || readAmount(full)?.kcal !== undefined) return null;
+  const hits = hitsIn(full, ctx, false), kcal = num(row.data.calories);
+  if (!hits.length) return null;
+  const parts = hits.map(h => foodEntry(h, row.data.mealType, row.data.date)), sum = (key: string) => parts.reduce((s, p) => s + num((p as any)[key]), 0), all = sum('calories'), f = all ? kcal / all : 0;
+  const data = { ...row.data, name: hits.map((h, i) => i ? h.item.name.toLowerCase() : h.item.name).join(' a '), calories: kcal, protein: round(sum('protein') * f, 1), carbs: round(sum('carbs') * f, 1), fats: round(sum('fats') * f, 1) };
+  return change(ctx, batch, row, data, '✅ Doplnil som názov, tvoje kalórie ostávajú:');
+}
+
+/** "pivo bolo nealko", "čaj bol s medom", "pizza bola so šunkou": spresní jedlo, ktoré už zapísané je. */
+function specify(full: string, ctx: CoachContext, batch: Row[], foods: Row[]): EngineResult | null {
+  const m = /^(?:(?:a|no|vlastne|inak|aha) )*((?:[a-z]+ )?[a-z]+) bol[aoi]? (?:to )?((?:[a-z]+ ?){1,6})$/.exec(full);
+  if (!m || findWhen(m[2], ctx.now) || findMeal(m[2]) || /\b(?:pre|na|od|pred|po|vcera|moj\w*|jeho|jej)\b/.test(m[2])) return null;
+  const own = customIndex(ctx.customFoods), rows = [...foods, ...diary(ctx, 'food').filter(r => toEntryDay(r.data, ctx.now) === 0)];
+  if (findFoods(m[1], own).hits.length !== 1) return null;
+  const row = named(m[1], rows, ctx), wanted = m[2].trim(), base = row && baseName(row.data.name);
+  if (!row || row.type !== 'food') return null;
+  const topped = /^(?:s|so) /.test(wanted), noun = m[1].split(' ').pop()!, meant = tokens(wanted).filter(isContentWord);
+  if (!topped && (!meant.length || meant.length > 2)) return null;
+  const whole = (topped ? [`${m[1]} ${wanted}`] : [`${meant.join(' ')} ${noun}`, `${noun} ${meant.join(' ')}`]).map(t => findFoods(t, own).hits).find(h => topped ? h.length : h.length === 1 && h[0].item.name !== base);
+  if (!whole) return null;
+  const main = whole[0], date = row.data.date || (row.id ? row.data.timestamp : undefined);
+  const extra = whole.slice(1).filter(h => !rows.some(r => baseName(r.data.name) === h.item.name && r.data.mealType === row.data.mealType));
+  if (main.item.name === base || topped && stem(tokens(norm(main.item.name))[0]) !== stem(tokens(norm(base!))[0]) && whole.length > 1) {
+    if (extra.length) { const added: Row[] = extra.map(h => ({ type: 'food', data: foodEntry(h, row.data.mealType, date) })); return batch.includes(row) ? rewrite(ctx, batch, batch.flatMap(r => r === row ? [r, ...added] : [r]), '✅ Doplnil som:', [row, ...added]) : add(ctx, added, '✅ Doplnil som:'); }
+    return { text: `👍 ${base} už v denníku je a rátam v tom aj toto, preto zápis nechávam tak. Ak toho bolo viac alebo menej, napíš mi, koľko gramov.`, actions: [], intent: 'ok', memory: ctx.memory };
+  }
+  if (whole.length > 1) return null;
+  return change(ctx, batch, row, foodEntry(likeBefore(main, row.data), row.data.mealType, date), '✅ Upresnil som:');
+}
+
 const TRAIT = /^(?:(?:nie|no|a|ale|vlastne|este|oprava|pardon|prepac|sorry) )*(?:ten|ta|to|tie|tu|ti) ((?:[a-z]+ ){0,2}?[a-z]+) (ne)?bol[aoi]?(?: to)? (.+)$/;
 function property(full: string, ctx: CoachContext, batch: Row[], foods: Row[]): EngineResult | null {
   const m = TRAIT.exec(full);
+  if (!m && !/\d/.test(full) && tokens(full).length <= 9 && !EAT_VERB.test(full)) return specify(full, ctx, batch, foods);
   if (!m || tokens(full).length > 14 || EAT_VERB.test(m[3]) || readAmount(m[3]) !== null || /\b(?:tretin|stvrtin|polovic|polk|mal[yaeou]\b|velk|mens|vacs|cel[yaeu]\b)/.test(m[3]) || findWhen(m[3], ctx.now) || findMeal(m[3])) return null;
   const noun = m[1].split(' ').pop()!, was = tokens(m[3]);
   if (!findFoods(m[1], customIndex(ctx.customFoods)).hits.length) return null;

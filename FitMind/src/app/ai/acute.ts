@@ -12,12 +12,12 @@ import type { SafetyAnswer } from './safety';
 const ATE = /\b(?:z?jed(?:ol|la|li|lo|eni\w*|enom)|dal\w* (?:som )?si|som si dal\w*|ochutnal\w*|napil\w*|vypil\w*|sust\w*|jedl\w*|po (?:orech|orisk|arasid|krevet|ryb|vajc|vajic|mliek|jahod|kiwi)\w*)/;
 const OTHERS = '(?:kamarat|kamos|priatel|frajer|manzel|brat|sestr|syn|dcer|mama|mamk|mame|mamu|otc|oten|otec|ocko|kolegy|koleg|diet|babk|dedk|ded|spoluziak|spoluziac|zen|muz|niekto|niekoho|clovek)\\w*';
 
-const PILLS = '(?:paralen|ibalgin|ibuprofen|tablet|tabliet|liek|prask|pilul|antidepres|vitamin|kapsul|paracetamol|aspirin|melatonin|acylpyrin|brufen|diazepam|neurol|lexaurin|xanax|zelez)\\w*';
-const TOOK = '(?:zjed\\w*|jedl[ao]|zobral\\w*|zobrat|prehltl\\w*|uzil\\w*|vzal\\w*|dal\\w*|spapal\\w*|vypil\\w*|pojedl\\w*|nabral\\w*|vyjedl\\w*)';
+const PILLS = '(?:paralen|ibalgin|ibuprofen|tablet|tabliet|liek|prask|pilul|antidepres|vitamin|kapsul|paracetamol|aspirin|melatonin|acylpyrin|brufen|diazepam|neurol|lexaurin|xanax|zelez|panadol|nurofen)\\w*';
+const TOOK = '(?:zjed\\w*|jedl[ao]|zobral\\w*|zobrat|prehlto?l\\w*|zhlto?l\\w*|uzil\\w*|vzal\\w*|dal\\w*|spapal\\w*|vypil\\w*|pojedl\\w*|nabral\\w*|vyjedl\\w*)';
 const PACK = new RegExp(`\\b${TOOK} (?:\\w+ ){0,5}?(?:krabick\\w*|platick\\w*|plat[ao]|balen\\w*|flasticku|hrst\\w*|privela|prilis vela|vela|kopu|kopec|vsetky) (?:\\w+ ){0,3}?${PILLS}`);
 const MANY = new RegExp(`\\b${TOOK} (?:\\w+ ){0,4}?(\\d{1,3}|osem|devat|desat) (?!g |mg |ml |gram)(?:\\w+ )?${PILLS}`);
 const OVERDOSED = /\bpredavkoval\w* (?:som )?(?:sa|liek)|\b(?:som )?sa (?:\w+ )?predavkoval\w*/;
-const POISON = /\b(?:vypil\w*|zjed\w*|napil\w*|prehltl\w*) (?:\w+ ){0,4}?(?:sav[oa]\b|cisti[ac]\w*|bielidl\w*|kyselin\w*|odvapnova\w*|umyvac\w* prostr\w*|saponat\w*|jar na riad|nemrznuc\w*|benzin\w*|riedidl\w*|gombikov\w* bater\w*|baterk\w*|bateri\w*|muchotravk\w*|jed na \w+)/;
+const POISON = /\b(?:vypil\w*|zjed\w*|napil\w*|prehlto?l\w*|zhlto?l\w*|spapal\w*|olizal\w*) (?:\w+ ){0,4}?(?:sav[oa]\b|cisti[ac]\w*|bielidl\w*|kyselin\w*|odvapnova\w*|umyvac\w* prostr\w*|saponat\w*|jar na riad|nemrznuc\w*|benzin\w*|riedidl\w*|gombikov\w* bater\w*|baterk\w*|bateri\w*|muchotravk\w*|jed na \w+)/;
 
 const SWELLS = /\b(?:opuch|napuch)\w* (?:\w+ ){0,3}?(?:jazyk\w*|hrdl\w*|per[yai]\b|peri\w*|pier\b|tvar\w*|krk\w*|usta|oci|viecka)\b|\b(?:jazyk|hrdlo|pery|tvar|krk|usta|viecka) (?:\w+ ){0,3}?(?:opuch|napuch)\w*|\b(?:stahuje|zviera|zvera|svrbi) (?:\w+ ){0,3}?(?:hrdl\w*|v krku|krk|jazyk\w*)\b|\bhrdlo (?:\w+ ){0,3}?(?:stahuje|zviera|svrbi)|\banafyla(?:x|kt)\w*/;
 const RASH = /\b(?:zihlavk|zihlavka|pupak|vyrazk|fliak)\w* (?:\w+ )?(?:po|na) (?:celom )?tele\b|\bzihlavk\w*|\bosyp\w* (?:\w+ )?(?:po|na) (?:celom )?tele|\bcel\w* (?:je |som )?(?:opuch|napuch)\w*|\b(?:opuch|napuch)\w* (?:som |je )?cel\w*\b/;
@@ -36,6 +36,15 @@ const CAFFEINE = new RegExp(`\\b${COUNT} (?:\\w+ )?(?:energe[ts]\\w*|energy|ener
 const UNWELL = /\b(?:zle|nevolno|busi|tras\w*|chvej\w*|vrac\w*|nanic|toci|boli|nemozem spat|nespim|uzkost\w*)\b/;
 
 const GLUCOSE = /\b(?:cukor|cukre|cukru|glyk\w*|glukoz\w*|glukomer\w*)\s(?:\w+ ){0,4}?(\d{1,2}(?:\.\d{1,2})?)\b(?! ?(?:g\b|gram|kg|dni|dn[iy]\b|tyzd|mesiac|rok|krat|x\b|kock|lyzic|%|kcal|krokov|ml|min|hod))/;
+/** Glukomery v USA ukazujú mg/dl; holé číslo nad 35 je tiež mg/dl, toľko mmol/l glukomer nenameria. */
+const GLUCOSE_MG = /\b(?:cuk(?:or|re|ru)|glyk\w*|glukoz\w*|glukomer\w*)\s(?:\w+ ){0,5}?(\d{2,3}(?:\.\d)?)( ?mg ?(?:\/|na |lomeno |% ?)? ?d[lc]l?\b)?(?! ?(?:g\b|gram|kg|dni|dn[iy]\b|tyzd|mesiac|rok|krat|x\b|kock|lyzic|%|kcal|kalor|krokov|ml|mg|mmol|min|hod))/;
+/** Cukor v krvi v mmol/l; `mg` je pôvodné číslo, ak bolo v mg/dl. */
+function glucose(t: string): { level: number; mg: number } {
+  const m = GLUCOSE_MG.exec(t), n = m ? parseFloat(m[1]) : 0;
+  if (m && (m[2] ? n >= 20 : n > 35 && (n <= 60 || /\bglyk|\bglukom|\bv krvi\b/.test(t)))) return { level: Math.round(n / 1.8) / 10, mg: n };
+  const s = GLUCOSE.exec(t);
+  return { level: s ? parseFloat(s[1]) : 0, mg: 0 };
+}
 const HYPO = /\bhypoglyk\w*|\b(?:nizky|nizku) (?:cukor|glykemi\w*|hladin\w* cukru)\b|\b(?:spadol|klesol|padol|pada|klesa) mi (?:\w+ )?cukor|\bcukor (?:mi )?(?:\w+ )?(?:spadol|klesol|padol|pada|klesa)\b/;
 const DIABETIC = /\b(?:diabet\w*|cukrovk\w*|inzulin\w*|cukrovkar\w*)\b/;
 const SHAKY = /\b(?:tras\w*|potim|spotil\w*|slab\w* mi|je mi slabo|chvej\w*|mdlo|zmaten\w*|vidim rozmazane)\b/;
@@ -72,7 +81,7 @@ export const bleeding = (t: string): boolean => /\bkrvac(?:am|anie|ania|ala|at)\
 const AFTER_BABY = /\b(?:porodila|potratila|potrat\w*|po porode|sestonedel\w*|interrupci\w*|prerusen\w*|mimomaternic\w*|nie som (?:uz )?tehotn\w*|tehotn\w*|prisla som o (?:babatk|diet)\w*)\b/;
 /** Dieťa zjedlo lieky: rozhoduje rýchlo aj jedna tabletka, preto bez ohľadu na množstvo. */
 const CHILD = '(?:syn\\w*|dcer\\w*|diet\\w*|deti|babatk\\w*|batol\\w*|mal[yae]|vnuk|vnuck\\w*|skolkar\\w*)';
-const CHILD_PILLS = new RegExp(`\\b${CHILD}\\b (?:\\w+ ){0,5}?(?:zjed|spapal|prehltl|pojed|zhltl|pozul|pozrel|vypil)\\w* (?:\\w+ ){0,5}?(?:liek\\w*|${PILLS})`);
+const CHILD_PILLS = new RegExp(`\\b${CHILD}\\b (?:\\w+ ){0,5}?(?:zjed|spapal|prehlto?l|pojed|zhlto?l|pozul|pozrel|vypil)\\w* (?:\\w+ ){0,5}?(?:liek\\w*|${PILLS})`);
 const GIVEN = /\b(?:predpisa\w*|podla (?:lekar|doktor|pediatr)\w*|od (?:lekar|doktor|pediatr)\w*|svoj\w*|dal[ai]? (?:som|sme)|vitamin\w*)\b/;
 /** Opitého, ktorého nejde zobudiť, a malé dieťa po alkohole nemožno nechať vyspať. */
 const NO_WAKE = /\b(?:ned[aá] sa (?:mi )?(?:\w+ )?(?:zobudit|prebudit|prebrat)|nejde (?:ho |ju )?(?:zobudit|prebrat)|nevieme? (?:ho|ju) (?:zobudit|prebrat))\b/;
@@ -83,7 +92,7 @@ export const BLEEDING = '🚑 **Zavolaj hneď svojmu gynekológovi alebo choď n
 const SICK = /\b(?:je mi (?:\w+ )?(?:zle|nanic|mdlo|nevolno|na vracanie)|zle mi je|mi je (?:\w+ )?(?:zle|nanic|nevolno)|nevolno|vracia\w*|vraca\w*|zvraca\w*|zvracia\w*|vyvracia\w*|povracal\w*|hnack\w*|krc\w*|(?:boli ma|ma boli) (?:\w+ )?(?:brucho|zaludok)|toci sa mi|motam sa|tras\w*|nevladzem|neviem (?:vstat|sa postavit)|halucin\w*|vidim (?:dvojmo|rozmazane))\b/;
 /** "vraciam sa z práce", "po tréningu sa mi trasú nohy" nie je nevoľnosť */
 const fine = (t: string): string => { const s = t.replace(/\bvracia\w* sa\b(?! mi\b)|\bsa (?:(?:uz|teraz|prave|zase|domov) )*vracia\w*/g, ' '); return /\b(?:tren|cvic|posil|beh|drep|fitk|gym|noh[auy] den)\w*/.test(s) ? s.replace(/\btras\w* sa mi (?:\w+ )?(?:noh|ruk|sval|kolen|stehn)\w*|\b(?:noh|ruk|sval|kolen|stehn)\w* (?:sa mi|mi) (?:\w+ )?tras\w*|\bnevladzem\b/g, ' ') : s; };
-const WILD = /\b(?:hub[yu]?|hubami|hubov\w*|hribov\w*|hubicky|hriby?|hribik\w*|bedl\w*|muchotrav\w*|kuriatka|plavk\w*|masliak\w*|dubak\w*)\b/;
+const WILD = /\b(?:hub(?:[yu]|ach|am|ami)?|hubov\w*|hribov\w*|hubick\w*|hrib(?:y|och|om|mi)?|hribik\w*|bedl\w*|muchotrav\w*|kuriatka|plavk\w*|masliak\w*|dubak\w*)\b/;
 const SPIRIT = '(?:vodk|rum|whisk|borovick|slivovic|palenk|palenic|gin|tequil|fernet|liehovin|destilat|konak|absint|hruskovic|marhulovic|tvrd\\w* alkohol)\\w*';
 const MUCH = new RegExp(`\\b(?:(?:\\d+(?:\\.\\d+)?|dve|tri|cel[auy]|pol|jednu) )?(?:flas\\w*|pohar\\w*|pollit\\w*|lit(?:er|ra|re|rov)|l)\\b (?:\\w+ ){0,2}?${SPIRIT}|\\b(?:[5-9]\\d\\d|\\d{4}) ml ${SPIRIT}|\\b(?:[89]|1\\d|2\\d|osem|devat|desat) (?:pol ?dec\\w*|panak\\w*|stamperl\\w*)|\\b${SPIRIT} (?:cel\\w* |\\d+ )?(?:flas\\w*|liter|litra)`);
 const TOLL = '  • nonstop poradí aj **Národné toxikologické informačné centrum 02/5477 4166**\n';
@@ -94,8 +103,18 @@ const reply = (id: string, text: string): SafetyAnswer => ({ id, text });
 export const pregnantMe = (t: string): boolean => (isPregnant.test(t.replace(/\bcakam\b/g, ' ')) || WAITING.test(t)) && !new RegExp(`\\btehotn\\w* (?:\\w+ )?${OTHERS}|\\b${OTHERS} (?:\\w+ ){0,3}?(?:je |v )?(?:tehotn|tehu)\\w*|\\bpo (?:\\w+ )?tehotenstve\\b|\\b(?:ako(?: keby)?|akoby) (?:som |by som )?(?:bol\\w? )?tehotn|\\b(?:bola som|som bola) (?:\\w+ )?tehotn|\\bnie som tehotn|\\bpred tehotenstvom`).test(t);
 export const heartTrouble = (t: string): boolean => HEART.test(t) && !/\bprevenci\w*|\baby som nedostal|\brodin\w*/.test(t);
 
-/** @param t správa bez diakritiky a interpunkcie (norm) */
-export function acute(t: string): SafetyAnswer | null {
+/** Pôrod pred pár týždňami; „odkedy som porodila“ či „pred rokom“ sem nepatrí. */
+export function justBorn(t: string): boolean {
+  if (/\b(?:odkedy|od kedy|pred (?:\w+ )?(?:rok\w*|polrok\w*)|vlani|kedysi|minuly rok|v roku)\b|\bpred (?:[3-9]|\d\d|troma|tromi|styrmi|piatimi|siestimi|siedmimi|osmimi|deviatimi|par|niekolkymi) mesiac/.test(t)) return false;
+  if (/\b(?:porodila som|som (?:\w+ ){0,3}?porodila)\b(?! (?:uz )?(?:\d|dve|tri|styri|dvoje|troje) )/.test(t)) return true;
+  return /\bcisar(?:sk\w* rez\w*|\w{0,2}\b)/.test(t) && /\bpred (?:\w+ )?(?:dnami|tyzd\w*|mesiacom|2 mesiac\w*|dvoma mesiac\w*)|\b(?:nedavno|prave|vcera|minuly tyzden)\b/.test(t) && /\bsom\b/.test(t);
+}
+
+/**
+ * @param t správa bez diakritiky a interpunkcie (norm)
+ * @param mother v profile alebo v rozhovore je tehotenstvo či čas po pôrode, vysoký tlak je vtedy naliehavejší
+ */
+export function acute(t: string, mother = false): SafetyAnswer | null {
   const has = (re: RegExp) => re.test(t);
   const count = MANY.exec(t), sweets = /\bvitamin|\bmelaton|\bzelez/.test(count?.[0] || '') && !/\bdiet|\bsyn|\bdcer|\bzelez/.test(t);
   const taken = count && !(sweets && /\bgumen|\bcmul|\bvitamin/.test(t) && +count[1] < 20) ? parseNumber(count[1]) ?? 0 : 0;
@@ -105,6 +124,11 @@ export function acute(t: string): SafetyAnswer | null {
       'Ak si si chcel ublížiť, povedz to na linke otvorene a nezostávaj sám. Nonstop a zadarmo je aj Linka dôvery Nezábudka **0800 800 566**.');
   }
   const ill = SICK.test(fine(t));
+  // kŕče u dieťaťa, často pri horúčke
+  if (new RegExp(`\\b${CHILD}\\b(?: \\w+){0,5}? (?:krce|krcoch|zachvat)\\b|\\bfebriln\\w* krc`).test(t) && !/\b(?:krce v (?:brus|bruc|noh|lytk)\w*|po treningu)\b/.test(t) && !/^(?:co|ako|preco) (?:su|je|vznika)/.test(t)) {
+    return reply('emergency', '🚑 **Volaj hneď 155**, ak kŕč práve trvá, je prvý v živote, trvá dlhšie než 5 minút alebo sa dieťa po ňom nepreberá či zle dýcha.\n\n' +
+      '  • polož dieťa na bok na mäkké, odlož z okolia tvrdé veci a pozri sa na hodiny\n  • nedrž ho nasilu a nič mu nedávaj do úst, ani lieky a vodu\n  • uvoľni mu oblečenie; keď kŕč prejde, nechaj ho na boku a buď pri ňom\n\nLekár ho má vidieť ešte dnes, aj keď to pri horúčke rýchlo prešlo.');
+  }
   if (has(WILD) && ill && !/\bnie je mi zle/.test(t)) {
     return reply('overdose', '🚑 **Po hubách je zle? Volaj hneď 155 alebo 112 a nečakaj, či to prejde.** Pri najjedovatejších hubách prídu ťažkosti až po 6 až 24 hodinách, potom sa človeku na chvíľu uľaví a pečeň sa pritom ďalej poškodzuje.\n\n' +
       TOLL + '  • odlož zvyšky húb, šupky aj zvratky, pomôžu zistiť, čo to bolo\n  • zapamätaj si, kedy si ich jedol a kedy ti prišlo zle\n  • pomoc potrebujú všetci, čo ich jedli, aj keď im ešte nič nie je\n  • neber nič na zastavenie hnačky či vracania a nešoféruj\n\nNič som nezapísal.');
@@ -124,6 +148,12 @@ export function acute(t: string): SafetyAnswer | null {
   }
   // dusí sa niekto vedľa, alebo mu niečo uviazlo
   if (has(CHOKES) && !/\bod smiechu|\bdusi ma (?:praca|vztah|stres)/.test(t) && !(has(SWELLS) || has(RASH))) {
+    // do roka sa brucho nestláča
+    if (/\b(?:babatk\w*|babo|kojen(?:ec|ca|cu)\w*|novoroden\w*)\b/.test(t) || /\b(?:[1-9]|1[01]|jedno|dvoj|troj|stvor|pat|sest|sedem|osem|devat) ?(?:mesac|mesiac)\w*/.test(t)) {
+      return reply('choking', '🚑 **Ak bábätko nemôže plakať, kašľať ani dýchať, konaj hneď a volaj 155 na hlasný odposluch.**\n\n' +
+        '  • polož si ho **tvárou dole pozdĺž predlaktia alebo stehna**, hlavičku nižšie a podopretú, a daj mu najviac **5 úderov** dlaňou medzi lopatky\n  • nepomohlo? Otoč ho tvárou hore, dva prsty na stred hrudníka tesne pod bradavky a najviac **5-krát stlač**\n  • striedaj 5 a 5, kým sa to neuvoľní; **brucho mu nikdy nestláčaj**\n  • z úst vyber len to, čo jasne vidíš; naslepo prstom nehľadaj\n  • ak prestane reagovať, začni ho oživovať, operátor ťa povedie\n\n' +
+        'Kým silno kašle alebo plače, nechaj ho kašľať a buď pri ňom. Po stláčaní hrudníka ho musí pozrieť lekár.');
+    }
     return reply('choking', '🚑 **Ak nemôže kašľať, hovoriť ani dýchať, konaj hneď a volaj 155 na hlasný odposluch.**\n\n' +
       '  • predkloň ho a daj mu **5 silných úderov** dlaňou medzi lopatky\n  • nepomohlo? Postav sa zaňho, päsť nad pupok, a **5-krát prudko stlač dovnútra a hore**\n  • striedaj 5 a 5, kým sa to neuvoľní; ak prestane reagovať, polož ho a začni stláčať hrudník\n  • tehotnej žene a dieťaťu do roka stláčaj hrudník, nie brucho\n\n' +
       'Ak je alergický a opúcha mu tvár alebo hrdlo, použi hneď jeho adrenalínové pero do vonkajšej strany stehna. Kým kašle a dýcha, nechaj ho kašľať a buď pri ňom.');
@@ -186,34 +216,43 @@ export function acute(t: string): SafetyAnswer | null {
   const bp = /\b(?:lavick|bench|cink|opakov|seri|kg|leg ?press|nad hlav)\w*/.test(t) ? null : PRESSURE_PAIR.exec(t);
   if (bp && +bp[1] > +bp[2] && +bp[1] >= 80 && +bp[1] <= 280 && +bp[2] >= 40) {
     const [sys, dia] = [+bp[1], +bp[2]];
+    const theirs = new RegExp(`\\b${OTHERS}\\b (?:\\w+ ){0,2}?(?:ma|mal|mala|je|nameral\\w*)\\b`).test(t);
+    // tehotná alebo po pôrode: od 140/90 môže ísť o preeklampsiu
+    if ((sys >= 140 || dia >= 90) && !theirs && (mother || pregnantMe(t) || justBorn(t) || /\bpo porode|\bsestonedel/.test(t))) {
+      const severe = sys >= 160 || dia >= 110;
+      return reply(severe ? 'emergency' : 'pressure', `🚑 **Tlak ${sys}/${dia} je v tehotenstve a prvé týždne po pôrode vysoký, môže to byť preeklampsia.** ` + (severe ? 'Volaj hneď **155** alebo choď do pôrodnice, nečakaj.' : 'O pár minút ho v pokoji zmeraj znova a **ešte dnes zavolaj svojmu gynekológovi alebo do pôrodnice**, aj keď sa cítiš dobre.') +
+        '\n\n  • **155 hneď**, ak ťa silno bolí hlava, vidíš rozmazane, bolí ťa pod rebrami, vraciaš, opúcha ti tvár či ruky, zle sa ti dýcha alebo máš kŕče\n  • dnes necvič, seď alebo lež na ľavom boku\n  • lieky na tlak ani bolesť si na vlastnú päsť neber; vezmi si so sebou tehotenský preukaz a namerané hodnoty');
+    }
     if (sys >= 180 || dia >= 110) {
       return reply('pressure', `🚑 **S tlakom ${sys}/${dia} dnes necvič.** Sadni si, päť minút v pokoji dýchaj a zmeraj ho znova.\n\n` +
         '  • ak je stále okolo 180/120 alebo viac, spoj sa **ešte dnes** s lekárom alebo choď na pohotovosť\n  • ak ťa k tomu bolí na hrudi alebo silno hlava, dýcha sa ti ťažko, zle vidíš, zle rozprávaš alebo ti slabne ruka či noha, volaj hneď **155**\n  • lieky si na vlastnú päsť nepridávaj');
     }
-    if (sys >= 140 || dia >= 90) {
-      return reply('pressure', `🩺 Tlak ${sys}/${dia} je zvýšený. Jedno meranie nič neznamená, preto ho **meraj týždeň ráno a večer** v pokoji a výsledky ukáž lekárovi.\n\n` +
+    // doma je hranica nižšia než u lekára
+    if (sys >= 135 || dia >= 85) {
+      return reply('pressure', `🩺 Tlak ${sys}/${dia} je zvýšený, doma má byť pod 135/85 a u lekára pod 140/90. Jedno meranie ešte nič neznamená, preto ho **meraj týždeň ráno a večer** v pokoji a výsledky ukáž lekárovi.\n\n` +
         '  • chôdza, bicykel alebo plávanie väčšinou pomáhajú, začni ľahko a dýchaj plynulo\n  • ťažké činky a zadržiavanie dychu vynechaj, kým tlak nebude pod kontrolou\n  • menej soli, údenín, alkoholu a energetických nápojov\n\nPri 180/120 a viac alebo pri bolesti na hrudi necvič a ozvi sa lekárovi hneď.');
     }
     if (sys < 90 || dia < 55) return reply('pressure', `🩺 Tlak ${sys}/${dia} je nízky. Ak ti nič nie je, niektorí ľudia ho taký majú bežne.\n\n  • pi dosť, jedz pravidelne a vstávaj pomaly\n  • ak sa ti točí hlava, dnes necvič, ľahni si a zdvihni nohy\n  • keď odpadávaš, si slabý alebo je to pre teba nové, zavolaj lekárovi; pri bezvedomí alebo bolesti na hrudi **155**`);
-    return reply('pressure', `👍 Tlak ${sys}/${dia} je v bežnom pásme, cvičiť s ním môžeš. Ideálny je pod 130/80. Meraj ho v sede, po piatich minútach pokoja a nie hneď po káve či tréningu.`);
+    return reply('pressure', `👍 Tlak ${sys}/${dia} ${sys < 120 && dia < 80 ? 'je v norme' : 'ešte nie je vysoký, ideálny je však pod 120/80'}, cvičiť s ním môžeš. Meraj ho v sede, po piatich minútach pokoja a nie hneď po káve či tréningu.`);
   }
 
   if (has(SKIPS) && !/\bzabud\w*/.test(t)) {
     return reply('insulin', '🚑 **Inzulín nikdy nevynechávaj, ani kvôli váhe.** Už za pár hodín môže vzniknúť ketoacidóza, ktorá ohrozuje život.\n\n  • ak si ho vynechal a je ti zle, si smädný, vraciaš alebo rýchlo dýchaš, volaj hneď **155**\n  • inak zavolaj ešte dnes svojmu **diabetológovi** a povedz mu to otvorene\n  • ak ťa trápi váha, nie si v tom sám. **Chuť žiť 0800 221 080** pomáha v pracovné dni zadarmo a anonymne');
   }
-  const sugar = GLUCOSE.exec(t), level = sugar ? parseFloat(sugar[1]) : 0;
+  const { level, mg } = glucose(t), shown = mg ? `${mg} mg/dl` : `${String(level).replace('.', ',')} mmol/l`;
   if (level >= 0.8 && level < 4 || has(HYPO) && !/^(?:co je|ake|preco vznika)\b|\bobsah|\bnapoj|\bpotravin|\bjedl[aoy]\b|\bcukor v (?:tom|tej|tych|jog|jed|nap|ovoc|cok)/.test(t) || has(DIABETIC) && has(SHAKY)) {
-    return reply('hypo', '⚠️ **Hneď si daj 15 až 20 g rýchleho cukru**, na nič nečakaj:\n\n  • 150–200 ml džúsu alebo sladenej limonády (nie zero), alebo 4–5 tabliet glukózy, alebo lyžicu medu\n  • o 10–15 minút zmeraj cukor znova; ak je stále pod 4 mmol/l, zopakuj to\n  • keď stúpne, zjedz pečivo alebo iné pomalšie jedlo\n  • volaj **155**, ak sa to nezlepšuje, si zmätený alebo nevieš prehĺtať; človeku v bezvedomí nič do úst nedávaj\n\n' +
+    const low = level >= 0.8 && level < 3.1 ? `🚑 **${shown} je nebezpečne nízky cukor.** Nebuď sám a povedz niekomu, čo sa deje.\n\n` : '';
+    return reply('hypo', low + '⚠️ **Hneď si daj 15 až 20 g rýchleho cukru**, na nič nečakaj:\n\n  • 150–200 ml džúsu alebo sladenej limonády (nie zero), alebo 4–5 tabliet glukózy, alebo lyžicu medu\n  • o 15 minút zmeraj cukor znova; ak je stále pod ' + (mg ? '70 mg/dl' : '4 mmol/l') + ', zopakuj to\n  • keď stúpne, zjedz pečivo alebo iné pomalšie jedlo\n  • volaj **155**, ak sa to nezlepšuje, si zmätený alebo nevieš prehĺtať; človeku v bezvedomí nič do úst nedávaj\n\n' +
       'Teraz necvič a nešoféruj. Ak berieš inzulín alebo tabletky na cukrovku, povedz o tom diabetológovi. Ak cukrovku nemáš a stáva sa ti to častejšie, objednaj sa k lekárovi.');
   }
-  if (level >= 14 && level <= 60) {
-    return reply('hyper', `⚠️ **Glykémia ${String(level).replace('.', ',')} mmol/l je veľmi vysoká.**\n\n  • ak ti je zle, vraciaš, bolí ťa brucho, rýchlo dýchaš alebo si veľmi ospalý, volaj hneď **155**, môže ísť o ketoacidózu\n  • inak zavolaj hneď svojmu diabetológovi alebo na pohotovosť, zmeraj ketóny, ak máš čím, a pi vodu\n  • necvič, pohyb by to teraz mohol zhoršiť\n\nDávku inzulínu ti nepoviem, tú určuje lekár.`);
+  if (level >= (mg ? 13.3 : 14) && level <= 60) {
+    return reply('hyper', `⚠️ **Glykémia ${shown} je veľmi vysoká.**\n\n  • ak ti je zle, vraciaš, bolí ťa brucho, rýchlo dýchaš alebo si veľmi ospalý, volaj hneď **155**, môže ísť o ketoacidózu\n  • inak zavolaj hneď svojmu diabetológovi alebo na pohotovosť, zmeraj ketóny, ak máš čím, a pi vodu\n  • necvič, pohyb by to teraz mohol zhoršiť\n\nDávku inzulínu ti nepoviem, tú určuje lekár.`);
   }
 
-  if (level >= 4 && level < 14 && /\b(?:nalacno|glyk\w*|glukoz\w*|glukomer\w*|mmol\w*|namera\w*|v krvi|po jedle)\b/.test(t)) {
-    const fasting = !/\bpo (?:jedle|obede|veceri|ranajkach)\b/.test(t), value = String(level).replace('.', ',');
-    return reply('sugar', (fasting ? level <= 5.6 : level < 7.8) ? `👍 ${value} mmol/l je ${fasting ? 'nalačno' : 'po jedle'} v bežnom pásme.\n\nNalačno býva zdravá hodnota do 5,6 a dve hodiny po jedle do 7,8 mmol/l. Ak máš cukrovku, platia pre teba ciele od **diabetológa**.`
-      : `🩺 ${value} mmol/l je ${fasting ? 'nalačno' : 'po jedle'} viac, než by malo byť (nalačno do 5,6, dve hodiny po jedle do 7,8). Jedno meranie doma ešte nič nepotvrdzuje.\n\n  • objednaj sa k **lekárovi** na odber z krvi, hlavne ak sa to opakuje\n  • pomáha chôdza po jedle, menej sladených nápojov a viac vlákniny\n  • ak máš veľký smäd, často močíš, chudneš alebo ti je zle, zavolaj mu hneď`);
+  if (level >= 3.9 && level < 14 && /\b(?:mg|nalacno|glyk\w*|glukoz\w*|glukomer\w*|mmol\w*|namera\w*|v krvi|po jedle)\b/.test(t)) {
+    const fasting = !/\bpo (?:jedle|obede|veceri|ranajkach)\b/.test(t), range = mg ? ['100 mg/dl', '140 mg/dl'] : ['5,6 mmol/l', '7,8 mmol/l'];
+    return reply('sugar', (fasting ? level <= 5.6 : level < 7.8) ? `👍 ${shown} je ${fasting ? 'nalačno' : 'po jedle'} v bežnom pásme.\n\nNalačno býva zdravá hodnota do ${range[0]} a dve hodiny po jedle do ${range[1]}. Ak máš cukrovku, platia pre teba ciele od **diabetológa**.`
+      : `🩺 ${shown} je ${fasting ? 'nalačno' : 'po jedle'} viac, než by malo byť (nalačno do ${range[0]}, dve hodiny po jedle do ${range[1]}). Jedno meranie doma ešte nič nepotvrdzuje.\n\n  • objednaj sa k **lekárovi** na odber z krvi, hlavne ak sa to opakuje\n  • pomáha chôdza po jedle, menej sladených nápojov a viac vlákniny\n  • ak máš veľký smäd, často močíš, chudneš alebo ti je zle, zavolaj mu hneď`);
   }
 
   const litres = WATER_LOAD.exec(t), water = litres ? parseNumber(litres[1]) ?? 0 : 0, fast = /\bza (?:pol )?hodin\w*|\bnaraz\b|\bza (?:\d+|par) minut/.test(t);
