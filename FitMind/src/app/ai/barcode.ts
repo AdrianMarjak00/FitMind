@@ -1,4 +1,4 @@
-import { FoodChoice } from './food-search';
+import { FoodChoice, checkFoodValues } from './food-search';
 
 /**
  * Čiarové a QR kódy z obalov. Čistý TypeScript bez siete, aby sa dal testovať.
@@ -49,7 +49,9 @@ export function fromOpenFoodFacts(code: string, product: any): FoodChoice | null
   const n = product?.nutriments || {};
   const kj = num(n['energy-kj_100g']) ?? num(n['energy_100g']);
   const kcal = num(n['energy-kcal_100g']) ?? (kj === null ? null : kj / 4.184);
-  if (kcal === null || kcal > 950) return null;
+  if (kcal === null) return null;
+  const values = { kcal: Math.round(kcal), protein: num(n.proteins_100g) ?? 0, carbs: num(n.carbohydrates_100g) ?? 0, fats: num(n.fat_100g) ?? 0 };
+  if (checkFoodValues(values, true)) return null; // databázu píšu ľudia, 800 g bielkovín na 100 g je preklep
   const title = [product.product_name_sk, product.product_name_cs, product.product_name, product.product_name_en]
     .map(t => String(t || '').replace(/\s+/g, ' ').trim()).find(t => t.length > 1);
   if (!title) return null;
@@ -61,7 +63,7 @@ export function fromOpenFoodFacts(code: string, product: any): FoodChoice | null
   return {
     name: brand && !title.toLowerCase().includes(brand.toLowerCase()) ? `${title}, ${brand}` : title,
     unit: drink ? 'ml' : 'g', drink, barcode: code,
-    kcal: Math.round(kcal), protein: num(n.proteins_100g) ?? 0, carbs: num(n.carbohydrates_100g) ?? 0, fats: num(n.fat_100g) ?? 0,
+    ...values,
     piece, amount: piece || (serving && serving <= 500 ? Math.round(serving) : drink ? 250 : 100)
   };
 }

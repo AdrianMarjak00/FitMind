@@ -99,6 +99,7 @@ class DemoAuthService {
   getCurrentUser(): Observable<any> { return of(DEMO_USER); }
   isAdmin() { return of(false); }
   logout(): Observable<void> { leaveDemo('/'); return EMPTY; }
+  leaving = false;
   async forgetDevice() { /* v ukážke sa nič neukladá */ }
   checkUserHasProfile() { return of(true); }
   isEmailVerified() { return true; }

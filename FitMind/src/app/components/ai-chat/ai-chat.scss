@@ -17,9 +17,9 @@
   border: 1px solid $line;
   display: flex;
   flex-direction: column;
-  transition: all 0.3s ease;
 
   @media (max-width: 950px) {
+    transition: transform 0.3s ease, visibility 0s 0.3s;
     position: fixed;
     left: 0;
     top: 0;
@@ -32,6 +32,7 @@
     &.open {
       transform: translateX(0);
       visibility: visible;
+      transition: transform 0.3s ease; // vidno ho hneď, inak by doň nešiel presunúť fokus
       box-shadow: 10px 0 30px rgba(0, 0, 0, 0.8);
     }
   }

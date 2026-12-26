@@ -55,11 +55,6 @@ export class RegisterComponent {
   profile: Partial<UserProfile> = {
     firstName: '',
     lastName: '',
-    age: 25,
-    gender: 'male',
-    height: 170,
-    currentWeight: 70,
-    targetWeight: 65,
     fitnessGoal: 'maintain',
     activityLevel: 'moderate'
   };

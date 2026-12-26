@@ -49,7 +49,7 @@ export class Stepper {
 
   typed(field: HTMLInputElement): void {
     if (field.value === this.text()) return;
-    const n = parseNumber(field.value);
+    const n = parseNumber(field.value, this.unit());
     if (n !== null) this.set(n);
     field.value = this.text(); // pole vždy ukáže to, čo sa naozaj uloží
   }

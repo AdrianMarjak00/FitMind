@@ -11,6 +11,7 @@ export function checkPerson(p: ProfileDraft): string {
   if (p.firstName.trim().length > 60 || p.lastName.trim().length > 60) return 'Meno aj priezvisko môžu mať najviac 60 znakov.';
   if (!between(p.age, 0, 100) || !Number.isInteger(Number(p.age))) return 'Vek napíš celým číslom, najviac 100.';
   if (Number(p.age) < 16) return 'Účet si môžeš založiť od 16 rokov.';
+  if (!p.gender) return 'Vyber pohlavie, ráta sa podľa neho denný cieľ.';
   return '';
 }
 
@@ -28,7 +29,7 @@ export function cleanProfile(p: ProfileDraft) {
     firstName: (p.firstName || '').trim(),
     lastName: (p.lastName || '').trim(),
     age: Number(p.age),
-    gender: p.gender || 'male',
+    gender: p.gender!, // checkPerson bez neho nepustí ďalej
     height: Number(p.height),
     currentWeight: Number(p.currentWeight),
     targetWeight: Number(p.targetWeight),

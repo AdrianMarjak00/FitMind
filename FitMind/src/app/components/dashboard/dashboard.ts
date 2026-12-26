@@ -83,6 +83,10 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
 
   // Detailné záznamy
   recentFoodEntries: FoodEntry[] = [];
+  /** Jedlá za týždeň: graf dní ho ukazuje, aj keď je zvolený len dnešok. */
+  private weekFood: FoodEntry[] = [];
+  private panelWeek = false;
+  private loadedDay = '';
   /** Jedlá pre ponuku „Naposledy“, nezávislé od zvoleného obdobia. */
   latestFood: FoodEntry[] = [];
   recentWorkoutEntries: WorkoutEntry[] = [];
@@ -183,7 +187,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
 
     const rows: unknown[][] = [
       ['Typ', 'Dátum', 'Názov/Typ', 'Hodnota', 'Detaily'],
-      ...this.recentFoodEntries.map(e => ['Jedlo', csvDay(e.timestamp), e.name, `${e.calories} kcal`, `P:${e.protein || 0}g C:${e.carbs || 0}g T:${e.fats || 0}g`]),
+      ...this.recentFoodEntries.map(e => ['Jedlo', csvDay(e.timestamp), e.name, `${e.calories} kcal`, `B: ${e.protein || 0} g, S: ${e.carbs || 0} g, T: ${e.fats || 0} g`]),
       ...this.recentWorkoutEntries.map(e => ['Tréning', csvDay(e.timestamp), e.type, `${e.duration} min`, e.intensity]),
       ...this.recentWeightEntries.map(e => ['Váha', csvDay(e.timestamp), '', `${e.weight} kg`, '']),
       ...this.recentMoodEntries.map(e => ['Nálada', csvDay(e.timestamp), '', `${e.score}/10`, e.note]),
@@ -245,6 +249,13 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   onDiaryChange(): void {
     this.refreshAllData();
     if (this.userProfile) this.loadContext();
+  }
+
+  /** Appka otvorená cez polnoc by ďalej ukazovala včerajšok ako dnešok. */
+  @HostListener('document:visibilitychange')
+  @HostListener('window:focus')
+  onReturn(): void {
+    if (this.userId && document.visibilityState === 'visible' && this.loadedDay !== dayKey(new Date())) this.onDiaryChange();
   }
 
   private applyContext(ctx: CoachContext): void {
@@ -329,6 +340,10 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
       this.notify.error('Dátum „Od“ je neskôr ako „Do“. Prehoď ich.');
       return;
     }
+    if (this.draftFrom > new Date()) {
+      this.notify.error('Tieto dni ešte neboli. Vyber dátum najneskôr dnes.');
+      return;
+    }
     const range = limitRange(this.draftFrom, this.draftTo);
     this.customDateFrom = range.from;
     this.customDateTo = range.to;
@@ -353,10 +368,12 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
 
   // ===== KARTY GRAFOV =====
   // Všetky grafy majú rovnakú kartu: ikona, názov, obdobie, počet záznamov, graf alebo prázdny stav.
+  private get daysFood(): FoodEntry[] { return this.applied === 'today' ? this.weekFood : this.recentFoodEntries; }
+
   get chartCards() {
     const period = this.getPeriodLabel();
     return [
-      { key: 'days', icon: 'bar_chart', title: 'Kalórie po dňoch', period: this.applied === 'today' ? '7 dní' : period, option: this.daysChart, detail: 'food' as const, count: this.recentFoodEntries.length, wide: true, average: this.dayAverage, empty: 'Zapíš prvé jedlo a uvidíš, ako sa darí držať denný cieľ.' },
+      { key: 'days', icon: 'bar_chart', title: 'Kalórie po dňoch', period: this.applied === 'today' ? '7 dní' : period, option: this.daysChart, detail: 'food' as const, count: this.daysFood.length, wide: true, average: this.dayAverage, empty: 'Zapíš prvé jedlo a uvidíš, ako sa darí držať denný cieľ.' },
       { key: 'meals', icon: 'restaurant', title: 'Kalórie podľa jedla', period, option: this.caloriesChart, detail: 'food' as const, count: this.recentFoodEntries.length, empty: 'Zapíš prvé jedlo a uvidíš, ako sa kalórie delia medzi raňajky, obed a večeru.' },
       { key: 'category', icon: 'local_drink', title: 'Jedlo a nápoje', period, option: this.calorieCategoryChart, detail: 'food' as const, count: this.recentFoodEntries.length, empty: 'Pomer kalórií z jedla a z nápojov sa ukáže po prvom zázname.' },
       { key: 'exercise', icon: 'fitness_center', title: 'Cvičenie podľa typu', period, option: this.exerciseChart, detail: 'exercise' as const, count: this.recentWorkoutEntries.length, empty: 'Zapíš tréning a uvidíš, koľko minút dávaš kardiu, sile či strečingu.' },
@@ -396,6 +413,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   refreshAllData(): void {
     if (!this.userId) return;
     this.loading = true;
+    this.loadedDay = dayKey(new Date());
     const { days, until } = this.period;
     let completed = 0;
     const total = 6; // dnešok, dni, graf jedla, graf cvičenia, záznamy jedla, záznamy cvičenia
@@ -480,6 +498,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     this.chartsService.getEntries(this.userId, 'sleep', days, ENTRY_LIMIT, until).subscribe((res: any) => this.recentSleepEntries = res);
     this.chartsService.getEntries(this.userId, 'stress', 30, ENTRY_LIMIT).subscribe((res: any) => this.recentStressEntries = res);
     this.chartsService.getEntries(this.userId, 'food', 30, 60).subscribe((res: any) => this.latestFood = res);
+    if (this.applied === 'today') this.chartsService.getEntries(this.userId, 'food', 7, ENTRY_LIMIT).subscribe((res: any) => this.weekFood = res);
   }
 
   // Načítaj zvyšné grafy (Váha, Nálada, Stres, Spánok) na pozadí
@@ -527,8 +546,9 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   }
 
   // Otvor detail panel pre konkrétny typ
-  openDetailsPanel(type: 'food' | 'exercise' | 'weight' | 'mood' | 'sleep' | 'stress'): void {
+  openDetailsPanel(type: 'food' | 'exercise' | 'weight' | 'mood' | 'sleep' | 'stress', wholeWeek = false): void {
     this.selectedDetailType = type;
+    this.panelWeek = wholeWeek;
     this.panelLimit = PANEL_STEP;
     this.showDetailsPanel = true;
   }
@@ -552,7 +572,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   // Každý zoznam je už načítaný za obdobie, ktoré píše jeho karta, preto sa tu nič nefiltruje.
   getSelectedEntries(): any[] {
     switch (this.selectedDetailType) {
-      case 'food':     return this.recentFoodEntries;
+      case 'food':     return this.panelWeek ? this.daysFood : this.recentFoodEntries;
       case 'exercise': return this.recentWorkoutEntries;
       case 'weight':   return this.recentWeightEntries;
       case 'mood':     return this.recentMoodEntries;

@@ -2,20 +2,21 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { authError, bmiText, checkBody, checkPerson, cleanProfile, isEmail } from '../src/app/services/account-check';
 import { queued } from '../src/app/services/queued';
 
-const jana: any = { firstName: 'Jana', lastName: 'Nová', age: 30, height: 168, currentWeight: 65.5, targetWeight: 60 };
+const jana: any = { firstName: 'Jana', lastName: 'Nová', age: 30, gender: 'female', height: 168, currentWeight: 65.5, targetWeight: 60 };
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 it('profil prejde len s rozumnými údajmi', () => {
   expect(checkPerson(jana) + checkBody(jana)).toBe('');
   expect(checkPerson({ ...jana, firstName: '   ' })).toContain('meno');
   expect(checkPerson({ ...jana, age: 15 })).toContain('16');
+  expect(checkPerson({ ...jana, gender: undefined })).toContain('pohlavie');
   for (const age of [500, -3, 25.5, null, '', 'x']) expect(checkPerson({ ...jana, age: age as any }), String(age)).toContain('Vek');
   for (const height of [0, null, 1.7, 300, '']) expect(checkBody({ ...jana, height: height as any }), String(height)).toContain('Výška');
   for (const w of [0, null, -20, 9000]) {
     expect(checkBody({ ...jana, currentWeight: w as any })).toContain('Aktuálna');
     expect(checkBody({ ...jana, targetWeight: w as any })).toContain('Cieľová');
   }
-  expect(cleanProfile({ ...jana, firstName: ' Jana ', age: '30' as any })).toMatchObject({ firstName: 'Jana', age: 30, gender: 'male' });
+  expect(cleanProfile({ ...jana, firstName: ' Jana ', age: '30' as any })).toMatchObject({ firstName: 'Jana', age: 30, gender: 'female' });
   expect(bmiText(jana)).toBe('23,2');
   expect(bmiText({ height: 0, currentWeight: 70 })).toBe('–');
 });

@@ -26,7 +26,10 @@ describe('číslo v poli s plus a mínus', () => {
     expect(parseNumber('1 000')).toBe(1000);
     expect(parseNumber('1\u00a0000')).toBe(1000);
     expect(parseNumber('7,5')).toBe(7.5);
-    expect(parseNumber('80 kg')).toBe(80);
+    expect(parseNumber('80 kg', 'kg')).toBe(80);
+    expect(parseNumber('0,5 kg', 'g')).toBe(500);
+    expect(parseNumber('1 l', 'ml')).toBe(1000);
+    expect(parseNumber('5 g', 'kg')).toBeNull();
     expect(parseNumber('-5')).toBe(-5);
   });
   it('text nie je číslo', () => {

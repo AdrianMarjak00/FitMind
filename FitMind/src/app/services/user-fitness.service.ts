@@ -27,7 +27,7 @@ export class UserFitnessService {
     const userDoc = doc(this.firestore, this.USERS_COLLECTION, profile.userId);
     const dataToSave = {
       ...profile,
-      createdAt: Timestamp.now(),
+      createdAt: profile.createdAt || Timestamp.now(),
       updatedAt: Timestamp.now()
     };
     // merge: polia, ktoré už profil má (napríklad diéta od trénera), ostanú

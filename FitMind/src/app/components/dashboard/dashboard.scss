@@ -587,6 +587,7 @@
     padding: 20px;
     margin-bottom: 12px;
     position: relative;
+    overflow-wrap: anywhere;
 
     @media (max-width: 600px) { padding: 16px; }
 

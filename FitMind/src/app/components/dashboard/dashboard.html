@@ -4,7 +4,7 @@
   <div class="email-verification-banner">
     <div class="banner-content">
       <mat-icon>mail_outline</mat-icon>
-      <span>Tvoj email ešte nie je overený. Skontroluj svoju schránku alebo</span>
+      <span>Tvoj e-mail ešte nie je overený. Skontroluj svoju schránku alebo</span>
       <button class="resend-btn" (click)="resendVerificationEmail()">odošli znova</button>
     </div>
     <button type="button" class="close-banner" (click)="dismissEmailBanner()" aria-label="Zavrieť upozornenie">
@@ -153,7 +153,7 @@
               <h3>{{ card.title }}</h3>
               <span class="chart-period">{{ card.period }}</span>
             </div>
-            <button type="button" class="details-btn" (click)="openDetailsPanel(card.detail)"
+            <button type="button" class="details-btn" (click)="openDetailsPanel(card.detail, card.key === 'days')"
               [attr.aria-label]="'Záznamy: ' + card.title">
               <span class="details-label">Záznamy</span> <span class="count">{{ card.count }}</span>
             </button>

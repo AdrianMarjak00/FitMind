@@ -10,11 +10,13 @@ import { RouterModule } from '@angular/router';
 import { User } from '@angular/fire/auth';
 import { Subscription, filter, switchMap } from 'rxjs';
 import { NotifyService } from '../../services/notify.service';
+import { MatDialog } from '@angular/material/dialog';
+import { A11yModule } from '@angular/cdk/a11y';
 
 @Component({
   selector: 'app-ai-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, RouterModule, MatIconModule],
+  imports: [CommonModule, FormsModule, DatePipe, RouterModule, MatIconModule, A11yModule],
   templateUrl: './ai-chat.html',
   styleUrls: ['./ai-chat.scss']
 })
@@ -75,7 +77,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     private authService: AuthService,
     public llm: LlmService,
     private paymentService: PaymentService,
-    private notify: NotifyService
+    private notify: NotifyService,
+    private dialog: MatDialog
   ) { }
 
   private scrollToBottom(): void {
@@ -267,8 +270,13 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   openHistory(): void {
     this.showHistory = true;
-    // až keď panel prestane byť skrytý, dá sa doň presunúť fokus
-    setTimeout(() => this.historyClose?.nativeElement.focus());
+    // fokus sa dá presunúť, až keď panel prestane byť skrytý, a to môže trvať niekoľko snímok
+    const button = this.historyClose?.nativeElement;
+    const focus = (tries: number) => {
+      button?.focus();
+      if (tries && this.showHistory && document.activeElement !== button) setTimeout(() => focus(tries - 1), 30);
+    };
+    setTimeout(() => focus(10));
   }
 
   /** Panel je vysúvací len na mobile, na počítači stojí vedľa rozhovoru stále. */
@@ -278,9 +286,10 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.historyToggle?.nativeElement.focus();
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.closeHistory();
+  /** Esc v otázke „Vymazať?“ zavrie len otázku, nie aj zoznam pod ňou. */
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (!event.defaultPrevented && !this.dialog.openDialogs.length) this.closeHistory();
   }
 
   onConversationSelect(conversationId: string): void {

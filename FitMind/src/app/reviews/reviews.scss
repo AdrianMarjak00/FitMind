@@ -200,7 +200,7 @@
   margin-bottom: 20px;
 
   @media (max-width: 600px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -255,7 +255,9 @@
     button {
       display: grid;
       place-items: center;
-      width: 44px;
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 44px;
       height: 44px;
       padding: 0;
       border: 0;

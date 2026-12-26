@@ -128,11 +128,12 @@ export class SettingsComponent implements OnInit, OnDestroy {
           this.profile = {
             firstName: profile.firstName || '',
             lastName: profile.lastName || '',
-            age: profile.age || 25,
-            gender: profile.gender || 'male',
-            height: profile.height || 170,
-            currentWeight: latest || profile.currentWeight || 70,
-            targetWeight: profile.targetWeight || 65,
+            // čo v profile chýba, ostane prázdne: vymyslené číslo by sa uložilo ako skutočné
+            age: profile.age || undefined,
+            gender: profile.gender || undefined,
+            height: profile.height || undefined,
+            currentWeight: latest || profile.currentWeight || undefined,
+            targetWeight: profile.targetWeight || undefined,
             fitnessGoal: profile.fitnessGoal || 'maintain',
             activityLevel: profile.activityLevel || 'moderate'
           };

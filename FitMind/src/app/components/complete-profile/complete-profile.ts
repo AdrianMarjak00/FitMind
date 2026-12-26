@@ -46,16 +46,13 @@ export class CompleteProfileComponent implements OnInit, OnDestroy {
   profile: Partial<UserProfile> = {
     firstName: '',
     lastName: '',
-    age: 25,
-    gender: 'male',
-    height: 170,
-    currentWeight: 70,
-    targetWeight: 65,
     fitnessGoal: 'maintain',
     activityLevel: 'moderate'
   };
 
   medicalConditionsText = '';
+  private loaded = false;
+  private createdAt?: UserProfile['createdAt'];
   consent = false;
 
   constructor(
@@ -76,8 +73,7 @@ export class CompleteProfileComponent implements OnInit, OnDestroy {
       }
       this.userId = user.uid;
       this.userEmail = user.email || '';
-      // kto už profil má, sem prišiel omylom a vyplnením by si ho prepísal
-      this.auth.checkUserHasProfile(user.uid).subscribe({ next: has => { if (has && !this.isLoading) this.router.navigate(['/dashboard']); }, error: () => undefined });
+      this.loadExisting();
 
       // Predvyplň meno ak je dostupné z Google/Apple
       if (user.displayName) {
@@ -85,6 +81,27 @@ export class CompleteProfileComponent implements OnInit, OnDestroy {
         this.profile.firstName = nameParts[0] || '';
         this.profile.lastName = nameParts.slice(1).join(' ') || '';
       }
+    });
+  }
+
+  /** Neúplný profil sa predvyplní, inak by ho uloženie prepísalo. Kto má profil celý, prišiel sem omylom. */
+  private loadExisting(): void {
+    this.userFitnessService.getUserProfile(this.userId).subscribe({
+      next: old => {
+        this.loaded = true;
+        this.errorMsg = '';
+        if (!old) return;
+        if (old.height > 0 && old.age > 0 && old.currentWeight > 0) {
+          if (!this.isLoading) this.router.navigate(['/dashboard']);
+          return;
+        }
+        this.createdAt = old.createdAt;
+        for (const key of ['firstName', 'lastName', 'age', 'gender', 'height', 'currentWeight', 'targetWeight', 'fitnessGoal', 'activityLevel'] as const) {
+          if (old[key]) this.profile = { ...this.profile, [key]: old[key] };
+        }
+        this.medicalConditionsText = [old.medicalConditions || []].flat().join(', ');
+      },
+      error: () => { this.errorMsg = 'Profil sa nepodarilo načítať. Skontroluj internet a skús to znova.'; }
     });
   }
 
@@ -107,13 +124,14 @@ export class CompleteProfileComponent implements OnInit, OnDestroy {
     this.errorMsg = checkPerson(this.profile) || checkBody(this.profile)
       || (this.consent ? '' : 'Bez súhlasu so spracovaním údajov o zdraví nemôžeme profil uložiť.');
     if (this.errorMsg || this.isLoading) return;
+    if (!this.loaded) return this.loadExisting();
 
     this.isLoading = true;
     const now = new Date();
     this.userFitnessService.createUserProfile({
       userId: this.userId, email: this.userEmail.toLowerCase(), ...cleanProfile(this.profile),
       medicalConditions: this.medicalConditionsText.split(',').map(v => v.trim()).filter(Boolean),
-      healthConsentAt: now, createdAt: now, updatedAt: now
+      healthConsentAt: now, createdAt: this.createdAt || now, updatedAt: now
     }).subscribe({
       next: () => {
         this.isLoading = false;

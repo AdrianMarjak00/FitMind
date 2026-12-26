@@ -51,7 +51,14 @@ export class App implements OnInit {
   ngOnInit() {
     initNativeShell();
     document.body.classList.toggle('is-demo', isDemo);
-    this.auth.getCurrentUser().subscribe(user => { this.signedIn.set(!!user); this.uid = user?.uid || ''; this.needProfile(); });
+    this.auth.getCurrentUser().subscribe(user => {
+      const uid = user?.uid || '', changed = this.uid && this.uid !== uid;
+      this.uid = uid;
+      this.signedIn.set(!!user);
+      // odhlásenie v inej karte: táto by ďalej ukazovala cudzí denník a jej zápisy by sa stratili
+      if (changed && !this.auth.leaving) return location.assign('/login');
+      this.needProfile();
+    });
     window.addEventListener('offline', () => this.signedIn() && !isDemo && this.notify.ok('Si bez internetu. Zápisy ostanú v zariadení a odošlú sa po pripojení.'));
 
     // Toto poistí scroll nahor pri každej úspešnej zmene URL

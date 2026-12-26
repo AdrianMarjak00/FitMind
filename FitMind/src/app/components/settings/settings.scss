@@ -194,8 +194,11 @@
     color: $muted;
 
     mat-icon {
+      flex: none;
       color: $primary;
     }
+
+    span { min-width: 0; overflow-wrap: anywhere; }
   }
 }
 

@@ -2,11 +2,16 @@
  * Zápis do Firestore sa dokončí až po odpovedi servera. Bez siete je už uložený v zariadení a odošle sa sám,
  * preto naň obrazovka nečaká. Chyba, ktorá príde včas (napríklad zamietnutý prístup), sa neskryje.
  */
+let waiting = 0;
+/** Koľko zápisov z tohto okna ešte server nepotvrdil. */
+export const unsentWrites = (): number => waiting;
+
 export function queued(work: Promise<unknown>, wait = 6000): Promise<void> {
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   let timer: ReturnType<typeof setTimeout>;
   let late = false;
-  const done = work.then(() => undefined, err => {
+  waiting++;
+  const done = work.finally(() => waiting--).then(() => undefined, err => {
     if (!late) throw err;
     console.error('Odložený zápis zlyhal:', err);
   });
