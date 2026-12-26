@@ -25,18 +25,20 @@ export const diary = (): any => ({
 export interface Talk { last: EngineResult; all: EngineResult[]; entries: any; profile: any; day(ago?: number): string[]; sport(ago?: number): string[]; }
 
 export function talk(messages: string[], me: any = {}): Talk {
-  const entries = me.empty ? { food: [], exercise: [], weight: [], sleep: [], mood: [], stress: [] } as any : diary(), all: EngineResult[] = [], stack: any[][] = [];
+  const entries = me.empty ? { food: [], exercise: [], weight: [], sleep: [], mood: [], stress: [] } as any : diary(), all: EngineResult[] = [], stack: any[][] = [], before = new Map<any[], any>();
   let mine: any = { ...profile, ...me }, memory: any, pending: any;
   for (const message of messages) {
-    const lastBatch = stack[stack.length - 1]?.map(e => ({ type: e.type, data: e.data }));
-    const r = respond(message, { profile: mine, entries, now, memory, pending, lastBatch, canUndo: stack.length > 0 } as CoachContext), batch: any[] = [];
+    const top = stack[stack.length - 1], lastBatch = top?.map(e => ({ type: e.type, data: e.data }));
+    // `offline`: profil sa nenačítal
+    const r = respond(message, { ...(me.offline ? { profileFailed: true } : {}), replaced: before.get(top), profile: me.offline ? null : mine, entries, now, memory, pending, lastBatch, canUndo: stack.length > 0 } as CoachContext), batch: any[] = [];
     for (const a of r.actions as any[]) {
-      if (a.kind === 'save') { const e = { type: a.type, data: a.data }; batch.push(e); entries[a.type].push({ ...a.data, timestamp: a.data.date || now.toISOString(), of: e, id: `n${++seq}` }); }
+      if (a.kind === 'save') { const e = { type: a.type, data: { ...a.data, date: a.data.date || now.toISOString() } }; batch.push(e); entries[a.type].push({ ...a.data, timestamp: a.data.date || now.toISOString(), of: e, id: `n${++seq}` }); }
       if (a.kind === 'undo') { const gone = stack.pop() || []; for (const type of Object.keys(entries)) entries[type] = entries[type].filter((x: any) => !gone.includes(x.of)); }
       if (a.kind === 'remove') entries[a.type] = entries[a.type].filter((x: any) => x.id !== a.id);
       if (a.kind === 'diet') mine = { ...mine, dietaryRestrictions: a.list };
+      if (a.kind === 'profile') mine = { ...mine, ...a.fields };
     }
-    if (batch.length) stack.push(batch);
+    if (batch.length) { stack.push(batch); if (r.replaced) before.set(batch, r.replaced); }
     memory = r.memory; pending = r.pending; all.push(r);
   }
   const on = (type: string, ago: number) => entries[type].filter((e: any) => new Date(e.timestamp).toDateString() === new Date(2026, 11, 16 - ago).toDateString());

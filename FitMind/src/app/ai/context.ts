@@ -46,6 +46,10 @@ export interface Memory {
   removed?: Array<{ type: EntryType; data: any }>;
   /** obmedzenia zapamätané v predošlej správe, aby ich „vymaž to“ zrušilo */
   diets?: string[];
+  /** už povedal, že nevidí profil */
+  blind?: boolean;
+  /** tehotenstvo alebo dojčenie, ktoré pri naliehavej odpovedi ostalo neuložené */
+  baby?: Record<string, unknown>;
   /** zdravotné okolnosti povedané v tomto rozhovore (health.ts), platia aj pre ďalšie odpovede */
   health?: string[];
 }
@@ -72,6 +76,10 @@ export interface CoachContext {
   canUndo?: boolean;
   /** Posledný zápis z tohto chatu – aby sa dal prepočítať ("bola to veľká porcia"). */
   lastBatch?: Array<{ type: EntryType; data: any }>;
+  /** Čo posledný zápis nahradil, keď to bola oprava. */
+  replaced?: Array<{ type: EntryType; data: any }>;
+  /** Profil sa nepodarilo načítať: tréner nevidí alergie ani cieľ. */
+  profileFailed?: boolean;
   /** O čom bola reč v predošlej odpovedi. */
   memory?: Memory;
   /** Zdravotné okolnosti z tohto rozhovoru vrátane práve písanej správy. */

@@ -7,7 +7,7 @@
       <span>Tvoj email ešte nie je overený. Skontroluj svoju schránku alebo</span>
       <button class="resend-btn" (click)="resendVerificationEmail()">odošli znova</button>
     </div>
-    <button class="close-banner" (click)="dismissEmailBanner()">
+    <button type="button" class="close-banner" (click)="dismissEmailBanner()" aria-label="Zavrieť upozornenie">
       <mat-icon>close</mat-icon>
     </button>
   </div>
@@ -88,7 +88,7 @@
   <div class="dashboard-container">
     <!-- ĽAVÁ STRANA - Rýchle akcie + Stats -->
     <aside class="sidebar">
-      <app-quick-add class="widget" [userId]="userId" [weight]="body.weight" [diary]="recentFoodEntries" (saved)="onDiaryChange()"></app-quick-add>
+      <app-quick-add class="widget" [userId]="userId" [weight]="body.weight" [diary]="latestFood" (saved)="onDiaryChange()"></app-quick-add>
     </aside>
 
     <!-- PRAVÁ STRANA - Grafy a vizualizácie -->
@@ -121,14 +121,14 @@
           <div class="custom-date-picker">
             <mat-form-field appearance="outline">
               <mat-label>Od</mat-label>
-              <input matInput [matDatepicker]="pickerFrom" [(ngModel)]="customDateFrom">
+              <input matInput [matDatepicker]="pickerFrom" [(ngModel)]="draftFrom" placeholder="6. 12. 2026">
               <mat-datepicker-toggle matIconSuffix [for]="pickerFrom"></mat-datepicker-toggle>
               <mat-datepicker #pickerFrom></mat-datepicker>
             </mat-form-field>
 
             <mat-form-field appearance="outline">
               <mat-label>Do</mat-label>
-              <input matInput [matDatepicker]="pickerTo" [(ngModel)]="customDateTo">
+              <input matInput [matDatepicker]="pickerTo" [(ngModel)]="draftTo" placeholder="15. 12. 2026">
               <mat-datepicker-toggle matIconSuffix [for]="pickerTo"></mat-datepicker-toggle>
               <mat-datepicker #pickerTo></mat-datepicker>
             </mat-form-field>
@@ -186,17 +186,20 @@
   <!-- 📋 DETAIL PANEL (slide-in z pravej strany) -->
   @if (showDetailsPanel) {
   <div class="detail-overlay" (click)="closeDetailsPanel()"></div>
-  <aside class="detail-panel" [@slideIn]>
+  <aside class="detail-panel" [@slideIn] role="dialog" aria-modal="true" aria-labelledby="detail-title" cdkTrapFocus cdkTrapFocusAutoCapture>
     <div class="panel-header">
-      <h2>{{ getDetailTitle() }}</h2>
-      <button type="button" class="close-btn" (click)="closeDetailsPanel()" aria-label="Zavrieť"><mat-icon>close</mat-icon></button>
+      <h2 id="detail-title">{{ getDetailTitle() }}</h2>
+      <button #panelClose type="button" class="close-btn" (click)="closeDetailsPanel()" aria-label="Zavrieť"><mat-icon>close</mat-icon></button>
     </div>
 
     <div class="panel-content">
-      @if (getSelectedEntries().length > 0) {
+      @let all = getSelectedEntries();
+      @let entries = all.slice(0, panelLimit);
+      @if (all.length > 0) {
       <!-- Food entries -->
       @if (selectedDetailType === 'food') {
-      <div class="detail-item" *ngFor="let entry of getSelectedEntries()">
+      @for (entry of entries; track entry.id) {
+      <div class="detail-item">
         <div class="detail-header">
           <strong>{{ entry.name }}</strong>
           <div class="header-actions">
@@ -208,7 +211,7 @@
         <!-- Hlavné info - Kalórie -->
         <div class="calories-big">
           <span class="label">Celkové kalórie</span>
-          <span class="value-big">{{ entry.calories }} kcal</span>
+          <span class="value-big">{{ entry.calories | number:'1.0-0' }} kcal</span>
         </div>
 
         <!-- Nutričné hodnoty v grid -->
@@ -217,19 +220,19 @@
           <div class="macro-item">
             <div>
               <span class="macro-label">Bielkoviny</span>
-              <span class="macro-value">{{ entry.protein || 0 }}g</span>
+              <span class="macro-value">{{ entry.protein || 0 | number:'1.0-1' }} g</span>
             </div>
           </div>
           <div class="macro-item">
             <div>
               <span class="macro-label">Sacharidy</span>
-              <span class="macro-value">{{ entry.carbs || 0 }}g</span>
+              <span class="macro-value">{{ entry.carbs || 0 | number:'1.0-1' }} g</span>
             </div>
           </div>
           <div class="macro-item">
             <div>
               <span class="macro-label">Tuky</span>
-              <span class="macro-value">{{ entry.fats || 0 }}g</span>
+              <span class="macro-value">{{ entry.fats || 0 | number:'1.0-1' }} g</span>
             </div>
           </div>
         </div>
@@ -240,10 +243,12 @@
         </div>
       </div>
       }
+      }
 
       <!-- Exercise entries -->
       @if (selectedDetailType === 'exercise') {
-      <div class="detail-item" *ngFor="let entry of getSelectedEntries()">
+      @for (entry of entries; track entry.id) {
+      <div class="detail-item">
         <div class="detail-header">
           <strong>{{ translateKey(entry.name || entry.type) }}</strong>
           <div class="header-actions">
@@ -260,7 +265,7 @@
           @if (entry.caloriesBurned) {
           <div class="stat-box">
             <span class="stat-label">Spálené</span>
-            <span class="stat-value">{{ entry.caloriesBurned }} kcal</span>
+            <span class="stat-value">{{ entry.caloriesBurned | number:'1.0-0' }} kcal</span>
           </div>
           }
         </div>
@@ -270,12 +275,14 @@
         </div>
       </div>
       }
+      }
 
       <!-- Weight entries -->
       @if (selectedDetailType === 'weight') {
-      <div class="detail-item" *ngFor="let entry of getSelectedEntries()">
+      @for (entry of entries; track entry.id) {
+      <div class="detail-item">
         <div class="detail-header">
-          <strong>{{ entry.weight }} kg</strong>
+          <strong>{{ entry.weight | number:'1.0-1' }} kg</strong>
           <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'weight')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
         </div>
         <div class="detail-info">
@@ -283,10 +290,12 @@
         </div>
       </div>
       }
+      }
 
       <!-- Mood entries -->
       @if (selectedDetailType === 'mood') {
-      <div class="detail-item" *ngFor="let entry of getSelectedEntries()">
+      @for (entry of entries; track entry.id) {
+      <div class="detail-item">
         <div class="detail-header">
           <strong>Skóre: {{ entry.score }}/10</strong>
           <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'mood')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
@@ -299,10 +308,12 @@
         </div>
       </div>
       }
+      }
 
       <!-- Stress entries -->
       @if (selectedDetailType === 'stress') {
-      <div class="detail-item" *ngFor="let entry of getSelectedEntries()">
+      @for (entry of entries; track entry.id) {
+      <div class="detail-item">
         <div class="detail-header">
           <strong>Úroveň: {{ entry.level }}/10</strong>
           <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'stress')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
@@ -315,12 +326,14 @@
         </div>
       </div>
       }
+      }
 
       <!-- Sleep entries -->
       @if (selectedDetailType === 'sleep') {
-      <div class="detail-item" *ngFor="let entry of getSelectedEntries()">
+      @for (entry of entries; track entry.id) {
+      <div class="detail-item">
         <div class="detail-header">
-          <strong>{{ entry.hours }} hodín</strong>
+          <strong>{{ entry.hours | number:'1.0-1' }} h</strong>
           <div class="header-actions">
             <span class="badge-small">{{ translateKey(entry.quality) }}</span>
             <button type="button" class="delete-btn" (click)="deleteEntry(entry.id, 'sleep')" aria-label="Zmazať záznam"><mat-icon>delete_outline</mat-icon></button>
@@ -330,6 +343,10 @@
           <span class="timestamp">{{ formatDate(entry.timestamp) }}</span>
         </div>
       </div>
+      }
+      }
+      @if (all.length > panelLimit) {
+      <button type="button" class="more-btn" (click)="showMoreEntries()">Zobraziť staršie ({{ all.length - panelLimit }})</button>
       }
       } @else {
       <div class="no-entries">

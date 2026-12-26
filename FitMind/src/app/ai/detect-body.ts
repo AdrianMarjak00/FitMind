@@ -303,12 +303,16 @@ export function detectExercise(p: Parse, ctx: CoachContext): void {
     km.lastIndex = 0; steps.lastIndex = 0;
   }
   // "hotovo, chrbát a biceps", "bench 3x8 80 kg": odcvičené partie sú silový tréning
-  let sure = false, sets = 0;
+  let sure = false, sets = 0, reps = 0;
   const strength = !p.question && LIFTED.test(text) && !/^0 |\b0 (?:klik|zhyb|drep)/.test(text) && !/\b(?:ako|alebo|ci|chcem|kolko|plan|navrhni|je lepsie)\b/.test(text);
   if (strength) {
     // "drepy 4x10", "5 sérií po 5": z počtu sérií sa dá odhadnúť čas aj s oddychom
     for (const s of text.matchAll(/\b(\d{1,2}) ?x ?\d{1,3}\b|\b(\d{1,2}|\w+) (?:seri\w*|krat)\b|\b(tri|styri|pat|sest)krat\b/g)) sets += Math.min(10, parseNumber(s[1] || s[2] || s[3]) ?? 1);
+    // "cvičil som 3 série po 20 klikov": všeobecné cvičil nepridáva hodinu tréningu
+    if (found.some(f => f.item.name === 'Kalistenika') && !/\d ?kg\b/.test(text)) found = found.filter(f => f.item.name !== 'Silový tréning' || !/^(?:od|za)?cvic(?:il|ila|ili)$/.test(text.slice(f.start, f.end)));
     if (found.length && found.every(f => f.item.name === 'Kalistenika')) sure = true;
+    // "60 klikov": asi 20 opakovaní za minútu
+    if (!sets) for (const r of text.matchAll(/\b(\w+) (?:\w+(?:ych|ich) )?(?:klik|drep|zhyb|brusak|brucho?lah|sklapac|skracov|anglic|burpee|vypad|vyskok|jumping|sit ?up|push ?up|pull ?up|squat|dip)\w*/g)) reps += parseNumber(r[1]) ?? 0;
   }
   if (!found.length && !p.question && (PARTIES.test(text) && /\b(?:hotov\w*|odcvicen\w*|odmakan\w*|odjazden\w*|splnen\w*|za sebou|done|padl\w*|nalozen\w*)\b/.test(text) || strength)) {
     const at = text.search(LIFTED.test(text) ? LIFTED : PARTIES), word = Math.max(0, toks.findIndex(t => t.i >= at));
@@ -393,7 +397,7 @@ export function detectExercise(p: Parse, ctx: CoachContext): void {
     if (p.question && !pastVerb && !did) return;
     if (!hit && !pastVerb && !did) return;
 
-    let minutes = hit ? hit.minutes < 0 ? paced(text, -hit.minutes, f.item) : hit.minutes : sets && sure ? Math.min(60, Math.max(5, sets * 3)) : f.item.defaultMin;
+    let minutes = hit ? hit.minutes < 0 ? paced(text, -hit.minutes, f.item) : hit.minutes : sets && sure ? Math.min(60, Math.max(5, sets * 3)) : reps >= 5 && f.item.name === 'Kalistenika' ? Math.min(90, Math.max(1, Math.round(reps / 20))) : f.item.defaultMin;
     minutes = Math.round(minutes);
     if (minutes <= 0 || minutes > 900) return;
     own[idx].forEach(x => { p.work = blank(p.work, x.index, x.length); });

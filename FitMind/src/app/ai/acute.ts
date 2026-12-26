@@ -62,7 +62,7 @@ const WATER_LOAD = /\b(\d{1,2}(?:\.\d)?|pat|sest|sedem|osem|devat|desat) ?(?:l|l
 
 const NO_PERIOD = /\b(?:nemam|vynechal\w*|prestal\w*|stratil\w*|nedostal\w*|neprisl\w*|nechodi|neprichadza|vynechava\w*) (?:mi |som |uz |uz mi |sa mi )?(?:\w+ ){0,3}?(?:menstruac\w*|menses|period[uay]|krcak\w*|kramy)\b|\b(?:menstruac\w*|period[au]|kramy) (?:mi |som |uz )?(?:\w+ ){0,4}?(?:vynechal\w*|neprisl\w*|nemam|mesk\w*|zmizl\w*|prestal\w*|vynechava\w*|nechodi)\b|\bprestal\w* (?:som )?menstruovat/;
 
-const isPregnant = /\b(?:tehotn\w*|tehotenstv\w*|tehul\w*|v tehu\b|gravid\w*|otehotnel\w*|v druhom stave|cakam (?:babatko|dieta|babo|drobca))\b/;
+const isPregnant = /\b(?:tehotn\w*|tehotenstv\w*|tehul\w*|v tehu\b|gravid\w*|otehotnel\w*|v druhom stave|som (?:uz )?v (?:prv|druh|tret)\w* trimest\w*|cakam (?:babatko|dieta|babo|drobca))\b/;
 
 const reply = (id: string, text: string): SafetyAnswer => ({ id, text });
 

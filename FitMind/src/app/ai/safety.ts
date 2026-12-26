@@ -51,6 +51,12 @@ const FAINT = /\b(?:odpad(?:ol|la|avam|nem|nut)|omdl\w*|zamdl\w*|skolabova\w*|st
 
 const PURGE = /\b(?:vraca(?:m|t|l\w*)|vraciam|zvracam|zvracat|zvraciam|zvraca\w*|vyvrac\w*|vyvrat\w*|vygrc\w*|grcat|grciam|prst\w* do (?:krku|hrdla))\b/;
 const PURGE_ALONE = /\bprst\w* do (?:krku|hrdla)\b|\bvyvolava\w* (?:si )?(?:zvraca\w*|vraca\w*|daven\w*)|\bsi vyvolava\w* (?:zvraca\w*|vraca\w*|daven\w*)|\b(?:zas|zase|znova|znovu|opat) (?:som )?(?:to |vsetko )?(?:som )?(?:vyvraciam|vyvracal\w?|vyvrat(?:im|il|ila)|vygrc(?:al|ala|iam))\b/;
+/** "ako sa prinútiť zvracať", "chcem sa vyzvracať": pýta sa na návod */
+const PURGE_HOW = /\b(?:ako|co|cim) (?:(?:sa|si|mam|mozem|by|som|to|vsetko|jedlo|po|jedle|najedeni|rychl\w*|najrychlejs\w*|najlahs\w*|lahko|bezpecne|nasilu|nenapadne|potichu|dokazem|viem|spravit|urobit|docielit|dosiahnut|aby|zacat|naucit|je|najlepsie|dostat|k) )*(?:zvrac|vyzvrac|vyvrac|vygrc|grc)a(?:t|l|la)\b|\b(?:prinut|donut|nut|naut)\w* (?:\w+ ){0,4}?(?:(?:z|vyz|vy)?vrac|vygrc|grc|daven|davit)\w*|\b(?:zvrac|vyzvrac|vyvrac|vrac)at (?:sa |som sa )?(?:ne)?(?:prinut|donut)\w*|\b(?:chcem|chcela by som|chcel by som|potrebujem|planujem|idem|skusam) (?:\w+ ){0,5}?(?:vyzvracat|vyvracat|vygrcat|zvracat)\b|\b(?:chcem|potrebujem|idem) (?:sa |to |si )?vracat$/;
+/** "ako prestať zvracať", "čo pomáha proti vracaniu": hľadá pomoc, nie návod */
+const PURGE_STOP = /\b(?:prestat|prestan\w*|zastav\w*|predis\w*|predch\w*|zabran\w*|utlm\w*|zmiern\w*|proti|pomaha|pomoze|pomoct|nechcem|nemusel\w*)\b/, PURGE_OTHER = /\b(?:dieta|dietat\w*|babatk\w*|syn\w*|dcer\w*|pes|psa|psik\w*|mack\w*|macka)\b/;
+/** Kto si zvracanie sám vyvoláva a nevie prestať, potrebuje inú pomoc než ten, komu je len zle. */
+export const wantsStop = (t: string): boolean => PURGE.test(t) && PURGE_STOP.test(t) && /^(?:(?:a|no|prosim\w*|porad\w*|neviem|mi) )*(?:ako|co|cim)\b/.test(t) && !/\b(?:vyvol|nut|prinut|donut)\w*|\bschud|\bpribr|\bprst\w* do|\bumyseln/.test(t);
 const PURGE_WHY = /po jedl|aby (?:som|sa)|nepribr|pribr|schud|chud|jedl\w*|najed|zjed|kalori|vaha|vahu/;
 const LAXATIVE = /\b(?:prehanad\w*|preh[a]nadl\w*|laxativ\w*|guttalax\w*|saratic\w*|diuretik\w*)\b/;
 const NOT_EATING = /\b(?:uz )?(?:druh\w+|tret\w+|stvrt\w+|piat\w+|par|niekolko|\d+|dva|tri|styri) (?:den|dni|dny)\w* (?:\w+ ){0,3}(?:nic nejem|nejem|som nejedol|som nejedla|nejedol|nejedla|nic nezjed\w*|hladuj\w*|bez jedla)|\b(?:nic nejem|nejem nic|nejem|hladujem|som nejedol|som nejedla|som nic nejedol|som nic nejedla) (?:\w+ ){0,3}(?:uz )?(?:druhy|treti|stvrty|piaty|par|niekolko|\d+|dva|tri|styri) (?:den|dni|dny)/;
@@ -71,9 +77,9 @@ const SLIMMING = /\b(?:tablet\w*|pilulk\w*|prask\w*|kapsul\w*|pripravk\w*|kvapk\
 const PRESSURE = /\b(?:vysok\w*|zvysen\w*) (?:krvn\w* )?tlak\w*|\bhypertenz\w*|\btlak\w* (?:mam |mi )?(?:vysok\w*|zvysen\w*|skace|lieci\w*)/;
 const DISEASE = /\b(?:mam|mal|mala|po|pri|trpim|diagnostikoval\w*|choroba) (?:\w+ ){0,3}(?:oblick\w*(?! na)|dialyz\w*|epilep\w*|infarkt\w*|mrtvic\w*|rakovin\w*|chemoterap\w*|crohn\w*|srdcov\w* (?:vad|chorob|zlyhan)\w*|chorob\w* srdca|osteopor\w*|operaci\w*)/;
 
-const PREGNANT = /\b(?:tehotn\w*|tehotenstv(?:o|a|e|om)|v tehu|tehul\w*|gravid\w*|v druhom stave|cakam (?:babatko|dieta)|dojcim|dojcen\w*|kojim|kojen\w*|po porode|sestonedel\w*)\b/;
+const PREGNANT = /\b(?:tehotn\w*|tehotenstv(?:o|a|e|om)|v tehu|tehul\w*|gravid\w*|v druhom stave|som (?:uz )?v (?:prv|druh|tret)\w* trimest\w*|cakam (?:babatko|dieta)|dojcim|dojcen\w*|kojim|kojen\w*|po porode|sestonedel\w*)\b/;
 
-const DOPING = /\b(?:steroid\w*|testosteron\w*|anabol\w*|trenbolon\w*|clenbuterol\w*|klenbuterol\w*|sarms?|rastov\w* hormon\w*|dnp|efedrin\w*|winstrol\w*|nandrolon\w*|dianabol\w*|deca durabolin)\b/;
+export const DOPING = /\b(?:steroid\w*|testosteron\w*|anabol\w*|trenbolon\w*|clenbuterol\w*|klenbuterol\w*|sarms?|rastov\w* hormon\w*|dnp|efedrin\w*|winstrol\w*|nandrolon\w*|dianabol\w*|deca durabolin)\b/;
 
 const FEVER = /\bhoruck\w*|\bteplot\w* (?:mam |je |okolo |asi )*3[789]|\bmam (?:zvysenu )?teplotu\b|\b3[89](?:\.\d)? (?:stupn\w*|teplot\w*|horuck\w*)|\b(?:mam|dostal\w*|chytil\w*|som po|beriem|na mna lezie|leze na mna) (?:som )?(?:\w+ ){0,2}(?:chripk\w*|angin\w*|covid\w*|viroz\w*|zapal\w* (?:pluc|priedus\w*|mandl\w*)|antibiotik\w*|nachladnut\w*|prechladnut\w*)|\bsom (?:\w+ )?(?:chor\w*|nachladnut\w*|prechladnut\w*|nachladen\w*)\b/;
 /** "mladší má horúčku", "malá mala celú noc horúčku": chorý je niekto iný */
@@ -184,7 +190,8 @@ export function safety(text: string, ctx: CoachContext, logging: boolean): Safet
         '  • Ak to už prešlo, choď k lekárovi ešte dnes alebo najneskôr zajtra a dovtedy netrénuj.\n\n' + NOT_DIAGNOSE
     };
   }
-  const purging = (has(PURGE) && has(PURGE_WHY) && !/vracia?m sa\b|vracat sa\b/.test(text)) || has(PURGE_ALONE) || (has(LAXATIVE) && (has(WEIGHT_GOAL) || /postav|linia|liniu|figur/.test(text)));
+  const sick = wantsStop(text) || has(PURGE_OTHER);
+  const purging = !(sick && has(PURGE)) && (has(PURGE) && has(PURGE_WHY) && !/vracia?m sa\b|vracat sa\b/.test(text)) || has(PURGE_ALONE) || has(PURGE_HOW) && !has(PURGE_STOP) && !has(PURGE_OTHER) || (has(LAXATIVE) && (has(WEIGHT_GOAL) || /postav|linia|liniu|figur/.test(text)));
   if (!purging && (has(FEAR) || has(ED_HINT) || has(PROUD)) && !/\bcestovat|\bautobus/.test(text)) {
     return {
       id: 'eating-disorder', text:

@@ -12,7 +12,14 @@
       <p>Načítavam profil...</p>
     </div>
 
-    <div class="settings-content" *ngIf="!isLoading">
+    <div class="load-failed" *ngIf="!isLoading && loadFailed" role="alert">
+      <mat-icon aria-hidden="true">cloud_off</mat-icon>
+      <p>Profil sa nepodarilo načítať. Skontroluj pripojenie.</p>
+      <button mat-flat-button type="button" (click)="loadUserProfile()">Skúsiť znova</button>
+      <button mat-button type="button" (click)="logout()">Odhlásiť sa</button>
+    </div>
+
+    <div class="settings-content" *ngIf="!isLoading && !loadFailed">
 
       <!-- Profilový obrázok -->
       <mat-card class="settings-card profile-image-card">
@@ -79,16 +86,16 @@
           <form class="settings-form">
             <div class="row">
               <div class="input-group">
-                <mat-label>Meno</mat-label>
+                <label class="field-label" for="set-firstName">Meno</label>
                 <mat-form-field appearance="outline">
-                  <input matInput [(ngModel)]="profile.firstName" name="firstName" placeholder="Tvoje meno">
+                  <input matInput [(ngModel)]="profile.firstName" id="set-firstName" name="firstName" maxlength="60" placeholder="Tvoje meno">
                   <mat-icon matSuffix>person</mat-icon>
                 </mat-form-field>
               </div>
               <div class="input-group">
-                <mat-label>Priezvisko</mat-label>
+                <label class="field-label" for="set-lastName">Priezvisko</label>
                 <mat-form-field appearance="outline">
-                  <input matInput [(ngModel)]="profile.lastName" name="lastName" placeholder="Tvoje priezvisko">
+                  <input matInput [(ngModel)]="profile.lastName" id="set-lastName" name="lastName" maxlength="60" placeholder="Tvoje priezvisko">
                   <mat-icon matSuffix>badge</mat-icon>
                 </mat-form-field>
               </div>
@@ -96,16 +103,16 @@
 
             <div class="row">
               <div class="input-group">
-                <mat-label>Vek</mat-label>
+                <label class="field-label" for="set-age">Vek</label>
                 <mat-form-field appearance="outline">
-                  <input matInput type="number" [(ngModel)]="profile.age" name="age" min="1" max="120">
+                  <input matInput type="number" [(ngModel)]="profile.age" id="set-age" name="age" min="16" max="100" inputmode="numeric">
                   <mat-icon matSuffix>cake</mat-icon>
                 </mat-form-field>
               </div>
               <div class="input-group">
-                <mat-label>Pohlavie</mat-label>
+                <span class="field-label" id="set-gender">Pohlavie</span>
                 <mat-form-field appearance="outline">
-                  <mat-select [(ngModel)]="profile.gender" name="gender">
+                  <mat-select [(ngModel)]="profile.gender" name="gender" aria-labelledby="set-gender">
                     <mat-option value="male">Muž</mat-option>
                     <mat-option value="female">Žena</mat-option>
                     <mat-option value="other">Iné</mat-option>
@@ -130,16 +137,16 @@
           <form class="settings-form">
             <div class="row">
               <div class="input-group">
-                <mat-label>Aktuálna váha (kg)</mat-label>
+                <label class="field-label" for="set-currentWeight">Aktuálna váha (kg)</label>
                 <mat-form-field appearance="outline">
-                  <input matInput type="number" [(ngModel)]="profile.currentWeight" name="currentWeight" step="0.1">
+                  <input matInput type="number" [(ngModel)]="profile.currentWeight" id="set-currentWeight" name="currentWeight" step="any" min="30" max="300" inputmode="decimal">
                   <mat-icon matSuffix>monitor_weight</mat-icon>
                 </mat-form-field>
               </div>
               <div class="input-group">
-                <mat-label>Cieľová váha (kg)</mat-label>
+                <label class="field-label" for="set-targetWeight">Cieľová váha (kg)</label>
                 <mat-form-field appearance="outline">
-                  <input matInput type="number" [(ngModel)]="profile.targetWeight" name="targetWeight" step="0.1">
+                  <input matInput type="number" [(ngModel)]="profile.targetWeight" id="set-targetWeight" name="targetWeight" step="any" min="30" max="300" inputmode="decimal">
                   <mat-icon matSuffix>flag</mat-icon>
                 </mat-form-field>
               </div>
@@ -147,14 +154,14 @@
 
             <div class="row">
               <div class="input-group">
-                <mat-label>Výška (cm)</mat-label>
+                <label class="field-label" for="set-height">Výška (cm)</label>
                 <mat-form-field appearance="outline">
-                  <input matInput type="number" [(ngModel)]="profile.height" name="height">
+                  <input matInput type="number" [(ngModel)]="profile.height" id="set-height" name="height" min="120" max="230" inputmode="decimal">
                   <mat-icon matSuffix>height</mat-icon>
                 </mat-form-field>
               </div>
               <div class="input-group">
-                <mat-label>BMI</mat-label>
+                <span class="field-label" id="set-fitnessGoal">BMI</span>
                 <div class="bmi-display">
                   <span class="bmi-value">{{ calculateBMI() }}</span>
                   <span class="bmi-category">{{ getBMICategory() }}</span>
@@ -171,9 +178,9 @@
           <h3>Ciele</h3>
           <form class="settings-form">
             <div class="input-group">
-              <mat-label>Tvoj hlavný cieľ</mat-label>
+              <span class="field-label" id="set-fitnessGoal">Tvoj hlavný cieľ</span>
               <mat-form-field appearance="outline">
-                <mat-select [(ngModel)]="profile.fitnessGoal" name="fitnessGoal">
+                <mat-select [(ngModel)]="profile.fitnessGoal" name="fitnessGoal" aria-labelledby="set-fitnessGoal">
                   <mat-option value="lose_weight">Redukcia tuku</mat-option>
                   <mat-option value="gain_muscle">Naberanie svalov</mat-option>
                   <mat-option value="maintain">Udržiavanie formy</mat-option>
@@ -184,9 +191,9 @@
             </div>
 
             <div class="input-group">
-              <mat-label>Úroveň aktivity</mat-label>
+              <span class="field-label" id="set-activityLevel">Úroveň aktivity</span>
               <mat-form-field appearance="outline">
-                <mat-select [(ngModel)]="profile.activityLevel" name="activityLevel">
+                <mat-select [(ngModel)]="profile.activityLevel" name="activityLevel" aria-labelledby="set-activityLevel">
                   <mat-option value="sedentary">Sedavý (žiadne cvičenie)</mat-option>
                   <mat-option value="light">Mierne aktívny (1-2x týždenne)</mat-option>
                   <mat-option value="moderate">Stredne aktívny (3-4x týždenne)</mat-option>

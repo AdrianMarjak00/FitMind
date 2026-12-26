@@ -17,8 +17,8 @@ import {
   reauthenticateWithCredential,
   reauthenticateWithPopup
 } from '@angular/fire/auth';
-import { Firestore, doc, getDoc, collection, query, where, getDocs } from '@angular/fire/firestore';
-import { from, map, Observable, switchMap, of, EMPTY, defer } from 'rxjs';
+import { Firestore, clearIndexedDbPersistence, doc, getDoc, terminate, waitForPendingWrites } from '@angular/fire/firestore';
+import { from, map, NEVER, Observable, switchMap, of, EMPTY, defer } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 @Injectable({ providedIn: 'root' })
@@ -55,8 +55,26 @@ export class AuthService {
     );
   }
 
+  /** Odhlási, zmaže kópiu denníka zo zariadenia a načíta appku odznova, aby po človeku nič nezostalo ani v pamäti. */
   logout(): Observable<void> {
-    return defer(() => this.ngZone.run(() => signOut(this.auth)));
+    return defer(async () => {
+      await this.forgetDevice(() => signOut(this.auth));
+      location.assign('/login');
+    }).pipe(switchMap(() => NEVER));
+  }
+
+  /** Čo sa ešte neodoslalo na server, sa nemaže: odošle sa, keď sa ten istý človek znova prihlási. */
+  async forgetDevice(before: () => Promise<unknown> = async () => undefined): Promise<void> {
+    const sent = await Promise.race([
+      waitForPendingWrites(this.firestore).then(() => true, () => false),
+      new Promise<boolean>(ok => setTimeout(() => ok(false), 3000))
+    ]);
+    await before();
+    if (!sent) return;
+    try {
+      await terminate(this.firestore);
+      await clearIndexedDbPersistence(this.firestore);
+    } catch { /* appka je otvorená aj v inej karte, kópiu zmaže posledná z nich */ }
   }
 
   getCurrentUser(): Observable<User | null> {
@@ -113,21 +131,12 @@ export class AuthService {
     return this.auth.currentUser?.emailVerified ?? false;
   }
 
-  checkEmailExists(email: string): Observable<boolean> {
-    return runInInjectionContext(this.injector, () => {
-      const usersRef = collection(this.firestore, 'users');
-      const q = query(usersRef, where('email', '==', email.toLowerCase()));
-      return from(getDocs(q)).pipe(
-        map(snapshot => !snapshot.empty)
-      );
-    });
-  }
-
+  /** Profil bez výšky je len útržok (napríklad diéta od trénera), appka z neho nič nevyráta. */
   checkUserHasProfile(uid: string): Observable<boolean> {
     return runInInjectionContext(this.injector, () => {
       const userRef = doc(this.firestore, 'users', uid);
       return from(getDoc(userRef)).pipe(
-        map(docSnap => docSnap.exists())
+        map(docSnap => Number(docSnap.data()?.['height']) > 0)
       );
     });
   }

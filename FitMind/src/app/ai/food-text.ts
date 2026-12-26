@@ -188,6 +188,10 @@ export function prepareFood(input: string, before = ''): string {
     .replace(/\b(?:svoj|moj)\w* (?:tretin|stvrtin|polovic|osmin)\w*(?= [a-z])/g, all => 'porciu'.padEnd(all.length))
     // zlomok jedla: "tretinu lasagní", "dve tretiny pizze"; "na tretiny" a "svoju štvrtinu" hovoria o delení
     .replace(FRACTION, (all, two, _w, at: number) => /\b(?:na|v|o|za) $/.test(input.slice(0, at)) ? all : (/^osmin/.test(all) ? '0.125' : /tretin/.test(all) ? (two ? '0.67' : '0.33') : /^(?:tri|3)/.test(all) ? '0.75' : '0.25').padEnd(all.length))
+    // "vianočný kapor", "na Vianoce": sviatok, nie vianočka
+    .replace(/\b(?:(?:pred|po)?vianocn\w*|vianoc(?:e|iach|iam|ami)?)\b(?! (?:peciv|kolacik|zakusk|cukrov|oblat|punc))/g, all => ' '.repeat(all.length))
+    // "koľko ma delí od cieľa": sloveso, nie tyčinka Deli
+    .replace(/\bdeli (?=(?:od|ma|nas)\b)/g, all => ' '.repeat(all.length))
     // "na obed do číny", "v číne": podnik, nie jedlo
     .replace(/\b(?:do ciny|v cine|u cinana|k cinanovi)\b/g, all => ' '.repeat(all.length))
     // "grécky jogurt 0%" je odtučnený, "jogurt 3,5% 200 g": percentá tuku nie sú množstvo
@@ -227,6 +231,8 @@ const ASIDE = /^(?:Hranolky|Ryža|Zemiak|Kaša|Šalát|Uhorkový|Kapustový|Cola
 export function findFoods(input: string, custom: FoodIndex | null = null): FoodScan {
   const work = prepareFood(input);
   const toks = tokenize(work);
+  // "pečeň na cibuľke" je jedlo, "pečený" je úprava; "mám chorú pečeň" ani jedno
+  if (!/\b(?:chor|tucn|stukovat|zapal|cirh|bol|bolest|poskod|steatoz|testy|hodnot|zdrav|lieky|zatazu)\w*/.test(work)) toks.forEach((x, i) => { if (x.t === 'pecen' || /^pecen[ei]$/.test(x.t) && UNITS.has(toks[i - 1]?.s) && (!toks[i + 1] || /^(?:;|a|s|so|na)$/.test(toks[i + 1].t))) x.s = stem('pecienka'); });
   // "pol balenia gnocchi, celé má 500 g"
   const whole = /\b(?:cel[eya]|cele balenie|balenie|baleni|vrecko|konzerva|teglik)(?: \w+){0,2} (?:ma|mal[aoi]?|vazi\w*|je|bol[ao]?) (\d+) ?(g|gram\w*|ml|kg|l)\b/.exec(work);
   const pack = whole ? +whole[1] * (/^(kg|l)$/.test(whole[2]) ? 1000 : 1) : 0;
@@ -249,6 +255,11 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
     // "plnené" samo jedlo nie je, "plnené papriky" áno
     if (!hit || NEVER_FOOD.has(toks[i].t) && hit.stems.length === 1) continue;
     const len = hit.stems.length;
+    // "dve poldeci vodky", "panák rumu": miera, nie ďalší alkohol
+    if (len === 1 && hit.item.name === 'Tvrdý alkohol' && UNITS.has(toks[i].s)) {
+      const spirit = [1, 2].map(k => i + k < toks.length && toks[i + k].t !== ';' ? matchAt(FOOD_INDEX, toks, i + k) : null).find(Boolean);
+      if (spirit && spirit.item.drink) continue;
+    }
     // "dva taniere kuracieho rizota": prívlastok hotového jedla, nie mäso navyše
     const main = len === 1 && i + 1 < toks.length && /^(?:Kuracie prsia|Hovädzie mäso|Bravčové mäso|Morčacie mäso)$/.test(hit.item.name) && /(?:e|eho|ej|i|ov[aey]|ovu)$/.test(toks[i].t) ? matchAt(FOOD_INDEX, toks, i + 1) : null;
     // "kuracej šunky", "morčacia šunka", "kuracia nátierka": druh, nie mäso navyše
@@ -341,7 +352,9 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
       explicit = u.kind === 'amount' || n !== null;
       quantified = true;
     } else {
-      const n = free(j) ? parseNumber(toks[j].t) : null;
+      let n = free(j) ? parseNumber(toks[j].t) : null;
+      // "21.12 kapor" je dátum, nie 21,12 kapra
+      if (n !== null && n > 20 && !Number.isInteger(n)) { used.add(j); n = null; }
       if (n !== null && toks[j].t === 'par' && (item.piece ?? 100) < 25) {
         // "pár hranoliek", "pár mandlí": hrsť, nie presne dva kusy
         grams = Math.round(item.portion * 0.4);

@@ -207,5 +207,11 @@
 @media (max-width: 480px) {
   .profile-container { padding: 2rem 1.5rem; }
   .form-row { grid-template-columns: 1fr; }
-  .button-group { flex-direction: column; }
+  .button-group { flex-direction: column; button { flex: none; width: 100%; } }
+}
+
+.gdpr-box {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  a { color: $primary; text-decoration: underline; }
 }

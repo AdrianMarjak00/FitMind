@@ -5,19 +5,19 @@
       <span class="badge">RECENZIE</span>
       <h1>Čo hovoria naši <span>používatelia</span></h1>
       <p class="subtitle">
-        Pridajte sa k spokojným používateľom, ktorí už zmenili svoj životný štýl.
+        Používaš FitMind? Napíš, čo ti pomáha a čo by si zlepšil.
       </p>
     </header>
 
     <div class="reviews-grid">
-      @for (review of reviews$ | async; track review.date) {
+      @for (review of reviews$ | async; track $index) {
         <mat-card class="review-card fade-in">
           <mat-card-content>
             <div class="review-header">
-              <div class="avatar">{{ review.author.charAt(0) }}</div>
+              <div class="avatar">{{ (review.author || '?').charAt(0) }}</div>
               <div class="author-info">
                 <h3>{{ review.author }}</h3>
-                <span class="review-date">{{ review.date?.toDate() | date:'mediumDate' }}</span>
+                <span class="review-date">{{ review.date?.toDate?.() | date:'mediumDate' }}</span>
               </div>
               <div class="rating">
                 <mat-icon>star</mat-icon>
@@ -27,52 +27,61 @@
             <p class="review-text">“{{ review.text }}”</p>
           </mat-card-content>
         </mat-card>
+      } @empty {
+        <p class="no-reviews">{{ loadFailed ? 'Recenzie sa nepodarilo načítať. Skús to neskôr.' : 'Zatiaľ tu nie je žiadna recenzia. Môžeš byť prvý.' }}</p>
       }
     </div>
 
     <div class="add-review-wrapper">
-      <button class="add-review-toggle" [class.active]="showForm" (click)="toggleForm()">
+      @if (isDemo) {
+        <p class="no-reviews">V ukážke sa recenzie neposielajú. Napísať ju môžeš s vlastným účtom.</p>
+      } @else if ((user$ | async) === null) {
+        <p class="no-reviews">Recenziu môže napísať prihlásený používateľ. <a routerLink="/login">Prihlásiť sa</a></p>
+      } @else {
+      <button type="button" [attr.aria-expanded]="showForm" class="add-review-toggle" [class.active]="showForm" (click)="toggleForm()">
         <mat-icon>{{ showForm ? 'close' : 'add' }}</mat-icon>
         {{ showForm ? 'Zrušiť' : 'Napísať recenziu' }}
       </button>
+      }
     </div>
 
-    <div class="review-form-wrapper" [class.show]="showForm">
+    <div class="review-form-wrapper" [class.show]="showForm" [attr.inert]="showForm ? null : ''">
       <div class="modern-form">
         
         <ng-container *ngIf="!isSuccess; else successTpl">
           <form [formGroup]="reviewForm" (ngSubmit)="onSubmit()">
             <div class="form-row">
               <div class="input-group">
-                <label>Vaše meno</label>
-                <input type="text" formControlName="author" placeholder="Napr. Peter">
+                <label for="rev-author">Tvoje meno</label>
+                <input type="text" id="rev-author" maxlength="60" autocomplete="given-name" formControlName="author" placeholder="Napr. Peter">
                 <small class="error" *ngIf="reviewForm.get('author')?.touched && reviewForm.get('author')?.invalid">
-                  Meno je povinné (min. 3 znaky).
+                  Napíš meno, aspoň 2 znaky.
                 </small>
               </div>
 
               <div class="rating-input">
-                <label>Hodnotenie</label>
-                <div class="stars">
+                <span class="label" id="rev-rating">Hodnotenie</span>
+                <div class="stars" role="group" aria-labelledby="rev-rating">
                   @for (star of [1,2,3,4,5]; track star) {
-                    <mat-icon [class.selected]="star <= reviewForm.get('rating')?.value" (click)="setRating(star)">
-                      star
-                    </mat-icon>
+                    <button type="button" [class.selected]="star <= reviewForm.get('rating')?.value" (click)="setRating(star)"
+                      [attr.aria-label]="star + ' z 5'" [attr.aria-pressed]="star === reviewForm.get('rating')?.value">
+                      <mat-icon aria-hidden="true">star</mat-icon>
+                    </button>
                   }
                 </div>
               </div>
             </div>
 
             <div class="input-group">
-              <label>Vaša skúsenosť</label>
-              <textarea formControlName="text" rows="4" placeholder="Napíšte nám vašu skúsenosť..."></textarea>
+              <label for="rev-text">Tvoja skúsenosť</label>
+              <textarea id="rev-text" maxlength="2000" formControlName="text" rows="4" placeholder="Čo ti pomáha, čo chýba?"></textarea>
               <small class="error" *ngIf="reviewForm.get('text')?.touched && reviewForm.get('text')?.invalid">
                 Text musí mať aspoň 10 znakov.
               </small>
             </div>
 
             <button type="submit" class="submit-btn" [disabled]="reviewForm.invalid || isSubmitting">
-              {{ isSubmitting ? 'ODOSIELA SA...' : 'ODOSLAŤ RECENZIU' }}
+              {{ isSubmitting ? 'Odosiela sa…' : 'Odoslať recenziu' }}
             </button>
           </form>
         </ng-container>
@@ -80,9 +89,9 @@
         <ng-template #successTpl>
           <div class="success-message fade-in">
             <mat-icon class="success-icon">check_circle</mat-icon>
-            <h2>Ďakujeme za vašu recenziu!</h2>
-            <p>Vaša spätná väzba je pre nás nesmierne dôležitá a pomáha nám sa neustále zlepšovať.</p>
-            <button class="add-review-toggle" (click)="resetFormAfterSuccess()">Napísať ďalšiu</button>
+            <h2>Ďakujeme za recenziu!</h2>
+            <p>Je zverejnená a uvidia ju aj ostatní.</p>
+            <button type="button" class="add-review-toggle" (click)="resetFormAfterSuccess()">Napísať ďalšiu</button>
           </div>
         </ng-template>
 

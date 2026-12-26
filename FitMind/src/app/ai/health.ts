@@ -47,6 +47,8 @@ export function healthTold(t: string): Health[] {
 export function healthOf(profile: any, heard: string[] = []): Set<Health> {
   const out = new Set<Health>(heard.filter(h => !/^(?:age\d+|keto|antibiotics|warfarin|thyroid|period)$/.test(h)) as Health[]);
   if (heardAge(heard)) out.add('minor');
+  // uložené z rozhovoru, platí aj v novom
+  if (profile?.pregnant) out.add(profile.nursing ? 'nursing' : 'pregnant');
   const lines: any[] = Array.isArray(profile?.medicalConditions) ? profile.medicalConditions : profile?.medicalConditions ? [profile.medicalConditions] : [];
   for (const line of lines) {
     const t = norm(String(line));

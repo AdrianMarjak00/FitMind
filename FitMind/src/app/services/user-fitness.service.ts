@@ -1,9 +1,10 @@
 import { Injectable, Injector, runInInjectionContext } from '@angular/core';
-import { Firestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, collectionData, query, where, orderBy, limit, Timestamp, addDoc } from '@angular/fire/firestore';
+import { Firestore, collection, doc, getDoc, setDoc, deleteDoc, collectionData, query, where, orderBy, limit, Timestamp, addDoc } from '@angular/fire/firestore';
 import { Observable, from, map, forkJoin } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { FoodEntry, WorkoutEntry, StressEntry, MoodEntry, SleepEntry, WeightEntry } from '../models/user-fitness-data.interface';
 import { UserProfile } from '../models/user-profile.interface';
+import { queued } from './queued';
 
 @Injectable({
   providedIn: 'root'
@@ -29,7 +30,8 @@ export class UserFitnessService {
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now()
     };
-    return from(setDoc(userDoc, dataToSave));
+    // merge: polia, ktoré už profil má (napríklad diéta od trénera), ostanú
+    return from(queued(setDoc(userDoc, dataToSave, { merge: true })));
   }
 
   /**
@@ -54,10 +56,10 @@ export class UserFitnessService {
    */
   updateProfile(userId: string, updates: Partial<UserProfile>): Observable<void> {
     const userDoc = doc(this.firestore, this.USERS_COLLECTION, userId);
-    return from(updateDoc(userDoc, {
+    return from(queued(setDoc(userDoc, {
       ...updates,
       updatedAt: Timestamp.now()
-    }));
+    }, { merge: true })));
   }
 
   // ===== ZÁZNAMY O JEDLE (foodEntries) =====

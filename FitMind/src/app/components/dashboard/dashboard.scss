@@ -27,6 +27,7 @@
     font-size: 0.95rem;
 
     mat-icon {
+      flex: none;
       font-size: 22px;
       width: 22px;
       height: 22px;
@@ -52,7 +53,10 @@
     border: none;
     color: $muted;
     cursor: pointer;
-    padding: 4px;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -433,9 +437,8 @@
         font-weight: 600;
         color: $ink;
         letter-spacing: -0.01em;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        line-height: 1.25;
+        overflow-wrap: break-word;
       }
     }
 
@@ -539,7 +542,7 @@
   inset: 0;
   background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(4px);
-  z-index: 1150; // nad hlavičkou aj spodnou navigáciou (1100)
+  z-index: 940; // nad hlavičkou aj spodnou navigáciou (900), pod dialógmi a správami (1000)
 }
 
 .detail-panel {
@@ -549,7 +552,7 @@
   width: min(450px, 100%);
   background: $surface;
   border-left: 1px solid $line;
-  z-index: 1200;
+  z-index: 950;
   padding: 0 24px calc(24px + var(--fm-safe-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -622,6 +625,18 @@
     .delete-btn { display: grid; place-items: center; width: 32px; height: 32px; background: none; border: none; border-radius: $radius-sm; cursor: pointer; color: $muted; mat-icon { color: inherit; font-size: 20px; width: 20px; height: 20px; } &:hover { color: $danger; background: rgba($danger, 0.1); } }
     .header-actions { display: flex; align-items: center; gap: 8px; }
   }
+}
+
+.detail-panel .more-btn {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid $line-strong;
+  border-radius: $radius-md;
+  background: none;
+  color: $ink;
+  font: 600 0.9375rem $font;
+  cursor: pointer;
+  &:hover { background: $surface-2; }
 }
 
 // Prázdny panel záznamov

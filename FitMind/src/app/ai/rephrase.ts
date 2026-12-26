@@ -12,6 +12,8 @@ const VESSEL = '(?:tanier\\p{L}*|mis[kôo]\\p{L}*|porci\\p{L}*|hrnček\\p{L}*|na
 export function rephrase(message: string): string {
   if (message.length > 1500) return message;
   let m = message
+    // "big mac menu": burger s hranolkami a nápojom
+    .replace(/(^|[^\p{L}])((?:dvojit\p{L}* )?(?:big ?mac\p{L}*|whopper\p{L}*|(?:cheese|ham|chicken)?burger\p{L}*|mc ?chicken\p{L}*|nug+et\p{L}*|longer\p{L}*|twister\p{L}*|zinger\p{L}*))((?: \p{L}+)?) menu(?!\p{L})/giu, (_all, lead, food, kind) => `${lead}${food}${kind}, hranolky a kola`)
     // "25 minút tam a 25 naspäť", "3 km tam a 3 km späť"
     .replace(new RegExp(`${NUM}\\s?(min\\p{L}*|hod\\p{L}*|km|kilomet\\p{L}*)\\s+tam\\s*(?:a|,|aj)\\s*(?:asi\\s+)?${NUM}\\s?(?:min\\p{L}*|hod\\p{L}*|km|kilomet\\p{L}*)?\\s*(?:nasp[äa]ť?t?|sp[äa]ť?t?|nazad|domov)(?!\\p{L})`, 'giu'),
       (_all, a, unit, b) => `${plain(value(a) + value(b))} ${unit}`)

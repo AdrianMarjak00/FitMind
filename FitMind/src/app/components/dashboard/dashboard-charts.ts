@@ -186,7 +186,7 @@ export function dayBarChart(days: Array<{ date: Date; value: number }>, target: 
         silent: true,
         symbol: 'none',
         lineStyle: { color: t.textSoft, type: 'dashed', width: 1, opacity: 0.7 },
-        label: { formatter: `cieľ ${number(target)}`, position: 'insideStartTop', color: t.textSoft, fontFamily: t.font, fontSize: 12 },
+        label: { formatter: `cieľ ${number(target)}`, position: 'insideStartTop', color: t.textSoft, backgroundColor: t.surface, padding: [3, 6], borderRadius: 4, fontFamily: t.font, fontSize: 12 },
         data: [{ yAxis: target }]
       } : undefined
     }]

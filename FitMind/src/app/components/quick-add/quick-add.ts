@@ -7,8 +7,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { EntryType } from '../../ai/context';
 import { ACTIVITIES } from '../../ai/exercise-db';
-import { FoodChoice, entryName, portionOf, searchFoods } from '../../ai/food-search';
-import { norm } from '../../ai/text';
+import { FoodChoice, checkFoodValues, entryName, portionOf, portionWord, recentFoods, searchFoods } from '../../ai/food-search';
 import { ChartsService } from '../../services/charts.service';
 import { FitDataService } from '../../services/fit-data.service';
 import { FoodLookupService } from '../../services/food-lookup.service';
@@ -74,18 +73,8 @@ export class QuickAdd {
   portion = computed(() => { const c = this.choice(); return c ? portionOf(c, this.amount()) : null; });
   manual = signal<ReturnType<typeof emptyManual> | null>(null);
 
-  recent = computed<FoodChoice[]>(() => {
-    const seen = new Set<string>();
-    const out: FoodChoice[] = [];
-    for (const e of this.diary()) {
-      const name = String(e.name || '');
-      if (!name || !(e.calories > 0) || seen.has(norm(name))) continue;
-      seen.add(norm(name));
-      out.push({ name, unit: 'porcia', kcal: e.calories, protein: e.protein || 0, carbs: e.carbs || 0, fats: e.fats || 0, amount: 1, drink: e.category === 'drink' });
-      if (out.length === 5) break;
-    }
-    return out;
-  });
+  recent = computed(() => recentFoods(this.diary()));
+  portionWord = portionWord;
 
   // --- Cvičenie ---
   readonly activities = ACTIVITIES.map(a => a.name).sort((a, b) => a.localeCompare(b, 'sk'));
@@ -116,6 +105,7 @@ export class QuickAdd {
   pick(food: FoodChoice): void {
     this.choice.set(food);
     this.amount.set(food.amount);
+    this.meal.set(mealByHour()); // stránka mohla ostať otvorená od rána
     this.manual.set(null);
   }
 
@@ -127,6 +117,7 @@ export class QuickAdd {
 
   openManual(barcode = ''): void {
     this.choice.set(null);
+    this.meal.set(mealByHour());
     this.manual.set({ ...emptyManual(), name: barcode ? '' : this.query(), barcode });
   }
 
@@ -150,12 +141,16 @@ export class QuickAdd {
   /** Ručne zadané hodnoty: z obalu sú na 100 g (ďalej sa volí množstvo), inak za celú porciu. */
   async submitManual(): Promise<void> {
     const m = this.manual();
-    const kcal = m?.kcal || this.macrosKcal();
-    if (!m || !m.name.trim() || !kcal) {
+    if (!m) return;
+    // nula je platná hodnota (voda, čierna káva), prázdne pole sa doráta z makier
+    const kcal = m.kcal ?? (this.macrosKcal() || null);
+    if (!m.name.trim() || kcal === null) {
       this.notify.error('Vyplň názov a kalórie.');
       return;
     }
     const values = { kcal: Math.round(kcal), protein: m.protein || 0, carbs: m.carbs || 0, fats: m.fats || 0 };
+    const problem = checkFoodValues(values, !!m.barcode);
+    if (problem) return this.notify.error(problem);
     if (m.barcode) {
       const name = m.name.trim();
       this.data.saveCustomFood(this.userId(), { name, calories: values.kcal, barcode: m.barcode, per100: values, drink: m.drink })
@@ -196,6 +191,7 @@ export class QuickAdd {
   }
 
   addSleep(): Promise<unknown> {
+    if (!(this.hours() >= 0.5 && this.hours() <= 16)) return Promise.resolve(this.notify.error('Zadaj, koľko hodín si spal, od 0,5 do 16.'));
     return this.save('sleep', { hours: this.hours(), quality: this.quality() }, 'Spánok je zapísaný.');
   }
 

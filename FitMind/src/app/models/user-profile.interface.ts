@@ -18,6 +18,11 @@ export interface UserProfile {
   // Zdravotné informácie
   medicalConditions?: string[];
   dietaryRestrictions?: string[];
+  /** Kedy človek súhlasil so spracovaním údajov o zdraví. */
+  healthConsentAt?: Date;
+  /** Tehotenstvo a dojčenie, nastavuje ich tréner z rozhovoru. */
+  pregnant?: boolean;
+  nursing?: boolean;
   // Metadata
   createdAt: Date;
   updatedAt: Date;

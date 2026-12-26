@@ -15,7 +15,7 @@
       </div>
     </div>
 
-    <form (ngSubmit)="saveProfile()" class="profile-form">
+    <form (ngSubmit)="saveProfile()" class="profile-form" novalidate>
       @if (currentStep === 1) {
         <div class="form-section fade-in">
           <h3><mat-icon>person</mat-icon> Základné údaje</h3>
@@ -23,12 +23,12 @@
           <div class="form-row">
             <mat-form-field appearance="outline">
               <mat-label>Meno</mat-label>
-              <input matInput [(ngModel)]="profile.firstName" name="firstName" required />
+              <input matInput [(ngModel)]="profile.firstName" name="firstName" autocomplete="given-name" maxlength="60" required />
             </mat-form-field>
 
             <mat-form-field appearance="outline">
               <mat-label>Priezvisko</mat-label>
-              <input matInput [(ngModel)]="profile.lastName" name="lastName" required />
+              <input matInput [(ngModel)]="profile.lastName" name="lastName" autocomplete="family-name" maxlength="60" required />
             </mat-form-field>
           </div>
 
@@ -38,7 +38,9 @@
               <input
                 matInput
                 type="number"
-                min="1"
+                min="16"
+                max="100"
+                inputmode="numeric"
                 [(ngModel)]="profile.age"
                 name="age"
                 required
@@ -58,18 +60,18 @@
           <div class="form-row">
             <mat-form-field appearance="outline">
               <mat-label>Výška (cm)</mat-label>
-              <input matInput type="number" min="1" [(ngModel)]="profile.height" name="height" required />
+              <input matInput type="number" min="120" max="230" inputmode="decimal" [(ngModel)]="profile.height" name="height" required />
             </mat-form-field>
 
             <mat-form-field appearance="outline">
               <mat-label>Aktuálna váha (kg)</mat-label>
-              <input matInput type="number" min="1" [(ngModel)]="profile.currentWeight" name="currentWeight" required />
+              <input matInput type="number" min="30" max="300" step="any" inputmode="decimal" [(ngModel)]="profile.currentWeight" name="currentWeight" required />
             </mat-form-field>
           </div>
 
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>Cieľová váha (kg)</mat-label>
-            <input matInput type="number" min="1" [(ngModel)]="profile.targetWeight" name="targetWeight" required />
+            <input matInput type="number" min="30" max="300" step="any" inputmode="decimal" [(ngModel)]="profile.targetWeight" name="targetWeight" required />
           </mat-form-field>
 
           <div class="bmi-card">
@@ -106,14 +108,20 @@
 
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>Zdravotné/Diétne poznámky (voliteľné)</mat-label>
-            <textarea matInput [(ngModel)]="medicalConditionsText" name="medicalConditions" rows="2"></textarea>
+            <textarea matInput [(ngModel)]="medicalConditionsText" name="medicalConditions" rows="2" maxlength="500"></textarea>
             <mat-hint>Napr. alergie, intolerancie, lieky...</mat-hint>
           </mat-form-field>
+
+          <div class="gdpr-box">
+            <mat-checkbox [(ngModel)]="consent" name="consent" required>
+              Súhlasím so <a href="/sukromie" target="_blank" rel="noopener" (click)="$event.stopPropagation()">spracovaním údajov o zdraví</a>
+            </mat-checkbox>
+          </div>
         </div>
       }
 
       @if (errorMsg) {
-        <div class="error-box">
+        <div class="error-box" role="alert">
           <mat-icon>error_outline</mat-icon>
           <span>{{ errorMsg }}</span>
         </div>
@@ -131,7 +139,7 @@
         }
 
         @if (currentStep === 2) {
-          <button mat-flat-button type="submit" [disabled]="isLoading">
+          <button mat-flat-button type="submit" [disabled]="isLoading || !consent">
             @if (!isLoading) {
               <span>Dokončiť a začať</span>
             } @else {

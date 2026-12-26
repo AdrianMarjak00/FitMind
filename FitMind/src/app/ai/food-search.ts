@@ -47,7 +47,50 @@ export function toChoice(item: FoodItem): FoodChoice {
 /** Názov do denníka v rovnakom tvare, aký píše tréner: "Horalky (50 g)". */
 export function entryName(food: FoodChoice, amount: number): string {
   if (food.unit !== 'porcia') return `${food.name} (${Math.round(amount)} ${food.unit})`;
-  return amount === 1 ? food.name : `${food.name} (${String(amount).replace('.', ',')} porcie)`;
+  return amount === 1 ? food.name : `${food.name} (${String(amount).replace('.', ',')} ${portionWord(amount)})`;
+}
+
+/** 1 porcia, 2 až 4 porcie, 5 a viac porcií; pri zlomku 0,5 porcie. */
+export function portionWord(n: number): string {
+  if (n % 1 !== 0) return 'porcie';
+  return n === 1 ? 'porcia' : n >= 2 && n <= 4 ? 'porcie' : 'porcií';
+}
+
+/** Opak entryName: „Koláč (2 porcie)“ je Koláč dvakrát. Staršie záznamy majú poznámok aj viac za sebou. */
+export function splitPortions(name: string): { name: string; times: number } {
+  let base = name.trim(), times = 1;
+  for (;;) {
+    const m = /^(.*\S)\s*\((\d+(?:[.,]\d+)?) porci(?:a|e|í)\)$/.exec(base);
+    const n = m ? parseFloat(m[2].replace(',', '.')) : 0;
+    if (!m || !(n > 0)) return { name: base, times };
+    base = m[1];
+    times *= n;
+  }
+}
+
+/** Naposledy zjedené jedlá na jednu porciu, každé raz. `diary` je od najnovšieho. */
+export function recentFoods(diary: any[], max = 5): FoodChoice[] {
+  const seen = new Set<string>();
+  const out: FoodChoice[] = [];
+  for (const e of diary) {
+    const { name, times } = splitPortions(String(e.name || ''));
+    if (!name || !(e.calories > 0) || seen.has(norm(name))) continue;
+    seen.add(norm(name));
+    out.push({
+      name, unit: 'porcia', amount: 1, drink: e.category === 'drink',
+      kcal: e.calories / times, protein: (e.protein || 0) / times, carbs: (e.carbs || 0) / times, fats: (e.fats || 0) / times
+    });
+    if (out.length === max) break;
+  }
+  return out;
+}
+
+/** Čo je zlé na ručne zadaných hodnotách; '' = v poriadku. `per100` = hodnoty z obalu na 100 g/ml. */
+export function checkFoodValues(v: { kcal: number; protein: number; carbs: number; fats: number }, per100 = false): string {
+  const maxKcal = per100 ? 950 : 5000, maxMacro = per100 ? 100 : 500;
+  if (!(v.kcal >= 0 && v.kcal <= maxKcal)) return `Skontroluj kalórie${per100 ? ' na 100 g' : ''}, môžu byť od 0 do ${maxKcal}.`;
+  if (![v.protein, v.carbs, v.fats].every(g => g >= 0 && g <= maxMacro)) return `Skontroluj bielkoviny, sacharidy a tuky, môžu byť od 0 do ${maxMacro} g.`;
+  return '';
 }
 
 const INDEX = FOODS.map(item => ({

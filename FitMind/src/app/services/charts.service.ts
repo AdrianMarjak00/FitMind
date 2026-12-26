@@ -20,6 +20,9 @@ export interface StatsData {
   weight_trend?: any[];
 }
 
+/** Koľko záznamov sa číta naraz: aj 90 dní po dvadsať jedál, aby grafy, počty aj export sedeli. */
+export const ENTRY_LIMIT = 2000;
+
 const r1 = (value: number) => Math.round(value * 10) / 10;
 
 /**
@@ -42,7 +45,7 @@ export class ChartsService {
     );
   }
 
-  getEntries(userId: string, entryType: string, days: number = 30, limit: number = 100, until: Date | null = null): Observable<any> {
+  getEntries(userId: string, entryType: string, days: number = 30, limit: number = ENTRY_LIMIT, until: Date | null = null): Observable<any> {
     return from(this.data.getEntries(userId, entryType as EntryType, days, limit, until));
   }
 
@@ -73,7 +76,7 @@ export class ChartsService {
   }
 
   private async calories(userId: string, days: number, until: Date | null = null): Promise<any> {
-    const entries = await this.data.getEntries(userId, 'food', days, 500, until);
+    const entries = await this.data.getEntries(userId, 'food', days, ENTRY_LIMIT, until);
     const byMeal: Record<string, number> = {};
     const byCategory: Record<string, number> = { food: 0, drink: 0 };
     const byDay: Record<string, number> = {};
@@ -103,7 +106,7 @@ export class ChartsService {
   }
 
   private async exercise(userId: string, days: number, until: Date | null = null): Promise<any> {
-    const entries = await this.data.getEntries(userId, 'exercise', days, 300, until);
+    const entries = await this.data.getEntries(userId, 'exercise', days, ENTRY_LIMIT, until);
     const byType: Record<string, number> = {};
     let minutes = 0, burned = 0;
     for (const e of entries) {
@@ -122,7 +125,7 @@ export class ChartsService {
   }
 
   private async trend(userId: string, type: EntryType, days: number, until: Date | null, pickFields: (e: any) => any): Promise<any[]> {
-    const entries = await this.data.getEntries(userId, type, days, 300, until);
+    const entries = await this.data.getEntries(userId, type, days, ENTRY_LIMIT, until);
     return sortByTime(entries).map(e => ({ date: e.timestamp, ...pickFields(e) }));
   }
 }

@@ -26,7 +26,9 @@ const PREGNANT: Array<[RegExp, string]> = [
   [/\bpastet\w*|\bpastik\w*|\bpecen(?:ka|ku|ky|ou|ova|ovu|i)?\b(?! (?:zemiak|kur|mas|ryb|losos))|\bfoie\b|\btreska v majonez\w*/, '🚫 **Pečeň a paštéty v tehotenstve radšej vynechaj.** Pečeň má veľmi veľa vitamínu A, ktorý môže dieťaťu uškodiť, a paštéty môžu obsahovať listérie. Železo ti doplní dobre prepečené hovädzie, strukoviny alebo to, čo ti určí **gynekológ**.'],
   [/\bsurov\w* (?:vajc|vajic|zltk|cest)\w*|\btiramisu\b|\bdomac\w* majonez\w*|\bmajonez\w*|\bpudingov\w* vajc\w*/, '🥚 **Surovým vajciam sa v tehotenstve radšej vyhni**: domáca majonéza, tiramisu či surové cesto môžu obsahovať salmonelu. Kupovaná majonéza v obchode býva z pasterizovaných vajec a tá je v poriadku.'],
   [/\bzralok\w*|\bmecun\w*|\bmarlin\w*/, '🚫 **Žraloka, mečúňa ani marlina v tehotenstve nie**, majú veľa ortuti, ktorá škodí nervom dieťaťa. Dobrá voľba je losos, pstruh alebo treska, dobre prepečené.'],
-  [/\btuniak\w*/, '🐟 **Áno, ale s mierou.** Tuniak má viac ortuti než iné ryby: najviac asi štyri konzervy alebo dva steaky týždenne, dobre prepečené a nie surové. Losos alebo pstruh sú ešte lepšia voľba.']
+  [/\btuniak\w*/, '🐟 **Áno, ale s mierou.** Tuniak má viac ortuti než iné ryby: najviac asi štyri konzervy alebo dva steaky týždenne, dobre prepečené a nie surové. Losos alebo pstruh sú ešte lepšia voľba.'],
+  [/\bsyr\w{0,2}\b/, '🧀 **Tvrdé a tavené syry áno**: eidam, gouda, parmezán, pasterizovaná mozzarella aj cottage. Vynechaj syry s plesňou za studena a všetko z nepasterizovaného mlieka, napríklad zo salaša. Na obale hľadaj „pasterizované“.'],
+  [/\bryb[ayu]?\b/, '🐟 **Áno, dobre prepečené ryby sú v tehotenstve dobrá voľba**, stačia dve porcie týždenne, napríklad losos, pstruh alebo treska. Vynechaj surové a studené údené ryby a tiež žraloka, mečúňa a marlina, majú veľa ortuti.']
 ];
 
 const SALTY = /bryndz|halusk|klobas|sunk|slanin|salam|cips|tycink|parenic|korbacik|ostiep|uden|pizza|instant|nivy?\b|niva|olivy|kapustnic|hranolk|hamburger|kebab|parok|spekack|feta|syr\b|ramen|sojov|oravsk/;
@@ -79,14 +81,14 @@ export function care(full: string, ctx: CoachContext, question: boolean, logging
 
   // ---- tehotenstvo
   if (ill.has('pregnant') && !OTHER.test(full)) {
-    if (/\bkolko (?:\w+ ){0,3}?(?:kalori\w*|kcal|jest)\b/.test(full) && !hits.length) {
+    if (/\bkolko (?:\w+ ){0,3}?(?:kalori\w*|kcal|jest)\b/.test(full) && !/\b(?:ostava|zostava|zvysuje|zvysilo|chyba|ostalo|som (?:dnes|vcera|uz|zjed\w*|mala|prijala))\b/.test(full) && !hits.length) {
       const m = /\b(\d) ?(?:mesiac\w*)/.exec(full), word = /\b(prv|druh|tret|stvrt|piat|siest|siedm|osm|deviat)\w* mesiac/.exec(full), month = m ? +m[1] : word ? ['prv', 'druh', 'tret', 'stvrt', 'piat', 'siest', 'siedm', 'osm', 'deviat'].indexOf(word[1]) + 1 : 0;
       const more = month >= 7 ? 500 : month >= 4 ? 260 : month ? 70 : 0;
       return say('safety:pregnancy', `🤰 ${more ? `V ${month}. mesiaci potrebuje telo priemerne o **${more} kcal denne viac** než pred tehotenstvom, takže väčší hlad je úplne prirodzený.` : 'Oproti obdobiu pred tehotenstvom treba v prvej tretine len asi o **70 kcal** denne viac, v druhej o **260 kcal** a v tretej o **500 kcal**.'} Je to priemer z odporúčaní EFSA, presné číslo ti povie **gynekológ** podľa toho, ako priberáš.\n\n  • nechudni, v tehotenstve ti deficit nepočítam\n  • hlad utíš menšími jedlami častejšie: jogurt s ovocím, celozrnný chlieb s vajíčkom, polievka, hrsť orechov\n  • pri náhlom opuchu, silnej bolesti hlavy alebo krvácaní volaj gynekológa či **155**`);
     }
     if (asks) {
       const rule = PREGNANT.find(([re]) => re.test(full) || foods.some(f => re.test(norm(f)) && !/tuniak|ryba/.test(norm(f))));
-      if (rule) return say('safety:pregnancy', rule[1], true);
+      if (rule && !conflicts(foods, profileDiets(ctx)).some(c => c.sure)) return say('safety:pregnancy', rule[1], true);
     }
   }
 

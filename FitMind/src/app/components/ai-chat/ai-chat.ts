@@ -1,5 +1,5 @@
 import { MatIconModule } from '@angular/material/icon';
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewChecked } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewChecked, HostListener } from '@angular/core';
 import { AiService, WeeklyReport, GoalProgress, Conversation } from '../../services/ai.service';
 import { AuthService } from '../../services/auth.service';
 import { LlmService, LlmState } from '../../services/llm.service';
@@ -20,6 +20,8 @@ import { NotifyService } from '../../services/notify.service';
 })
 export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   @ViewChild('messagesContainer') private messagesContainer!: ElementRef;
+  @ViewChild('historyToggle') private historyToggle?: ElementRef<HTMLButtonElement>;
+  @ViewChild('historyClose') private historyClose?: ElementRef<HTMLButtonElement>;
   currentUser: User | null = null;
   userId = '';
   message = '';
@@ -85,10 +87,10 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     } catch (err) { }
   }
 
-  /** Engine píše jednoduchý markdown: **tučné**, • odrážky a emoji. Emoji v rozhovore nezobrazujeme, ikony kreslí appka. */
-  formatMessage(content: string): string {
+  /** Engine píše jednoduchý markdown: **tučné**, • odrážky a emoji. Emoji trénera nezobrazujeme, ikony kreslí appka. Čo napísal človek, ostáva celé. */
+  formatMessage(content: string, own = false): string {
     if (!content) return '';
-    return this.plain(content, false)
+    return (own ? content : this.plain(content, false))
       .replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/^[•*]\s*/gm, '<span class="bullet">•</span> ')
@@ -101,6 +103,11 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   plain(content: string, stripMarks = true): string {
     const text = (content || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+ ?/gu, '');
     return stripMarks ? text.replace(/\*\*?/g, '') : text;
+  }
+
+  /** Názov konverzácie: správa len z emoji by inak ostala prázdna. */
+  title(content: string): string {
+    return this.plain(content).trim() || content;
   }
 
   ngAfterViewChecked(): void {
@@ -235,7 +242,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
       },
       error: () => {
         this.isLoading = false;
-        this.message = text;
+        // čo medzitým napísal, sa neprepíše
+        if (!this.message.trim()) this.message = text;
         this.sendError = 'Správu sa nepodarilo spracovať. Skontroluj pripojenie a skús to znova.';
         setTimeout(() => this.sendError = '', 6000);
       },
@@ -252,16 +260,34 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   onNewConversation(): void {
     if (!this.userId) return;
-    this.aiService.createConversation(this.userId).subscribe({
-      error: () => { /* Tiché zlyhanie */ }
-    });
+    this.savedEntries = [];
+    this.aiService.newConversation(this.userId);
+    this.closeHistory();
+  }
+
+  openHistory(): void {
+    this.showHistory = true;
+    // až keď panel prestane byť skrytý, dá sa doň presunúť fokus
+    setTimeout(() => this.historyClose?.nativeElement.focus());
+  }
+
+  /** Panel je vysúvací len na mobile, na počítači stojí vedľa rozhovoru stále. */
+  closeHistory(): void {
+    if (!this.showHistory) return;
+    this.showHistory = false;
+    this.historyToggle?.nativeElement.focus();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeHistory();
   }
 
   onConversationSelect(conversationId: string): void {
-    if (!this.userId || conversationId === this.activeConversationId) return;
-    this.aiService.switchConversation(this.userId, conversationId);
+    if (!this.userId) return;
+    if (conversationId !== this.activeConversationId) this.aiService.switchConversation(this.userId, conversationId);
     // Na mobile zavrieme sidebar
-    this.showHistory = false;
+    this.closeHistory();
   }
 
   onDeleteConversation(event: Event, conversationId: string): void {

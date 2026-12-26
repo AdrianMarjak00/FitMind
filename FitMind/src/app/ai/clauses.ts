@@ -61,6 +61,12 @@ function bareDay(text: string, now: Date): When | null {
   return { daysAgo: back, label: back ? BARE_DAYS[d][1] : 'dnes', day: d };
 }
 
+/** Dátum s bodkou za dňom aj mesiacom, aj s rokom: "14.12.", "3. 12. 2026" */
+const DATE = /(^|[^\d.,])(\d{1,2})\. ?(\d{1,2})\.(?!\d{1,2}\b)(?: ?20\d\d\b)?/g;
+
+/** Text bez dátumov z posledných týždňov. "Spal som 7.5." ostáva, máj to vtedy nie je. */
+export const withoutDates = (raw: string, now: Date): string => raw.replace(DATE, (all, lead) => findWhen('', now, all) ? `${lead} ` : all);
+
 /** Deň, o ktorom text hovorí, alebo null, keď ho nespomína. */
 export function findWhen(text: string, now: Date, raw = text): When | null {
   if (/\bpredvcer/.test(text)) return { daysAgo: 2, label: 'predvčerom' };
@@ -76,11 +82,7 @@ export function findWhen(text: string, now: Date, raw = text): When | null {
     if (n > 0 && n <= 60) return dated(n, now);
   }
   if (/\bpred tyzdnom\b/.test(text)) return dated(7, now);
-  for (let d = 0; d < 7; d++) {
-    if (!WEEKDAYS[d][0].test(text)) continue;
-    const back = (now.getDay() - d + 7) % 7 || 7;
-    return { daysAgo: back, label: WEEKDAYS[d][1] };
-  }
+  // "v pondelok 14.12.": dátum je presnejší než deň v týždni
   const date = /(?:^|[^\d.,])(\d{1,2})\. ?(\d{1,2})\.(?!\d{1,2}\b)/.exec(raw);
   const word = new RegExp(`\\b(\\d{1,2})\\.? (?:${MONTHS.map(m => `(${m})`).join('|')})\\b`).exec(text);
   const day = date ? +date[1] : word ? +word[1] : 0;
@@ -90,6 +92,11 @@ export function findWhen(text: string, now: Date, raw = text): When | null {
     if (then > today) then.setFullYear(then.getFullYear() - 1);
     const back = Math.round((+today - +then) / 86400000);
     if (back <= 60) return back ? dated(back, now) : TODAY;
+  }
+  for (let d = 0; d < 7; d++) {
+    if (!WEEKDAYS[d][0].test(text)) continue;
+    const back = (now.getDay() - d + 7) % 7 || 7;
+    return { daysAgo: back, label: WEEKDAYS[d][1] };
   }
   if (/\b(dnes|dneska|teraz|prave)\b/.test(text)) return TODAY;
   return bareDay(text, now);
@@ -285,7 +292,8 @@ export function segment(input: string, now: Date): Segment[] {
       // "v piatok 83,6 kg, v nedeľu 83,5": každý deň má vlastný údaj
       const days = clauses.map(c => findWhen(norm(c), now, c)), several = new Set(days.filter(Boolean).map(d => d!.daysAgo)).size > 1;
       for (const [i, raw] of clauses.entries()) {
-        const text = norm(raw);
+        // "v pondelok 14.12. kapor": dátum už je prečítaný, nesmie z neho byť 14,12 kapra
+        const text = norm(withoutDates(raw, now));
         let said = text;
         if (!text) continue;
         if (several && days[i]) when = days[i]!;

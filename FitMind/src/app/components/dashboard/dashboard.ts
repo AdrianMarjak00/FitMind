@@ -1,4 +1,5 @@
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
+import { A11yModule } from '@angular/cdk/a11y';
 import { AfterViewChecked, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
+import { SK_DATE_PROVIDERS } from '../../Shared/date-sk/date-sk';
+import { csvDay, toCsv } from './csv';
 import { QuickAdd } from '../quick-add/quick-add';
 import { MAX_DAYS, Period, customPeriod, limitRange } from './period';
 import { BodyCard } from '../../Shared/body-card/body-card';
@@ -20,7 +23,7 @@ import { filter, switchMap } from 'rxjs';
 import { NotifyService } from '../../services/notify.service';
 import { AuthService } from '../../services/auth.service';
 import { UserFitnessService } from '../../services/user-fitness.service';
-import { ChartsService } from '../../services/charts.service';
+import { ChartsService, ENTRY_LIMIT } from '../../services/charts.service';
 import { PaymentService, SubscriptionStatus } from '../../services/payment.service';
 import { UserProfile } from '../../models/user-profile.interface';
 import { FoodEntry, WorkoutEntry, WeightEntry, MoodEntry, SleepEntry, StressEntry } from '../../models/user-fitness-data.interface';
@@ -30,6 +33,11 @@ import { dayKey } from '../../ai/text';
 import { isEmptyChart, chartLabel, dayBarChart, lineChart, pieChart } from './dashboard-charts';
 import { User } from '@angular/fire/auth';
 
+type PeriodId = 'today' | 'week' | 'month' | 'custom';
+
+/** Koľko záznamov sa kreslí v paneli naraz. */
+const PANEL_STEP = 100;
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -37,8 +45,9 @@ import { User } from '@angular/fire/auth';
     CommonModule, FormsModule, NgxEchartsModule, RouterModule,
     MatButtonModule, MatFormFieldModule, MatInputModule,
     MatSelectModule, MatTableModule, MatIconModule,
-    MatDatepickerModule, MatNativeDateModule, InstallCard, QuickAdd, BodyCard
+    MatDatepickerModule, A11yModule, InstallCard, QuickAdd, BodyCard
   ],
+  providers: [SK_DATE_PROVIDERS],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.scss'],
   animations: [
@@ -74,6 +83,8 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
 
   // Detailné záznamy
   recentFoodEntries: FoodEntry[] = [];
+  /** Jedlá pre ponuku „Naposledy“, nezávislé od zvoleného obdobia. */
+  latestFood: FoodEntry[] = [];
   recentWorkoutEntries: WorkoutEntry[] = [];
   recentWeightEntries: WeightEntry[] = [];
   recentMoodEntries: MoodEntry[] = [];
@@ -82,6 +93,9 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
 
   // Zobrazenie detailného panelu
   showDetailsPanel = false;
+  /** Koľko záznamov je v paneli vidno; ďalšie pridá tlačidlo pod nimi. */
+  panelLimit = PANEL_STEP;
+  @ViewChild('panelClose') private panelClose?: ElementRef<HTMLButtonElement>;
   selectedDetailType: 'food' | 'exercise' | 'weight' | 'mood' | 'sleep' | 'stress' | null = null;
 
   // 🆕 Denné štatistiky
@@ -95,7 +109,9 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   body = { weight: 0, bmi: 0, label: '' };
 
   // 🗓️ FILTROVANIE OBDOBIA
-  selectedPeriod: 'today' | 'week' | 'month' | 'custom' = 'week';
+  /** Označená záložka. Pri „Vlastné“ platí až po tlačidle Použiť, dovtedy karty ukazujú `applied`. */
+  selectedPeriod: PeriodId = 'week';
+  private applied: PeriodId = 'week';
   periodOptions = [
     { id: 'today', label: 'Dnes', days: 1 },
     { id: 'week', label: '7 dní', days: 7 },
@@ -103,7 +119,9 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     { id: 'custom', label: 'Vlastné', days: 0 }
   ];
 
-  // Vlastný rozsah dátumov
+  // Vlastný rozsah dátumov: draft je to, čo je v poliach, customDate to, čo platí
+  draftFrom: Date | null = null;
+  draftTo: Date | null = null;
   customDateFrom: Date | null = null;
   customDateTo: Date | null = null;
   showCustomDatePicker = false;
@@ -118,7 +136,9 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     private chartsService: ChartsService,
     private paymentService: PaymentService,
     private aiService: AiService,
-    private notify: NotifyService
+    private notify: NotifyService,
+    private dialog: MatDialog,
+    private router: Router
   ) { }
 
   ngOnInit(): void {
@@ -161,67 +181,21 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
       return;
     }
 
-    const rows: string[] = [];
+    const rows: unknown[][] = [
+      ['Typ', 'Dátum', 'Názov/Typ', 'Hodnota', 'Detaily'],
+      ...this.recentFoodEntries.map(e => ['Jedlo', csvDay(e.timestamp), e.name, `${e.calories} kcal`, `P:${e.protein || 0}g C:${e.carbs || 0}g T:${e.fats || 0}g`]),
+      ...this.recentWorkoutEntries.map(e => ['Tréning', csvDay(e.timestamp), e.type, `${e.duration} min`, e.intensity]),
+      ...this.recentWeightEntries.map(e => ['Váha', csvDay(e.timestamp), '', `${e.weight} kg`, '']),
+      ...this.recentMoodEntries.map(e => ['Nálada', csvDay(e.timestamp), '', `${e.score}/10`, e.note]),
+      ...this.recentSleepEntries.map(e => ['Spánok', csvDay(e.timestamp), '', `${e.hours} h`, e.quality]),
+      ...this.recentStressEntries.map(e => ['Stres', csvDay(e.timestamp), '', `${e.level}/10`, e.source])
+    ];
 
-    // Header
-    rows.push('Typ,Dátum,Názov/Typ,Hodnota,Detaily');
-
-    // Food entries
-    this.recentFoodEntries.forEach(e => {
-      const date = this.formatDateForExport(e.timestamp);
-      rows.push(`Jedlo,${date},${e.name},${e.calories} kcal,"P:${e.protein || 0}g C:${e.carbs || 0}g T:${e.fats || 0}g"`);
-    });
-
-    // Workout entries
-    this.recentWorkoutEntries.forEach(e => {
-      const date = this.formatDateForExport(e.timestamp);
-      rows.push(`Tréning,${date},${e.type},${e.duration} min,${e.intensity || ''}`);
-    });
-
-    // Weight entries
-    this.recentWeightEntries.forEach(e => {
-      const date = this.formatDateForExport(e.timestamp);
-      rows.push(`Váha,${date},-,${e.weight} kg,-`);
-    });
-
-    // Mood entries
-    this.recentMoodEntries.forEach(e => {
-      const date = this.formatDateForExport(e.timestamp);
-      rows.push(`Nálada,${date},-,${e.score}/10,${e.note || ''}`);
-    });
-
-    // Sleep entries
-    this.recentSleepEntries.forEach(e => {
-      const date = this.formatDateForExport(e.timestamp);
-      rows.push(`Spánok,${date},-,${e.hours} h,${e.quality || ''}`);
-    });
-
-    // Stress entries
-    this.recentStressEntries.forEach(e => {
-      const date = this.formatDateForExport(e.timestamp);
-      rows.push(`Stres,${date},-,${e.level}/10,${e.source || ''}`);
-    });
-
-    // Download
-    const csvContent = rows.join('\n');
-    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\ufeff' + toCsv(rows)], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `fitmind-export-${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `fitmind-export-${csvDay(new Date())}.csv`;
     link.click();
-  }
-
-  formatDateForExport(timestamp: any): string {
-    if (!timestamp) return '';
-    let date: Date;
-    if (timestamp.toDate) {
-      date = timestamp.toDate();
-    } else if (timestamp.seconds) {
-      date = new Date(timestamp.seconds * 1000);
-    } else {
-      date = new Date(timestamp);
-    }
-    return date.toISOString().split('T')[0];
   }
 
   resendVerificationEmail(): void {
@@ -248,6 +222,9 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
           // so the dashboard shows the same daily target as the coach and the meal plan
           this.applyContext({ profile, entries: { ...EMPTY_ENTRIES }, now: new Date() });
           this.loadContext();
+        } else {
+          // účet bez profilu (nedokončená registrácia): bez neho nie je z čoho rátať ciele
+          this.router.navigate(['/complete-profile']);
         }
       },
       error: () => {
@@ -318,41 +295,52 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
 
   /** Zvolené obdobie. Graf dní má aspoň týždeň, vlastný rozsah presne toľko, koľko si vybral. */
   get period(): Period {
-    if (this.selectedPeriod === 'custom' && this.customDateFrom && this.customDateTo) {
+    if (this.applied === 'custom' && this.customDateFrom && this.customDateTo) {
       return customPeriod(new Date(this.customDateFrom), new Date(this.customDateTo));
     }
-    const days = this.periodOptions.find(o => o.id === this.selectedPeriod)?.days || 7;
+    const days = this.periodOptions.find(o => o.id === this.applied)?.days || 7;
     return { days, length: Math.max(7, days), until: null };
   }
 
   // Zmena obdobia
   onPeriodChange(period: string): void {
-    this.selectedPeriod = period as any;
+    this.selectedPeriod = period as PeriodId;
     setTimeout(() => this.movePeriodPill(true));
 
     if (period === 'custom') {
+      this.draftFrom = this.customDateFrom;
+      this.draftTo = this.customDateTo;
       this.showCustomDatePicker = true;
     } else {
       this.showCustomDatePicker = false;
+      this.applied = this.selectedPeriod;
       this.refreshAllData();
     }
   }
 
   // Aplikovať vlastný rozsah dátumov
   applyCustomDateRange(): void {
-    if (this.customDateFrom && this.customDateTo) {
-      const range = limitRange(new Date(this.customDateFrom), new Date(this.customDateTo));
-      this.customDateFrom = range.from;
-      this.customDateTo = range.to;
-      if (range.shortened) this.notify.ok(`Naraz sa dá zobraziť najviac ${MAX_DAYS} dní, začiatok som posunul.`);
-      this.showCustomDatePicker = false;
-      this.refreshAllData();
+    // nečitateľný dátum dá pole ako null, takisto prázdne pole
+    if (!this.draftFrom || !this.draftTo) {
+      this.notify.error('Vyplň oba dátumy, napríklad 6. 12. 2026.');
+      return;
     }
+    if (this.draftFrom > this.draftTo) {
+      this.notify.error('Dátum „Od“ je neskôr ako „Do“. Prehoď ich.');
+      return;
+    }
+    const range = limitRange(this.draftFrom, this.draftTo);
+    this.customDateFrom = range.from;
+    this.customDateTo = range.to;
+    this.applied = 'custom';
+    if (range.shortened) this.notify.ok(`Naraz sa dá zobraziť najviac ${MAX_DAYS} dní, začiatok som posunul.`);
+    this.showCustomDatePicker = false;
+    this.refreshAllData();
   }
 
   // Získaj popis aktuálneho obdobia
   getPeriodLabel(): string {
-    const opt = this.periodOptions.find(o => o.id === this.selectedPeriod);
+    const opt = this.periodOptions.find(o => o.id === this.applied);
     if (opt && opt.id !== 'custom') return opt.label;
     if (this.customDateFrom && this.customDateTo) {
       const from = new Date(this.customDateFrom).toLocaleDateString('sk-SK');
@@ -368,7 +356,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   get chartCards() {
     const period = this.getPeriodLabel();
     return [
-      { key: 'days', icon: 'bar_chart', title: 'Kalórie po dňoch', period: this.selectedPeriod === 'today' ? '7 dní' : period, option: this.daysChart, detail: 'food' as const, count: this.recentFoodEntries.length, wide: true, average: this.dayAverage, empty: 'Zapíš prvé jedlo a uvidíš, ako sa darí držať denný cieľ.' },
+      { key: 'days', icon: 'bar_chart', title: 'Kalórie po dňoch', period: this.applied === 'today' ? '7 dní' : period, option: this.daysChart, detail: 'food' as const, count: this.recentFoodEntries.length, wide: true, average: this.dayAverage, empty: 'Zapíš prvé jedlo a uvidíš, ako sa darí držať denný cieľ.' },
       { key: 'meals', icon: 'restaurant', title: 'Kalórie podľa jedla', period, option: this.caloriesChart, detail: 'food' as const, count: this.recentFoodEntries.length, empty: 'Zapíš prvé jedlo a uvidíš, ako sa kalórie delia medzi raňajky, obed a večeru.' },
       { key: 'category', icon: 'local_drink', title: 'Jedlo a nápoje', period, option: this.calorieCategoryChart, detail: 'food' as const, count: this.recentFoodEntries.length, empty: 'Pomer kalórií z jedla a z nápojov sa ukáže po prvom zázname.' },
       { key: 'exercise', icon: 'fitness_center', title: 'Cvičenie podľa typu', period, option: this.exerciseChart, detail: 'exercise' as const, count: this.recentWorkoutEntries.length, empty: 'Zapíš tréning a uvidíš, koľko minút dávaš kardiu, sile či strečingu.' },
@@ -462,13 +450,13 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     });
 
     // 5. Posledné záznamy - Jedlo
-    this.chartsService.getEntries(this.userId, 'food', days, 100, until).subscribe({
+    this.chartsService.getEntries(this.userId, 'food', days, ENTRY_LIMIT, until).subscribe({
       next: (entries: any) => { this.recentFoodEntries = entries; checkDone(); },
       error: () => checkDone()
     });
 
     // 6. Posledné záznamy - Cvičenie
-    this.chartsService.getEntries(this.userId, 'exercise', days, 100, until).subscribe({
+    this.chartsService.getEntries(this.userId, 'exercise', days, ENTRY_LIMIT, until).subscribe({
       next: (entries: any) => { this.recentWorkoutEntries = entries; checkDone(); },
       error: () => checkDone()
     });
@@ -487,10 +475,11 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   // Načítaj zvyšné záznamy na pozadí. Váha, nálada a stres majú pevné obdobie, ktoré píše ich karta.
   loadRemainingEntries(): void {
     const { days, until } = this.period;
-    this.chartsService.getEntries(this.userId, 'weight', 90).subscribe((res: any) => this.recentWeightEntries = res);
-    this.chartsService.getEntries(this.userId, 'mood', 30).subscribe((res: any) => this.recentMoodEntries = res);
-    this.chartsService.getEntries(this.userId, 'sleep', days, 100, until).subscribe((res: any) => this.recentSleepEntries = res);
-    this.chartsService.getEntries(this.userId, 'stress', 30).subscribe((res: any) => this.recentStressEntries = res);
+    this.chartsService.getEntries(this.userId, 'weight', 90, ENTRY_LIMIT).subscribe((res: any) => this.recentWeightEntries = res);
+    this.chartsService.getEntries(this.userId, 'mood', 30, ENTRY_LIMIT).subscribe((res: any) => this.recentMoodEntries = res);
+    this.chartsService.getEntries(this.userId, 'sleep', days, ENTRY_LIMIT, until).subscribe((res: any) => this.recentSleepEntries = res);
+    this.chartsService.getEntries(this.userId, 'stress', 30, ENTRY_LIMIT).subscribe((res: any) => this.recentStressEntries = res);
+    this.chartsService.getEntries(this.userId, 'food', 30, 60).subscribe((res: any) => this.latestFood = res);
   }
 
   // Načítaj zvyšné grafy (Váha, Nálada, Stres, Spánok) na pozadí
@@ -540,6 +529,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   // Otvor detail panel pre konkrétny typ
   openDetailsPanel(type: 'food' | 'exercise' | 'weight' | 'mood' | 'sleep' | 'stress'): void {
     this.selectedDetailType = type;
+    this.panelLimit = PANEL_STEP;
     this.showDetailsPanel = true;
   }
 
@@ -549,53 +539,27 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     this.selectedDetailType = null;
   }
 
-  private entryToDate(timestamp: any): Date | null {
-    if (!timestamp) return null;
-    try {
-      if (timestamp.toDate) return timestamp.toDate();
-      if (timestamp.seconds) return new Date(timestamp.seconds * 1000);
-      return new Date(timestamp);
-    } catch { return null; }
+  /** Esc zavrie panel, ale nie vtedy, keď ním človek zatvára potvrdenie nad panelom. */
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (this.showDetailsPanel && !event.defaultPrevented && !this.dialog.openDialogs.length) this.closeDetailsPanel();
   }
 
-  private dateToStr(d: Date): string {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
+  showMoreEntries(): void { this.panelLimit += PANEL_STEP; }
 
-  private filterEntriesByDate(entries: any[]): any[] {
-    if (this.selectedPeriod === 'today') {
-      const todayStr = this.dateToStr(new Date());
-      return entries.filter(e => {
-        const d = this.entryToDate(e.timestamp);
-        return d ? this.dateToStr(d) === todayStr : true;
-      });
-    }
-    if (this.selectedPeriod === 'custom' && this.customDateFrom && this.customDateTo) {
-      const from = new Date(this.customDateFrom);
-      from.setHours(0, 0, 0, 0);
-      const to = new Date(this.customDateTo);
-      to.setHours(23, 59, 59, 999);
-      return entries.filter(e => {
-        const d = this.entryToDate(e.timestamp);
-        return d ? d >= from && d <= to : true;
-      });
-    }
-    return entries;
-  }
 
   // Získaj záznamy pre aktuálne vybraný typ
+  // Každý zoznam je už načítaný za obdobie, ktoré píše jeho karta, preto sa tu nič nefiltruje.
   getSelectedEntries(): any[] {
-    let entries: any[] = [];
     switch (this.selectedDetailType) {
-      case 'food':     entries = this.recentFoodEntries; break;
-      case 'exercise': entries = this.recentWorkoutEntries; break;
-      case 'weight':   entries = this.recentWeightEntries; break;
-      case 'mood':     entries = this.recentMoodEntries; break;
-      case 'sleep':    entries = this.recentSleepEntries; break;
-      case 'stress':   entries = this.recentStressEntries; break;
+      case 'food':     return this.recentFoodEntries;
+      case 'exercise': return this.recentWorkoutEntries;
+      case 'weight':   return this.recentWeightEntries;
+      case 'mood':     return this.recentMoodEntries;
+      case 'sleep':    return this.recentSleepEntries;
+      case 'stress':   return this.recentStressEntries;
       default: return [];
     }
-    return this.filterEntriesByDate(entries);
   }
 
   // Získaj názov pre aktuálne vybraný typ
@@ -624,6 +588,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     ).subscribe({
       next: () => {
         this.notify.ok('Záznam je vymazaný.');
+        this.panelClose?.nativeElement.focus(); // tlačidlo, z ktorého sa mazalo, zmizne aj so záznamom
         this.onDiaryChange();
       },
       error: () => this.notify.error('Záznam sa nepodarilo vymazať. Skús to znova.')

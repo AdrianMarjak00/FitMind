@@ -26,9 +26,12 @@
     bottom: 0;
     z-index: 1000;
     transform: translateX(-100%);
+    // zatvorený panel nesmie dostať fokus z klávesnice
+    visibility: hidden;
 
     &.open {
       transform: translateX(0);
+      visibility: visible;
       box-shadow: 10px 0 30px rgba(0, 0, 0, 0.8);
     }
   }
@@ -74,6 +77,8 @@
     }
 
     .mobile-close {
+      display: none;
+      @media (max-width: 950px) { display: inline-flex; align-items: center; justify-content: center; }
       background: none;
       border: none;
       color: $ink;
@@ -90,7 +95,7 @@
     .no-conversations {
       text-align: center;
       padding: 2rem 1rem;
-      color: $faint;
+      color: $muted;
 
       p {
         margin-bottom: 1rem;
@@ -113,16 +118,33 @@
     }
 
     .history-item {
-      padding: 0.8rem;
+      padding-right: 0.8rem;
       border-radius: 12px;
       margin-bottom: 0.5rem;
       display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      cursor: pointer;
+      align-items: center;
+      gap: 4px;
       border: 1px solid transparent;
       transition: 0.2s;
       position: relative;
+
+      .open-conv-btn {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 0.8rem 0 0.8rem 0.8rem;
+        background: none;
+        border: none;
+        border-radius: 12px;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      &:focus-within .delete-conv-btn { opacity: 1; }
 
       &:hover:not(.disabled) {
         background: rgba(255, 255, 255, 0.05);
@@ -160,12 +182,13 @@
         min-width: 0;
 
         small {
-          color: $faint;
+          color: $muted;
           font-size: 0.7rem;
           display: block;
         }
 
-        p {
+        .item-title {
+          display: block;
           margin: 0.2rem 0;
           font-size: 0.85rem;
           white-space: nowrap;

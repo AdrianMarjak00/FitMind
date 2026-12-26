@@ -55,6 +55,8 @@ class DemoDataService {
 
   async saveDiet(_uid: string, list: string[]): Promise<void> { this.profile.dietaryRestrictions = list; }
 
+  async saveProfileFields(_uid: string, fields: Record<string, unknown>): Promise<void> { Object.assign(this.profile, fields); }
+
   async getCustomFoods() { return [...this.foods]; }
   async saveCustomFood(_uid: string, food: CustomFood) { this.foods.push(food); }
 
@@ -97,6 +99,8 @@ class DemoAuthService {
   getCurrentUser(): Observable<any> { return of(DEMO_USER); }
   isAdmin() { return of(false); }
   logout(): Observable<void> { leaveDemo('/'); return EMPTY; }
+  async forgetDevice() { /* v ukážke sa nič neukladá */ }
+  checkUserHasProfile() { return of(true); }
   isEmailVerified() { return true; }
   sendVerificationEmail() { return EMPTY; }
   needsPassword() { return false; }

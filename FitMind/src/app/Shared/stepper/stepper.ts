@@ -1,18 +1,18 @@
 import { Component, input, model } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
+import { parseNumber } from './parse-number';
 
 /** Číslo s tlačidlami − a +. Na telefóne rýchlejšie než klávesnica, no písať sa dá tiež. */
 @Component({
   selector: 'app-stepper',
   standalone: true,
-  imports: [FormsModule, MatIconModule],
+  imports: [MatIconModule],
   template: `
     <button type="button" (click)="move(-1)" [disabled]="value() <= min()" [attr.aria-label]="'Ubrať, ' + label()"><mat-icon aria-hidden="true">remove</mat-icon></button>
     <label>
       <span class="visually-hidden">{{ label() }}</span>
       <input type="text" [attr.inputmode]="step() < 1 ? 'decimal' : 'numeric'" autocomplete="off" [size]="4"
-        [ngModel]="text()" [ngModelOptions]="{ standalone: true, updateOn: 'blur' }" (ngModelChange)="typed($event)"
+        [value]="text()" (blur)="typed($any($event.target))"
         (focus)="$any($event.target).select()" (keydown.enter)="$any($event.target).blur()">
       <span class="unit" aria-hidden="true">{{ unit() }}</span>
     </label>
@@ -47,10 +47,11 @@ export class Stepper {
     this.set(next);
   }
 
-  typed(raw: string): void {
-    const n = parseFloat(String(raw).replace(',', '.'));
-    if (Number.isFinite(n)) this.set(n);
-    else this.value.set(this.value());
+  typed(field: HTMLInputElement): void {
+    if (field.value === this.text()) return;
+    const n = parseNumber(field.value);
+    if (n !== null) this.set(n);
+    field.value = this.text(); // pole vždy ukáže to, čo sa naozaj uloží
   }
 
   private set(n: number): void {

@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { AuthService } from '../../services/auth.service';
+import { authError, isEmail } from '../../services/account-check';
 import { isNativeApp } from '../../services/native';
 
 @Component({
@@ -34,6 +35,7 @@ export class LoginComponent {
   successMsg = '';
   isLoading = false;
   isResetMode = false;
+  hidePassword = true;
   /** Prihlásenie cez Google potrebuje v natívnej appke vlastnú konfiguráciu – zatiaľ len na webe. */
   readonly socialLogin = !isNativeApp;
 
@@ -49,24 +51,22 @@ export class LoginComponent {
   }
 
   login(): void {
-    this.errorMsg = '';
+    this.errorMsg = !this.email.trim() || !this.password ? 'Vyplň e-mail aj heslo.' : isEmail(this.email) ? '' : 'E-mail nemá správny tvar.';
+    if (this.errorMsg) return;
     this.isLoading = true;
 
-    this.auth.login(this.email, this.password).subscribe({
-      next: () => {
+    this.auth.login(this.email.trim(), this.password).subscribe({
+      next: user => this.enter(user),
+      error: err => {
         this.isLoading = false;
-        this.router.navigate(['/dashboard']);
-      },
-      error: () => {
-        this.isLoading = false;
-        this.errorMsg = 'Nesprávny e-mail alebo heslo.';
+        this.errorMsg = authError(err, 'Nesprávny e-mail alebo heslo.');
       }
     });
   }
 
   resetPassword(): void {
-    if (!this.email) {
-      this.errorMsg = 'Zadajte e-mailovú adresu.';
+    if (!isEmail(this.email)) {
+      this.errorMsg = this.email.trim() ? 'E-mail nemá správny tvar.' : 'Zadaj svoj e-mail.';
       return;
     }
 
@@ -74,14 +74,14 @@ export class LoginComponent {
     this.errorMsg = '';
     this.successMsg = '';
 
-    this.auth.sendPasswordResetEmail(this.email).subscribe({
+    this.auth.sendPasswordResetEmail(this.email.trim()).subscribe({
       next: () => {
         this.isLoading = false;
-        this.successMsg = 'E-mail na resetovanie hesla bol odoslaný.';
+        this.successMsg = 'Ak k tomuto e-mailu existuje účet, poslali sme naň odkaz na nové heslo. Pozri aj spam.';
       },
-      error: () => {
+      error: err => {
         this.isLoading = false;
-        this.errorMsg = 'Chyba pri odosielaní. Skontrolujte e-mailovú adresu.';
+        this.errorMsg = authError(err, 'E-mail sa nepodarilo odoslať. Skús to znova.');
       }
     });
   }
@@ -91,19 +91,16 @@ export class LoginComponent {
     this.isLoading = true;
 
     this.auth.loginWithGoogle().subscribe({
-      next: (user) => this.handleSocialLogin(user),
+      next: user => this.enter(user),
       error: (err) => {
         this.isLoading = false;
-        if (err.code === 'auth/popup-closed-by-user') {
-          this.errorMsg = 'Prihlásenie bolo zrušené.';
-        } else {
-          this.errorMsg = 'Prihlásenie cez Google zlyhalo.';
-        }
+        this.errorMsg = authError(err, 'Prihlásenie cez Google zlyhalo.');
       }
     });
   }
 
-  private handleSocialLogin(user: User): void {
+  /** Po prihlásení: kto ešte nemá profil, najprv ho vyplní. */
+  private enter(user: User): void {
     this.auth.checkUserHasProfile(user.uid).subscribe({
       next: (hasProfile) => {
         this.isLoading = false;
@@ -113,9 +110,10 @@ export class LoginComponent {
           this.router.navigate(['/complete-profile']);
         }
       },
+      // profil sa nedal overiť: prihlásený už je, chýbajúci profil si appka vypýta neskôr
       error: () => {
         this.isLoading = false;
-        this.router.navigate(['/complete-profile']);
+        this.router.navigate(['/dashboard']);
       }
     });
   }

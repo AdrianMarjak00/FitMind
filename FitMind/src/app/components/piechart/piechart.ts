@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { NgxEchartsModule } from 'ngx-echarts';
 import { StatsService } from '../../services/stats.service';
 import { Stats } from '../../models/stats.interface';
+import { isEmptyChart, pieChart } from '../dashboard/dashboard-charts';
 
 @Component({
   selector: 'app-graph',
@@ -11,49 +12,30 @@ import { Stats } from '../../models/stats.interface';
   styleUrls: ['./piechart.scss'],
 })
 export class Piechart implements OnInit {
-  
   chartOptions: any = {};
   loading = true;
+  failed = false;
+  isEmptyChart = isEmptyChart;
 
   constructor(private statsService: StatsService) {}
 
   ngOnInit(): void {
-    // FIX: Using getOverallStats() as defined in stats.service.ts
-    this.statsService.getOverallStats().subscribe((data: Stats[]) => {
-      this.setChartOptions(data);
-      this.loading = false;
+    this.statsService.getOverallStats().subscribe({
+      next: data => {
+        this.setChartOptions(data);
+        this.loading = false;
+      },
+      error: () => {
+        this.failed = true;
+        this.loading = false;
+      }
     });
   }
 
-  setChartOptions(data: Stats[]) {
-    this.chartOptions = {
-      tooltip: {
-        trigger: 'item'
-      },
-      legend: {
-        top: 'bottom'
-      },
-      series: [
-        {
-          name: 'Pie Stats',
-          type: 'pie',
-          radius: ['40%', '70%'],
-          avoidLabelOverlap: false,
-          itemStyle: {
-            borderRadius: 10,
-            borderColor: '#000',
-            borderWidth: 2
-          },
-          label: {
-            show: true,
-            formatter: '{b}: {c}'
-          },
-          emphasis: {
-            scale: true
-          },
-          data: data
-        }
-      ]
-    };
+  /** Rovnaký prstenec ako na prehľade: farby z témy a hodnoty v legende, nič sa neoreže. */
+  setChartOptions(data: Stats[]): void {
+    const totals: Record<string, number> = {};
+    for (const row of data) totals[row.name] = (totals[row.name] || 0) + (Number(row.value) || 0);
+    this.chartOptions = pieChart(totals, 'Štatistiky používateľov', '');
   }
 }

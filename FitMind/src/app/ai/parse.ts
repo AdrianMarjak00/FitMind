@@ -12,7 +12,9 @@ export type EngineAction =
   /** Zapamätaj si nové jedlo, aby ho tréner nabudúce poznal. */
   | { kind: 'learn'; food: CustomFood }
   /** Zapamätaj si, čo človek nesmie alebo nechce jesť (celý nový zoznam do profilu). */
-  | { kind: 'diet'; list: string[] };
+  | { kind: 'diet'; list: string[] }
+  /** Dopíš do profilu, čo má platiť aj v ďalších rozhovoroch (tehotenstvo, dojčenie). */
+  | { kind: 'profile'; fields: Record<string, unknown> };
 
 export interface EngineResult {
   text: string;
@@ -30,6 +32,8 @@ export interface EngineResult {
   pending?: PendingFood;
   /** O čom bola reč, aby sa dalo nadviazať („a koľko má bielkovín?“). */
   memory?: Memory;
+  /** Čo bolo v denníku pred opravou, aby „vráť späť“ vrátilo pôvodné množstvo. */
+  replaced?: Array<{ type: EntryType; data: any }>;
 }
 
 // ------------------------------------------------------------

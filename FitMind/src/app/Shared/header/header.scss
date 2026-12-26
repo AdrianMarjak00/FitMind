@@ -182,6 +182,7 @@
   max-width: 320px;
   background: $bg;
   height: 100%;
+  overflow-y: auto;
   padding: calc(16px + var(--fm-safe-top)) 24px 24px;
   border-left: 1px solid $line;
   animation: slideIn 0.3s $ease-out;

@@ -10,6 +10,7 @@ import { initNativeShell } from './services/native';
 import { InstallService } from './services/install.service';
 import { DemoBar } from './Shared/demo-bar/demo-bar';
 import { isDemo } from './demo/demo-mode';
+import { NotifyService } from './services/notify.service';
 
 @Component({
   selector: 'app-root',
@@ -22,6 +23,9 @@ export class App implements OnInit {
   protected readonly title = signal('FitMind');
   private router = inject(Router);
   private auth = inject(AuthService);
+  private notify = inject(NotifyService);
+  /** Komu sme už overili, že má vyplnený profil. */
+  private ready = '';
   /** Prihlásený používateľ dostane na mobile spodnú navigáciu ako v appke. */
   protected readonly signedIn = signal(false);
   protected readonly isDemo = isDemo;
@@ -32,10 +36,23 @@ export class App implements OnInit {
     effect(() => document.body.classList.toggle('has-bottom-nav', this.signedIn()));
   }
 
+  private uid = '';
+
+  /** Účet bez profilu (prerušená registrácia, prvé prihlásenie cez Google) by v appke videl len prázdne čísla. */
+  private needProfile() {
+    const uid = this.uid;
+    if (!uid || uid === this.ready || !/^\/(?:dashboard|ai-chat|jedalnicek|training|settings)/.test(this.router.url)) return;
+    this.auth.checkUserHasProfile(uid).subscribe({
+      next: has => { if (has) this.ready = uid; else if (uid === this.uid) this.router.navigate(['/complete-profile']); },
+      error: () => { /* bez siete sa to overí nabudúce */ }
+    });
+  }
+
   ngOnInit() {
     initNativeShell();
     document.body.classList.toggle('is-demo', isDemo);
-    this.auth.getCurrentUser().subscribe(user => this.signedIn.set(!!user));
+    this.auth.getCurrentUser().subscribe(user => { this.signedIn.set(!!user); this.uid = user?.uid || ''; this.needProfile(); });
+    window.addEventListener('offline', () => this.signedIn() && !isDemo && this.notify.ok('Si bez internetu. Zápisy ostanú v zariadení a odošlú sa po pripojení.'));
 
     // Toto poistí scroll nahor pri každej úspešnej zmene URL
     this.router.events.pipe(
@@ -46,6 +63,7 @@ export class App implements OnInit {
         left: 0,
         behavior: 'instant' // 'instant' zabezpečí okamžitý skok bez animácie
       });
+      this.needProfile();
     });
   }
 }

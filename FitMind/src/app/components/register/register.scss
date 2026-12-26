@@ -310,5 +310,7 @@
 
   .button-group {
     flex-direction: column;
+    // v stĺpci by flex: 1 stlačil výšku tlačidla
+    button { flex: none; width: 100%; }
   }
 }
