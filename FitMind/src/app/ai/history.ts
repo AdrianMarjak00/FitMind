@@ -644,6 +644,8 @@ export function answerHistory(message: string, ctx: CoachContext, question: bool
   if (/\b(?:vah[auy]|vahou|kila)\b.*\b(?:meni|menila|vyvija\w*|klesa\w*|stupa\w*|hybe|trend\w*|vyvoj\w*)\b|\b(?:meni|menila|vyvija\w*|hybe|vyvoj\w*|trend\w*)\b.*\bvah/.test(t) && !/\bpreco\b/.test(t)) {
     return result(weightTrend(ctx, range?.from ?? 30), { metric: 'weight', mode: 'day' });
   }
+  // "schudol som?" sa pýta na vlastnú váhu, nie na rady
+  if (/^(?:(?:a|tak|no|uz|ci) )*(?:som )?(?:uz )?(?:schudol|schudla|pribral|pribrala|zhodil|zhodila)(?: som)?(?: (?:uz|teda|dnes|nieco|vobec))*$/.test(t)) return { firm: true, ...result(weightTrend(ctx, 30), { metric: 'weight', mode: 'day' }) };
   if (/\bkolko\b.*\b(?:schudol|schudla|pribral|pribrala|zhodil|zhodila|nabral|nabrala|dole)\b|\b(?:schudol|schudla|pribral|pribrala) som\b.*\b(?:nejak|vobec|nieco|za)\b/.test(t)) {
     return result(weightTrend(ctx, range?.from ?? 30), { metric: 'weight', mode: 'day' });
   }

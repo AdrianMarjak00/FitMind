@@ -3,6 +3,10 @@
   
   @if (loading) {
     <p>Načítavam dáta...</p>
+  } @else if (failed) {
+    <p>Štatistiky sa nepodarilo načítať. Skontroluj pripojenie a obnov stránku.</p>
+  } @else if (isEmptyChart(chartOptions)) {
+    <p>Zatiaľ tu nie sú žiadne údaje.</p>
   } @else {
     <div
       echarts

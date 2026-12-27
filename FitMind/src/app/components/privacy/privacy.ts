@@ -19,7 +19,7 @@ import { RouterLink } from '@angular/router';
         <h2>Čo ukladáme</h2>
         <ul>
           <li><strong>Účet:</strong> e-mail, meno a priezvisko. Heslo spravuje Firebase Authentication, my ho nevidíme. Pri prihlásení cez Google dostaneme od Googlu e-mail, meno a odkaz na profilovú fotku.</li>
-          <li><strong>Profil:</strong> vek, pohlavie, výška, váha, cieľ, úroveň aktivity a, ak ich doplníš, zdravotné obmedzenia, spôsob stravovania a fotku.</li>
+          <li><strong>Profil:</strong> vek, pohlavie, výška, váha, cieľ, úroveň aktivity a, ak ich doplníš, zdravotné obmedzenia, spôsob stravovania a fotku. Keď trénerovi napíšeš o tehotenstve, dojčení alebo strate tehotenstva, zapamätá si to, aby ti neznižoval príjem jedla.</li>
           <li><strong>Denník:</strong> jedlo, pohyb, spánok, váha, nálada a stres, ktoré si zapíšeš.</li>
           <li><strong>Rozhovory s trénerom</strong> a jedlá, ktoré si ho naučil.</li>
           <li><strong>Recenzie:</strong> ak nejakú napíšeš, je verejná aj s menom, ktoré k nej uvedieš.</li>
@@ -34,7 +34,7 @@ import { RouterLink } from '@angular/router';
         <p>Obraz z kamery ostáva v zariadení, nikam ho neposielame ani neukladáme. Ak výrobok nie je v našej databáze, pošleme číslo kódu službe <a href="https://world.openfoodfacts.org/privacy" rel="noopener">Open Food Facts</a>. Tá pritom vidí tvoju IP adresu, ale nie to, kto si.</p>
 
         <h2>Reklama a sledovanie</h2>
-        <p>Nemáme reklamy, neposielame údaje na marketing a nepoužívame sledovacie cookies. V zariadení si ukladáme len to, čo treba na prihlásenie, prácu bez internetu a tvoje nastavenia.</p>
+        <p>Nemáme reklamy, neposielame údaje na marketing a nepoužívame sledovacie cookies. V zariadení si ukladáme len to, čo treba na prihlásenie, prácu bez internetu a tvoje nastavenia. Kópia denníka v zariadení sa zmaže, keď sa odhlásiš. Ak sa odhlásiš bez internetu, ostane v ňom, kým sa znova neprihlásiš a tvoje zápisy sa neodošlú.</p>
 
         <h2>Ako dlho</h2>
         <p>Kým máš účet. Keď ho zmažeš, zmaže sa profil, denník, rozhovory aj naučené jedlá. Zo záloh Googlu zmiznú najneskôr do 180 dní.</p>

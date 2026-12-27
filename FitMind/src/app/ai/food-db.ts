@@ -67,7 +67,7 @@ export const FOODS: FoodItem[] = [
   f('Morčacie mäso', 'morcacie prsia|morcacie maso|morcacie|morka', 150, 29, 0, 3, 150),
   f('Hovädzie mäso', 'hovadzie|hovadzie maso|hovadzina|steak|biftek', 220, 26, 0, 13, 150),
   f('Bravčové mäso', 'bravcove|bravcove maso|bravcovina|bravcove karé|panenka|kotleta|bravcova pecienka|pecienka bravcova|pecene bravcove', 250, 25, 0, 16, 150),
-  f('Mleté mäso', 'mlete maso|fasirka|fasirky|karbonatok|karbonatky', 250, 18, 5, 18, 120, { pc: 100 }),
+  f('Mleté mäso', 'mlete maso', 250, 18, 5, 18, 120),
   f('Šunka', 'sunka|sunky', 110, 18, 1.5, 3.5, 40, { pc: 15 }),
   f('Slanina', 'slanina|slaninka', 500, 14, 0.5, 50, 30),
   f('Klobása', 'klobasa|klobasy|klobaska', 330, 15, 1.5, 29, 100, { pc: 100 }),
@@ -101,6 +101,7 @@ export const FOODS: FoodItem[] = [
 
   // --- Hotové jedlá ---
   f('Bryndzové halušky', 'bryndzove halusky|halusky s bryndzou|halusky', 190, 7, 22, 8, 350),
+  f('Halušky ako príloha', 'halusky ako priloha|halusky bez bryndze|varene halusky|mucne halusky|spatzle', 150, 4.8, 29, 1.5, 200),
   f('Pirohy', 'pirohy|bryndzove pirohy', 210, 7, 30, 7, 300),
   f('Guláš', 'gulas|gulasik|hovadzi gulas|bravcovy gulas|perkelt|paprikas', 130, 10, 6, 7.5, 300),
   f('Kapustnica', 'kapustnica', 70, 4, 4, 4.5, 350),
@@ -129,7 +130,7 @@ export const FOODS: FoodItem[] = [
   f('Sendvič', 'sendvic|sendvice|bageta so sunkou|oblozena bageta|oblozeny chlebik|chlebicek', 230, 10, 28, 8.5, 180, { pc: 180 }),
   f('Chlieb s maslom', 'chlieb s maslom|chleba s maslom', 330, 7, 42, 14, 60, { pc: 60 }),
   f('Rožok so šunkou', 'rozok so sunkou|rohlik so sunkou|rohlik se sunkou', 235, 11.5, 33, 6, 85, { pc: 85 }),
-  f('Chlieb so šunkou', 'chlieb so sunkou|chlieb so sunkou a syrom', 250, 12, 32, 8, 90, { pc: 90 }),
+  f('Chlieb so šunkou', 'chlieb so sunkou', 250, 12, 32, 8, 90, { pc: 90 }),
   f('Párky s horčicou a chlebom', 'parky s chlebom', 260, 11, 18, 16, 200),
   f('Fazuľa / strukoviny', 'fazula|fazule|sosovica|cicer|strukoviny|hrach', 120, 8, 20, 0.5, 180),
   f('Tofu', 'tofu', 120, 13, 2, 7, 120),
@@ -179,7 +180,7 @@ export const FOODS: FoodItem[] = [
   f('Cukor', 'cukor', 400, 0, 100, 0, 5, { sd: 5 }),
 
   // --- Doplnky ---
-  f('Proteínový nápoj', 'protak|protaku|protein|proteinovy napoj|proteinovy shake|srvatkovy protein|whey|odmerka proteinu', 390, 78, 7, 6, 30, { pc: 30 }),
+  f('Proteínový nápoj', 'protak|protaku|protein|proteinovy napoj|proteinovy shake|proteinovy drink|protein drink|protein shake|proteinovy koktail|proteinovy koktejl|srvatkovy protein|whey|odmerka proteinu', 390, 78, 7, 6, 30, { pc: 30 }),
   f('Gainer', 'gainer', 380, 25, 62, 3.5, 100),
 
   // --- Nápoje ---
@@ -219,7 +220,7 @@ export const FOODS: FoodItem[] = [
   f('Lokše', 'loksa|lokse|loksi', 200, 4, 35, 5, 100, { pc: 50 }),
   f('Údené mäso', 'udene|udene maso|udenina', 250, 20, 0, 19, 150),
   f('Sekaná', 'sekana|mleta sekana', 240, 15, 8, 17, 150),
-  f('Pečeň', 'pecienka|pecienky|kuracia pecen|kuracie pecienky|bravcova pecen|hovadzia pecen', 170, 25, 1, 7, 150),
+  f('Pečeň', 'pecienka|pecienky|pecienok|kuracia pecienka|kuracie pecienky|bravcova pecienka|hovadzia pecienka|kacacia pecienka|husacia pecienka|telacia pecienka', 170, 25, 1, 7, 150),
   f('Tatarský biftek', 'tatarsky biftek|tatarak', 180, 18, 2, 11, 150),
   f('Hrianka', 'hrianka|hrianky', 330, 8, 45, 13, 40, { pc: 40 }),
   f('Langoš', 'langos|langose', 300, 7, 38, 13, 180, { pc: 180 }),
@@ -237,7 +238,7 @@ export const FOODS: FoodItem[] = [
   f('Big Mac', 'big mac|bigmac|whopper|dvojity burger', 240, 12, 20, 12, 215, { pc: 215 }),
   f('Krevety', 'krevety|morske plody', 100, 20, 1, 1.5, 120, { pc: 12 }),
   f('Treska v majonéze', 'treska v majoneze|treska s majonezou|parizsky salat|vlassky salat', 220, 8, 5, 19, 140, { pc: 140 }),
-  f('Nátierka', 'natierka|vajickova natierka|pastetka|pasteta|bryndzova natierka', 280, 9, 3, 26, 40),
+  f('Nátierka', 'natierka|vajickova natierka|vajcova natierka|cesnakova natierka|syrova natierka|liptovska natierka|avokadova pomazanka|pomazanka|pastetka|pasteta|bryndzova natierka', 280, 9, 3, 26, 40),
   f('Ovocný šalát', 'ovocny salat|ovocie', 60, 0.7, 14, 0.2, 200),
   f('Uhorkový šalát', 'uhorkovy salat|kapustovy salat|cviklovy salat|mrkvovy salat|kysla kapusta', 35, 0.8, 7, 0.3, 150),
   f('Müsli tyčinka', 'musli tycinka|cerealna tycinka|flapjack', 420, 6, 65, 14, 30, { pc: 30 }),

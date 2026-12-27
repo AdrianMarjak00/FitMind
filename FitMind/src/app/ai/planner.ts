@@ -1,4 +1,5 @@
-import { CoachContext, GOAL_SK } from './context';
+import { CoachContext, GOAL_SK, careful } from './context';
+import { healthOf } from './health';
 
 // ============================================================
 // TRÉNINGOVÝ PLÁN
@@ -96,6 +97,40 @@ const BLOCKS: Record<string, { name: string; focus: string; items: PlanExercise[
   }
 };
 
+// Pokojný plán: bez ťažkých váh, skokov, zadržiavania dychu a ľahu na bruchu či dlho na chrbte
+const GENTLE: Record<string, { name: string; focus: string; items: PlanExercise[] }> = {
+  walk: {
+    name: 'Chôdza', focus: 'Pokojná vytrvalosť',
+    items: [ex('Prechádzka alebo plávanie', '20–30 min, v tempe, pri ktorom sa dá rozprávať'), ex('Uvoľnenie ramien a bokov', '5 min')]
+  },
+  light: {
+    name: 'Ľahká sila', focus: 'Vlastná váha a guma',
+    items: [
+      ex('Podrep k stoličke', '2 × 8–10'), ex('Kliky o stenu', '2 × 8–10'),
+      ex('Príťahy gumy v sede', '2 × 10'), ex('Výpony na lýtka s oporou', '2 × 12')
+    ]
+  },
+  loosen: {
+    name: 'Mobilita', focus: 'Držanie tela a dych',
+    items: [ex('Mačací chrbát na štyroch', '2 × 8'), ex('Krúženie ramenami a bokmi', '5 min'), ex('Pokojné dýchanie v sede', '5 min')]
+  }
+};
+
+const GENTLE_WEEK: Record<number, Array<[number, string]>> = {
+  3: [[0, 'walk'], [2, 'light'], [4, 'loosen']],
+  4: [[0, 'walk'], [1, 'light'], [3, 'walk'], [5, 'loosen']],
+  5: [[0, 'walk'], [1, 'light'], [2, 'walk'], [4, 'loosen'], [5, 'walk']]
+};
+
+/** Komu by bežný plán mohol uškodiť, dostane pokojný a hneď hore sa dozvie prečo. */
+const GENTLE_FOR: Record<string, { title: string; note: string }> = {
+  pregnant: { title: 'v tehotenstve', note: 'Skôr než začneš, ukáž ho svojmu gynekológovi. Pri krvácaní, bolesti brucha, závrate alebo dýchavičnosti prestaň a hneď mu zavolaj.' },
+  recovering: { title: 'pokojný návrat', note: 'Začni, až keď ti to povolí lekár, a iba toľko, koľko ti robí dobre.' },
+  nursing: { title: 'po pôrode', note: 'Začni po kontrole u gynekológa, po cisárskom reze ešte opatrnejšie. Keď niečo bolí alebo krvácaš, prestaň a zavolaj mu.' },
+  eating: { title: 'pokojný pohyb', note: 'Tu nejde o spaľovanie. Koľko pohybu je pre teba teraz dobré, dohodni s lekárom alebo terapeutom.' },
+  heart: { title: 'šetrný k srdcu', note: 'Koľko môžeš cvičiť, ti musí povedať tvoj lekár. Pri bolesti na hrudi, závrate alebo dýchavičnosti prestaň a volaj 155.' }
+};
+
 const WEEK = ['Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota', 'Nedeľa'];
 
 const SCHEDULES: Record<string, Record<number, Array<[number, string]>>> = {
@@ -127,9 +162,24 @@ const DAYS_BY_ACTIVITY: Record<string, number> = {
 
 /** Zostaví týždenný plán podľa cieľa a úrovne aktivity z profilu. */
 export function buildWorkoutPlan(ctx: CoachContext, daysOverride?: number): WorkoutPlan {
-  const goal: string = SCHEDULES[ctx.profile?.fitnessGoal] ? ctx.profile.fitnessGoal : 'maintain';
+  let goal: string = SCHEDULES[ctx.profile?.fitnessGoal] ? ctx.profile.fitnessGoal : 'maintain';
   let days = daysOverride || DAYS_BY_ACTIVITY[ctx.profile?.activityLevel] || 3;
   days = Math.min(5, Math.max(3, Math.round(days)));
+
+  const why = careful(ctx), ill = healthOf(ctx.profile, ctx.health || ctx.memory?.health);
+  const gentle = GENTLE_FOR[ill.has('heart') && (!why || why === 'minor' || why === 'thin') ? 'heart' : why || ''];
+  const often = `${days} ${days >= 5 ? 'tréningov' : 'tréningy'} týždenne, ostatné dni sú oddych alebo ľahká prechádzka.`;
+  if (gentle) {
+    return {
+      title: `Tréningový plán: ${gentle.title}`,
+      summary: `${gentle.note} ${days} ${days >= 5 ? 'krátkych dávok' : 'krátke dávky'} pohybu týždenne, ostatné dni oddych.`,
+      daysPerWeek: days,
+      days: GENTLE_WEEK[days].map(([dayIndex, key]) => ({ day: WEEK[dayIndex], ...GENTLE[key] })),
+      tips: ['Tempo je správne vtedy, keď pri pohybe vieš hovoriť celými vetami.', 'Pri cvičení nezadržiavaj dych a pi po dúškoch.', 'V deň, keď sa necítiš dobre, vynechaj. Nič tým nepokazíš.']
+    };
+  }
+  // do 18 rokov a pri podváhe sa nechudne, pri vysokom tlaku nie sú vhodné intervaly naplno
+  if (goal === 'lose_weight' && (why || ill.has('pressure'))) goal = why ? 'maintain' : 'improve_health';
 
   const schedule = SCHEDULES[goal][days];
   const tips: Record<string, string[]> = {
@@ -155,7 +205,7 @@ export function buildWorkoutPlan(ctx: CoachContext, daysOverride?: number): Work
 
   return {
     title: `Tréningový plán: ${GOAL_SK[goal]}`,
-    summary: `${days} ${days >= 5 ? 'tréningov' : 'tréningy'} týždenne, ostatné dni sú oddych alebo ľahká prechádzka.`,
+    summary: often,
     daysPerWeek: days,
     days: schedule.map(([dayIndex, key]) => ({ day: WEEK[dayIndex], ...BLOCKS[key] })),
     tips: [...tips[goal], 'Pred tréningom sa 5–10 minút rozcvič a techniku uprednostni pred váhou.']

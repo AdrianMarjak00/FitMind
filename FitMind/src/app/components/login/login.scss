@@ -10,7 +10,9 @@
 }
 
 .auth-card {
+  box-sizing: border-box;
   width: 100%;
+  min-width: 0;
   max-width: 420px;
   background: rgba(15, 15, 15, 0.8);
   backdrop-filter: blur(20px);
@@ -60,6 +62,11 @@
   margin-bottom: 0.2rem;
 
   .forgot-link {
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    font: inherit;
     font-size: 0.85rem;
     color: $muted;
     cursor: pointer;
@@ -106,6 +113,7 @@
 }
 
 .error-box, .success-box {
+  mat-icon { flex: none; }
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -161,7 +169,7 @@
 
   span {
     padding: 0 1rem;
-    color: $faint;
+    color: $muted;
     font-size: 0.85rem;
     text-transform: none;
     letter-spacing: normal;

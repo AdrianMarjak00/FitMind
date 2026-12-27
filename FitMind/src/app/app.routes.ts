@@ -1,14 +1,16 @@
 import { Routes } from '@angular/router';
 import { AdminGuard } from '../guards/admin.guard';
 import { AuthGuard } from '../guards/auth.guard';
+import { guestGuard } from '../guards/guest.guard';
+import { environment } from '../environments/environment';
 
 // Každá obrazovka sa sťahuje, až keď ju treba; ostatné si potichu dotiahne PreloadAllModules (app.config.ts).
 export const routes: Routes = [
     // fit-mind.sk/ is the static landing page (landing/index.html); inside the app the root opens the dashboard
     { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     { path: 'ukazka', redirectTo: 'dashboard' },   // ukážka bez registrácie, zapína ju demo/demo-mode.ts
-    { path: 'login', loadComponent: () => import('./components/login/login').then(m => m.LoginComponent) },
-    { path: 'register', loadComponent: () => import('./components/register/register').then(m => m.RegisterComponent) },
+    { path: 'login', loadComponent: () => import('./components/login/login').then(m => m.LoginComponent), canActivate: [guestGuard] },
+    { path: 'register', loadComponent: () => import('./components/register/register').then(m => m.RegisterComponent), canActivate: [guestGuard] },
     { path: 'complete-profile', loadComponent: () => import('./components/complete-profile/complete-profile').then(m => m.CompleteProfileComponent) },
     { path: 'dashboard', loadComponent: () => import('./components/dashboard/dashboard').then(m => m.DashboardComponent), canActivate: [AuthGuard] },
     { path: 'piechart', loadComponent: () => import('./components/piechart/piechart').then(m => m.Piechart), canActivate: [AdminGuard] },
@@ -18,7 +20,10 @@ export const routes: Routes = [
     { path: 'training', loadComponent: () => import('./components/training/training').then(m => m.Training), canActivate: [AuthGuard] },
     { path: 'ai-chat', loadComponent: () => import('./components/ai-chat/ai-chat').then(m => m.AiChatComponent), canActivate: [AuthGuard] },
     { path: 'settings', loadComponent: () => import('./components/settings/settings').then(m => m.SettingsComponent), canActivate: [AuthGuard] },
-    { path: 'payment-success', loadComponent: () => import('./components/payment-success/payment-success').then(m => m.PaymentSuccessComponent), canActivate: [AuthGuard] },
+    // kým sú platby vypnuté, nesmie nič tvrdiť, že platba prebehla
+    environment.paymentsEnabled
+        ? { path: 'payment-success', loadComponent: () => import('./components/payment-success/payment-success').then(m => m.PaymentSuccessComponent), canActivate: [AuthGuard] }
+        : { path: 'payment-success', redirectTo: 'dashboard' },
 
     { path: '**', redirectTo: 'dashboard' }
 ];

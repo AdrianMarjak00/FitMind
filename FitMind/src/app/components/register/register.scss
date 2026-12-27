@@ -215,6 +215,7 @@
   align-items: center;
   gap: 0.7rem;
   font-size: 0.9rem;
+  mat-icon { flex: none; }
 }
 
 // =========================
@@ -310,5 +311,7 @@
 
   .button-group {
     flex-direction: column;
+    // v stĺpci by flex: 1 stlačil výšku tlačidla
+    button { flex: none; width: 100%; }
   }
 }

@@ -1,4 +1,5 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
+import { Component, HostListener, signal, OnInit } from '@angular/core';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +13,7 @@ import { User } from '@angular/fire/auth';
   selector: 'app-header',
   standalone: true,
   imports: [
-    
+    A11yModule,
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
@@ -40,6 +41,9 @@ export class Header implements OnInit {
   toggleMobileMenu(): void {
     this.isMobileMenuOpen.update(state => !state);
   }
+
+  @HostListener('document:keydown.escape')
+  closeMobileMenu(): void { this.isMobileMenuOpen.set(false); }
 
   logout(): void {
     this.authService.logout().subscribe({

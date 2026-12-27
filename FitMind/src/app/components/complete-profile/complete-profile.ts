@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
@@ -9,10 +10,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 
 import { AuthService } from '../../services/auth.service';
 import { UserFitnessService } from '../../services/user-fitness.service';
 import { UserProfile } from '../../models/user-profile.interface';
+import { bmiText, checkBody, checkPerson, cleanProfile } from '../../services/account-check';
 
 @Component({
   selector: 'app-complete-profile',
@@ -28,10 +31,11 @@ import { UserProfile } from '../../models/user-profile.interface';
     MatSelectModule,
     MatFormFieldModule,
     MatIconModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    MatCheckboxModule
   ]
 })
-export class CompleteProfileComponent implements OnInit {
+export class CompleteProfileComponent implements OnInit, OnDestroy {
   currentStep = 1;
   isLoading = false;
   errorMsg = '';
@@ -42,16 +46,14 @@ export class CompleteProfileComponent implements OnInit {
   profile: Partial<UserProfile> = {
     firstName: '',
     lastName: '',
-    age: 25,
-    gender: 'male',
-    height: 170,
-    currentWeight: 70,
-    targetWeight: 65,
     fitnessGoal: 'maintain',
     activityLevel: 'moderate'
   };
 
   medicalConditionsText = '';
+  private loaded = false;
+  private createdAt?: UserProfile['createdAt'];
+  consent = false;
 
   constructor(
     private auth: AuthService,
@@ -59,14 +61,19 @@ export class CompleteProfileComponent implements OnInit {
     private router: Router
   ) {}
 
+  private account?: Subscription;
+
+  ngOnDestroy(): void { this.account?.unsubscribe(); }
+
   ngOnInit(): void {
-    this.auth.getCurrentUser().subscribe(user => {
+    this.account = this.auth.getCurrentUser().subscribe(user => {
       if (!user) {
         this.router.navigate(['/login']);
         return;
       }
       this.userId = user.uid;
       this.userEmail = user.email || '';
+      this.loadExisting();
 
       // Predvyplň meno ak je dostupné z Google/Apple
       if (user.displayName) {
@@ -77,74 +84,55 @@ export class CompleteProfileComponent implements OnInit {
     });
   }
 
+  /** Neúplný profil sa predvyplní, inak by ho uloženie prepísalo. Kto má profil celý, prišiel sem omylom. */
+  private loadExisting(): void {
+    this.userFitnessService.getUserProfile(this.userId).subscribe({
+      next: old => {
+        this.loaded = true;
+        this.errorMsg = '';
+        if (!old) return;
+        if (old.height > 0 && old.age > 0 && old.currentWeight > 0) {
+          if (!this.isLoading) this.router.navigate(['/dashboard']);
+          return;
+        }
+        this.createdAt = old.createdAt;
+        for (const key of ['firstName', 'lastName', 'age', 'gender', 'height', 'currentWeight', 'targetWeight', 'fitnessGoal', 'activityLevel'] as const) {
+          if (old[key]) this.profile = { ...this.profile, [key]: old[key] };
+        }
+        this.medicalConditionsText = [old.medicalConditions || []].flat().join(', ');
+      },
+      error: () => { this.errorMsg = 'Profil sa nepodarilo načítať. Skontroluj internet a skús to znova.'; }
+    });
+  }
+
   nextStep(): void {
-    this.errorMsg = '';
-
-    if (this.currentStep === 1) {
-      if (!this.profile.firstName || !this.profile.lastName) {
-        this.errorMsg = 'Vyplň meno a priezvisko.';
-        return;
-      }
-      if ((this.profile.age ?? 0) < 16) {
-        this.errorMsg = 'Účet si môžeš založiť od 16 rokov.';
-        return;
-      }
-    }
-
-    if (this.currentStep < 2) {
-      this.currentStep++;
-    }
+    this.errorMsg = checkPerson(this.profile) || checkBody(this.profile);
+    if (!this.errorMsg) this.currentStep = 2;
   }
 
   previousStep(): void {
-    if (this.currentStep > 1) {
-      this.currentStep--;
-    }
+    this.errorMsg = '';
+    this.currentStep = 1;
   }
 
   calculateBMI(): string {
-    if (this.profile.height && this.profile.currentWeight) {
-      const h = this.profile.height / 100;
-      return (this.profile.currentWeight / (h * h)).toFixed(1);
-    }
-    return '--';
+    return bmiText(this.profile);
   }
 
   saveProfile(): void {
-    this.errorMsg = '';
-
-    if (!this.profile.firstName || !this.profile.lastName) {
-      this.errorMsg = 'Vyplň meno a priezvisko.';
-      return;
-    }
+    if (this.currentStep < 2) return this.nextStep();
+    this.errorMsg = checkPerson(this.profile) || checkBody(this.profile)
+      || (this.consent ? '' : 'Bez súhlasu so spracovaním údajov o zdraví nemôžeme profil uložiť.');
+    if (this.errorMsg || this.isLoading) return;
+    if (!this.loaded) return this.loadExisting();
 
     this.isLoading = true;
-
-    const userProfile: UserProfile = {
-      userId: this.userId,
-      email: this.userEmail.toLowerCase(),
-
-      firstName: this.profile.firstName || '',
-      lastName: this.profile.lastName || '',
-      age: this.profile.age || 0,
-      gender: this.profile.gender || 'male',
-
-      height: this.profile.height || 0,
-      currentWeight: this.profile.currentWeight || 0,
-      targetWeight: this.profile.targetWeight || 0,
-
-      fitnessGoal: this.profile.fitnessGoal || 'maintain',
-      activityLevel: this.profile.activityLevel || 'moderate',
-
-      medicalConditions: this.medicalConditionsText
-        ? this.medicalConditionsText.split(',').map(v => v.trim())
-        : [],
-
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
-
-    this.userFitnessService.createUserProfile(userProfile).subscribe({
+    const now = new Date();
+    this.userFitnessService.createUserProfile({
+      userId: this.userId, email: this.userEmail.toLowerCase(), ...cleanProfile(this.profile),
+      medicalConditions: this.medicalConditionsText.split(',').map(v => v.trim()).filter(Boolean),
+      healthConsentAt: now, createdAt: this.createdAt || now, updatedAt: now
+    }).subscribe({
       next: () => {
         this.isLoading = false;
         this.router.navigate(['/dashboard']);

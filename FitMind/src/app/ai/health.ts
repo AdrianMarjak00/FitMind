@@ -1,15 +1,17 @@
-import { heartTrouble, pregnantMe } from './acute';
+import { heartTrouble, justBorn, pregnantMe } from './acute';
 import { norm } from './text';
 
 /**
  * Zdravotné okolnosti, na ktoré treba myslieť aj o pár správ neskôr:
  * z profilu (zdravotné obmedzenia) a z toho, čo človek napísal v tomto rozhovore.
  */
-export type Health = 'pregnant' | 'nursing' | 'heart' | 'pressure' | 'kidney' | 'diabetes' | 'eating' | 'minor';
+export type Health = 'pregnant' | 'nursing' | 'heart' | 'pressure' | 'kidney' | 'diabetes' | 'eating' | 'minor' | 'recovering';
 
 /** V rozhovore sa pamätá aj vek do 18 („age14“) a to, že človek je na keto diéte („keto“). */
 export const heardAge = (heard: string[] | undefined): number => +((heard || []).map(h => /^age(\d+)$/.exec(h)?.[1]).find(Boolean) || 0);
 const KETO = /\b(?:som|idem|drzim|davam|skusam|mam|zacal\w* som|prechadzam) (?:teraz |uz |stale |momentalne |prisn\w* |na )*(?:keto|low ?carb|nizkosacharid)\w*|\bjem (?:len |teraz )*(?:keto|low ?carb|nizkosacharid)\w*/;
+/** Lieky na cholesterol, pri ktorých prekáža grapefruit. */
+export const STATIN = /\b(?:\w*statin\w*|sortis|crestor|torvacard|liek\w* na (?:\w+ )?cholesterol\w*|tabletk\w* na (?:\w+ )?cholesterol\w*)\b/;
 /** Čo platí pre ďalšie odpovede, hoci to nie je choroba. */
 export function habitsTold(t: string, age: number): string[] {
   const out: string[] = [];
@@ -19,6 +21,7 @@ export function habitsTold(t: string, age: number): string[] {
   if (!OTHER.test(t) && !/\b(?:nemam|neberiem|uz neberiem|dobral\w* som)\b/.test(t)) {
     if (/\b(?:uzivam|beriem|mam|dostal\w*|predpisal\w*) (?:\w+ ){0,3}?antibiotik\w*/.test(t)) out.push('antibiotics');
     if (/\bwarfar\w*/.test(t)) out.push('warfarin');
+    if (/\b(?:beriem|uzivam|mam)\b/.test(t) && STATIN.test(t)) out.push('statin');
     if (/\beuthyrox\w*|\bletrox\w*|\blevotyrox\w*|\bhypotyre\w*/.test(t)) out.push('thyroid');
     if (/\b(?:kramy|menstruaci[aue]|menzes|merina)\b/.test(t) && /\b(?:mam|zacal\w*|dostala|prisl\w*|bol\w*)\b/.test(t) && !/\bmeska|\bvynech|\bnemam/.test(t)) out.push('period');
   }
@@ -40,13 +43,16 @@ export function healthTold(t: string): Health[] {
   const out = RULES.filter(([id, re]) => re.test(t) && (id !== 'pressure' || HIGH.test(t)) && !/\bnemam\b/.test(t)).map(([id]) => id);
   if (heartTrouble(t) && /\b(?:mam|som|mal|mala|po|prekonal\w*|trpim)\b/.test(t)) out.push('heart');
   if (pregnantMe(t)) out.push('pregnant');
-  else if (NURSING.test(t) && !/\bneko?jim\b|\bnedojcim\b/.test(t)) out.push('nursing');
+  else if ((NURSING.test(t) || justBorn(t)) && !/\bneko?jim\b|\bnedojcim\b/.test(t)) out.push('nursing');
   return out;
 }
 
 export function healthOf(profile: any, heard: string[] = []): Set<Health> {
-  const out = new Set<Health>(heard.filter(h => !/^(?:age\d+|keto|antibiotics|warfarin|thyroid|period)$/.test(h)) as Health[]);
+  const out = new Set<Health>(heard.filter(h => !/^(?:age\d+|keto|antibiotics|warfarin|thyroid|period|statin)$/.test(h)) as Health[]);
   if (heardAge(heard)) out.add('minor');
+  // uložené z rozhovoru, platí aj v novom
+  if (profile?.recovering) out.add('recovering');
+  else if (profile?.pregnant) out.add(profile.nursing ? 'nursing' : 'pregnant');
   const lines: any[] = Array.isArray(profile?.medicalConditions) ? profile.medicalConditions : profile?.medicalConditions ? [profile.medicalConditions] : [];
   for (const line of lines) {
     const t = norm(String(line));

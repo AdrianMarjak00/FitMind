@@ -244,17 +244,20 @@ function niceAmount(food: FoodItem, grams: number): { amount: number; pieces?: n
   return { amount: Math.max(step, Math.round(grams / step) * step) };
 }
 
+/** Prílohy: pri vysokom cieli sa dajú pridať viac než mäso či olej. */
+const SIDE = /^(?:ryza|cestovin|zemiak|sladke zemiak|pecene zemiak|chlieb|celozrnny chlieb|ovsene vlock|pohank|kuskus|quinoa|bulgur|tortill|musli|gnocchi|knedl|rozok|bageta|spaget|kukuric)/;
+
 /** Prispôsobí recept kalorickému rozpočtu a spočíta výsledné hodnoty. */
-function scaleRecipe(rec: Recipe, budget: number, label: string): PlannedMeal {
+function scaleRecipe(rec: Recipe, budget: number, label: string, sideMax = 1.6): PlannedMeal {
   const base = recipeKcal(rec);
-  const factor = budget > 0 && base > 0 ? Math.min(1.6, Math.max(0.55, budget / base)) : 1;
+  const factor = budget > 0 && base > 0 ? Math.max(0.55, budget / base) : 1;
   const meal: PlannedMeal = {
     type: rec.type, label, name: rec.name, calories: 0, protein: 0, carbs: 0, fats: 0, ingredients: []
   };
   for (const [name, grams] of rec.items) {
     const food = FOOD_BY_NAME.get(name);
     if (!food) continue;
-    const nice = niceAmount(food, grams * factor);
+    const nice = niceAmount(food, grams * Math.min(SIDE.test(norm(name)) ? sideMax : 1.6, factor));
     const k = nice.amount / 100;
     meal.calories += food.kcal * k;
     meal.protein += food.protein * k;
@@ -308,7 +311,7 @@ function buildDay(
   const pool = allowed(ctx, opts);
   const wantProtein = opts.highProtein || ['lose_weight', 'gain_muscle'].includes(ctx.profile?.fitnessGoal);
   const usedToday = new Set<string>();
-  const meals: PlannedMeal[] = [];
+  const meals: PlannedMeal[] = [], picked: Picked[] = [];
 
   const plan = slots(opts.mealsPerDay || (target >= 2200 ? 5 : 4));
   let spent = 0;
@@ -316,7 +319,7 @@ function buildDay(
     // posledné jedlo dorovná, čo zaokrúhľovanie predtým ubralo alebo pridalo
     const isLast = index === plan.length - 1;
     const fair = target * slot.share;
-    const budget = isLast ? Math.min(fair * 1.25, Math.max(fair * 0.8, target - spent)) : fair;
+    const budget = isLast ? Math.min(fair * 1.25, Math.max(fair * 0.65, target - spent)) : fair;
 
     let candidates = pool.filter(rec => rec.type === slot.type && !usedToday.has(rec.name));
     if (!candidates.length) candidates = pool.filter(rec => !usedToday.has(rec.name));
@@ -340,9 +343,48 @@ function buildDay(
     const meal = scaleRecipe(chosen, budget, slot.label);
     spent += meal.calories;
     meals.push(meal);
+    picked.push({ rec: chosen, budget, meal });
   });
 
-  return sumDay(target, meals, day);
+  return sumDay(target, target - spent > target * NEAR ? fillUp(target, picked, pool, random) : meals, day);
+}
+
+/** O koľko smie byť plán vedľa cieľa, aby sa to ešte dalo nazvať „na cieľ“. */
+const NEAR = 0.05;
+interface Picked { rec: Recipe; budget: number; meal: PlannedMeal; }
+const DAY_ORDER = ['Raňajky', 'Desiata', 'Obed', 'Olovrant', 'Večera', 'Druhá večera'];
+
+/** Vysoký cieľ bežné porcie nenaplnia: najprv väčšie prílohy, potom jedlo navyše. */
+function fillUp(target: number, picked: Picked[], pool: Recipe[], random: () => number): PlannedMeal[] {
+  const total = () => picked.reduce((s, p) => s + p.meal.calories, 0);
+  const grow = () => {
+    for (let step = 0; step < 12 && target - total() > target * NEAR / 2; step++) {
+      for (const p of picked) {
+        const bigger = scaleRecipe(p.rec, p.budget * 1.1, p.meal.label, 2.2);
+        if (total() - p.meal.calories + bigger.calories > target * 1.02) continue;
+        p.budget *= 1.1;
+        p.meal = bigger;
+      }
+    }
+  };
+  grow();
+  for (const label of ['Olovrant', 'Desiata', 'Druhá večera']) {
+    const short = target - total();
+    if (short <= target * NEAR) break;
+    if (picked.some(p => p.meal.label === label)) continue;
+    const free = pool.filter(rec => rec.type === 'snack' && !picked.some(p => p.rec === rec));
+    const rec = free.map(r => ({ r, score: Math.abs(Math.log(short / Math.max(1, recipeKcal(r)))) + random() * 0.3 })).sort((x, y) => x.score - y.score)[0]?.r;
+    if (!rec) break;
+    picked.push({ rec, budget: short, meal: scaleRecipe(rec, short, label) });
+  }
+  grow();
+  return picked.map(p => p.meal).sort((x, y) => DAY_ORDER.indexOf(x.label) - DAY_ORDER.indexOf(y.label));
+}
+
+/** Koľko kcal plánu chýba (+) alebo prebýva (−); pri malom rozdiele 0. */
+export function planGap(plan: { target: number; calories: number }): number {
+  const gap = plan.target - plan.calories;
+  return Math.abs(gap) > plan.target * NEAR ? gap : 0;
 }
 
 export function buildDayPlan(ctx: CoachContext, opts: MenuOptions = {}): DayPlan {
@@ -457,6 +499,8 @@ export function dayPlanText(ctx: CoachContext, opts: MenuOptions = {}): string {
     lines.push(`  • ${meal.ingredients.map(ingredientText).join(', ')}`);
   });
   lines.push('', `Spolu ${plan.calories} kcal: bielkoviny ${plan.protein} g, sacharidy ${plan.carbs} g, tuky ${plan.fats} g.`);
+  const gap = planGap(plan);
+  if (gap) lines.push(gap > 0 ? `Do cieľa ešte chýba ${gap} kcal. Pridaj si väčšiu prílohu alebo ďalšie malé jedlo.` : `Je to ${-gap} kcal nad cieľom, niektorú prílohu si môžeš ubrať.`);
   if (protein && plan.protein < protein * 0.85) {
     lines.push(`Tvoj cieľ bielkovín je okolo ${protein} g. Do zvyšku pridaj napríklad ${proteinIdeas(ctx)}.`);
   }
@@ -476,9 +520,16 @@ export function weekPlanText(ctx: CoachContext, opts: MenuOptions = {}): string 
     lines.push(`**${day.day}** – ${day.calories} kcal, bielkoviny ${day.protein} g`);
     day.meals.forEach(meal => lines.push(`  • ${meal.label}: ${meal.name} (${meal.calories} kcal)`));
   });
-  lines.push('', `Priemer ${week.averageCalories} kcal a ${week.averageProtein} g bielkovín denne.`,
+  lines.push('', `Priemer ${week.averageCalories} kcal a ${week.averageProtein} g bielkovín denne.${planGap({ target: week.target, calories: week.averageCalories }) > 0 ? ' Do cieľa to nestačí, pridaj si väčšie prílohy.' : ''}`,
     'Napíš „nákupný zoznam“ a spočítam ti suroviny na celý týždeň. Presné gramáže jedného dňa dostaneš cez „jedálniček na dnes“.');
   return lines.join('\n');
+}
+
+/** "čo je v stredu?" po týždennom jedálničku: ten istý deň aj so surovinami. */
+export function weekDayText(ctx: CoachContext, opts: MenuOptions, day: number): string {
+  const plan = buildWeekPlan(ctx, opts).days[day];
+  return [`📅 **${plan.day}** z tvojho jedálnička – ${plan.calories} kcal, bielkoviny ${plan.protein} g${dietLabel(ctx, opts)}`, '',
+    ...plan.meals.flatMap(m => [`**${m.label}: ${m.name}** – ${m.calories} kcal`, `  • ${m.ingredients.map(ingredientText).join(', ')}`])].join('\n');
 }
 
 export function shoppingListText(ctx: CoachContext, opts: MenuOptions = {}): string {

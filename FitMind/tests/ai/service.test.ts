@@ -18,7 +18,8 @@ function store() {
   const u = (id: string) => users[id] ??= { rows: [], chats: [], messages: {}, profile: { gender: 'male', age: 32, height: 180, currentWeight: 83, targetWeight: 78, fitnessGoal: 'lose_weight', activityLevel: 'moderate', targetCalories: 2200 } };
   return {
     fail: {} as Record<string, boolean>, wait: 0, u,
-    async getProfile(id: string) { return u(id).profile; },
+    async getProfile(id: string) { if (this.fail.profile) throw new Error('offline'); return u(id).profile; },
+    async saveProfileFields(id: string, fields: any) { if (this.fail.profileSave) throw new Error('offline'); Object.assign(u(id).profile, fields); },
     async getCoachEntries(id: string, span = 7) {
       if (this.wait) await tick(this.wait);
       const out: any = { food: [], exercise: [], weight: [], mood: [], sleep: [], stress: [] };
@@ -90,12 +91,12 @@ describe('tréner a uložené dáta', () => {
     const { d, s, say, shown } = open();
     await say('A', 'ahoj');
     const first = s.getActiveConversationId()!;
-    await new Promise(r => s.createConversation('A', 'druhá').subscribe(r)); await tick();
+    s.newConversation('A'); await say('A', 'dobrý deň');
     const second = s.getActiveConversationId()!;
     d.wait = 20;
     const pending = say('A', 'zjedol som bublavník'); await tick(5);
     s.switchConversation('A', first); await pending; await tick(5);
-    expect(d.u('A').messages[second]).toHaveLength(2);
+    expect(second).not.toBe(first); expect(d.u('A').messages[second]).toHaveLength(4);
     expect(d.u('A').messages[first]).toHaveLength(2);
     expect(shown().some(m => /bublavník/.test(m.content))).toBe(false);
   });
@@ -115,6 +116,48 @@ describe('tréner a uložené dáta', () => {
     d.fail.add = false;
     await say('A', 'zmaž posledný záznam');
     expect(names('A')).toEqual([]);
+  });
+
+  it('undo after a correction brings the previous amount back', async () => {
+    const { say, names } = open();
+    for (const text of ['zjedol som 200 g ryže', 'oprav ryžu na 100 g']) await say('A', text);
+    expect(names('A')).toEqual(['Ryža (varená) (100 g)']);
+    await say('A', 'vráť späť');
+    expect(names('A')).toEqual(['Ryža (varená) (200 g)']);
+  });
+
+  it('a new conversation is stored only with its first message', async () => {
+    const { d, s, say, shown } = open();
+    await say('A', 'ahoj');
+    for (let i = 0; i < 3; i++) s.newConversation('A');
+    await tick();
+    expect(d.u('A').chats).toHaveLength(1); expect(shown()).toEqual([]); expect(s.getActiveConversationId()).toBeNull();
+    await say('A', 'zjedol som rožok');
+    expect(d.u('A').chats).toHaveLength(2);
+  });
+
+  it('remembers pregnancy in the profile, or says it could not', async () => {
+    const { d, s, say } = open();
+    d.fail.profileSave = true;
+    const failed = await say('A', 'som tehotná');
+    expect(failed).toContain('nepodarilo uložiť'); expect(failed).not.toContain('Zapamätal');
+    d.fail.profileSave = false;
+    await say('A', 'som tehotná');
+    expect(d.u('A').profile.pregnant).toBe(true);
+    s.newConversation('A');
+    expect(await say('A', 'zostav mi jedálniček')).not.toContain('pod tvojím udržiavacím');
+    await say('A', 'už nie som tehotná');
+    expect(d.u('A').profile.pregnant).toBe(false);
+  });
+
+  it('tells other screens and the user that the profile did not load', async () => {
+    const { d, s, say } = open();
+    d.fail.profile = true;
+    expect((await new Promise<any>(r => s.getCoachContext('A').subscribe(r))).profileFailed).toBe(true);
+    expect(await say('A', 'čo si mám dať na večeru?')).toContain('alergie');
+    expect(await say('A', 'a na obed?')).not.toContain('nepodarilo načítať');
+    d.fail.profile = false;
+    expect((await new Promise<any>(r => s.getCoachContext('A').subscribe(r))).profileFailed).toBe(false);
   });
 
   it('deletes only what was logged here, once', async () => {

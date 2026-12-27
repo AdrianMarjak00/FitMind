@@ -100,7 +100,7 @@ export function fitsToday(ctx: CoachContext, hits: FoodHit[]): string {
   const target = targetCalories(ctx), left = target - dayTotals(ctx).calories, after = left - kcal;
   if (!target) return `${cap(names)}: približne ${kcal} kcal. Či sa to zmestí, poviem, keď si v Nastaveniach doplníš vek, výšku a váhu.` + care;
   const tail = care + '\n\nZatiaľ som nič nezapísal. Keď si to dáš, napíš „zapíš to“.';
-  if (after >= 0) return `✅ Áno, zmestí sa. ${cap(names)} má približne ${kcal} kcal a dnes ti ostáva ${left} kcal, potom by ti zostalo **${after} kcal**.` + tail;
+  if (after >= 0) return `${maybe.length ? '✅ Do kalórií sa to zmestí, najprv si však pozri zloženie.' : '✅ Áno, zmestí sa.'} ${cap(names)} má približne ${kcal} kcal a dnes ti ostáva ${left} kcal, potom by ti zostalo **${after} kcal**.` + tail;
   const lots = left > 0 ? `Dnes ti ostáva ${left} kcal, takže by to bolo ${-after} kcal nad cieľ.` : `Dnešný cieľ už máš naplnený, takže by to bolo ${kcal} kcal navyše.`;
   return `🤏 Celé sa to nezmestí. ${cap(names)} má približne ${kcal} kcal. ${lots}` +
     (left > 80 ? ` Zmestí sa ti približne ${Math.max(10, Math.round(left / kcal * 10) * 10)} % z toho.` : '') + ' Ak máš na to veľkú chuť, daj si a zajtra jedz normálne, jeden deň nič nepokazí.' + tail;

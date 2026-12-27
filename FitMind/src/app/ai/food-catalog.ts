@@ -63,7 +63,9 @@ export function loadCatalog(file: CatalogFile): number {
   byPrefix.clear();
   generated = file.generated || '';
   for (const row of file.items || []) {
-    const [name, brand, kcal, protein, carbs, fats, serving, drink, scans] = row;
+    const [label, maker, kcal, protein, carbs, fats, serving, drink, scans] = row;
+    // "Jogurt z" od "activia": odseknutá predložka a značka s malým písmenom z databázy
+    const name = String(label || '').replace(/[\s,]+(?:z|zo|s|so|ze|se|v|na|a|i|with|and|und|mit)$/i, ''), brand = String(maker || '').replace(/^\p{Ll}/u, c => c.toUpperCase());
     if (!name || !(kcal >= 0)) continue;
     const isDrink = drink === 1;
     const portion = serving > 0 ? serving : (isDrink ? 250 : 100);
@@ -149,7 +151,7 @@ function sameWord(query: string, words: Set<string>): boolean {
 export function refineByBrand(extra: string[], food: FoodItem, foodWord: string): FoodItem | null {
   const near = (item: FoodItem | null) => item && !!item.drink === !!food.drink && item.kcal <= food.kcal * 2.2 + 15 && item.kcal >= food.kcal / 2.2 - 15 ? item : null;
   // "kakaové termixy", "ovocný jogurt": prídavné meno je príchuť, nie značka
-  const word = extra.find(w => w.length >= 4 && !NOISE.has(stem(w)) && !/(?:ov|sk|ck|n)(?:y|a|e|u|ej|eho|ych|ymi|ou)$/.test(w));
+  const word = extra.find(w => w.length >= 4 && !NOISE.has(stem(w)) && !/(?:ov|sk|ck|n)(?:y|a|e|u|ej|eho|ych|ymi|ou)$|(?:ac|dz|ic|c)(?:i|ia|ie|iu|ieho|iemu|ej|ich|im|ou|imi)$/.test(w));
   if (!word) return null;
   const both = near(searchCatalog([word, foodWord]));
   if (both && entries.some(e => e.item === both && e.brandStems.has(stem(word)))) return both;

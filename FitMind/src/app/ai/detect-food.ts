@@ -5,7 +5,7 @@ import {
 } from './food-text';
 import { refineByBrand } from './food-catalog';
 import { Parse, entryDate, mealByHour, note } from './parse';
-import { parseNumber, round, stem, tokens } from './text';
+import { norm, parseNumber, round, stem, tokens } from './text';
 
 /** Číta zjedené jedlo a pitie: čo tréner pozná, čo nájde v katalógu a na čo sa musí opýtať. */
 
@@ -48,7 +48,8 @@ const VERB = /^(?:(?!salat|granat|muskat|biskvit|rakyt)\w{2,}[aeiy]t|\w{2,}(?:[a
 
 /** "Minulý", "hlbokého", "umieram": prídavné meno ani sloveso samo jedlom nie je. */
 const TRAIT_WORD = /(?:ý|ého|ému|ých|ými|ím|iem|ujem|ejší|ejšia|ejšie|(?:^|[^l])ám)$/i;
-const nameless = (words: string[], original: string) => words.every(w => TRAIT_WORD.test(originalWord(original, w)));
+// ani zvratné sloveso ("vraciam sa", "trasú sa mi") nie je jedlo
+const nameless = (words: string[], original: string) => words.every(w => TRAIT_WORD.test(originalWord(original, w)) || ` ${norm(original)} `.includes(` ${w} sa `));
 
 /** Časti vety bez rozpoznaného jedla, ktoré vyzerajú ako názov jedla. */
 function unknownDishes(text: string, hits: FoodHit[], ate: boolean): string[][] {
@@ -121,10 +122,15 @@ export function detectFood(p: Parse, ctx: CoachContext, original: string): void 
 
   const scan = findFoods(p.work, customIndex(ctx.customFoods));
   const hits = scan.hits;
+  // "guláš som zjedol dvakrát"
+  const times = hits.length === 1 && !hits[0].explicit && !hits[0].sized && p.ate ? /\b(dva|tri)krat\b(?! (?:za|do|v|den|tyz|mes|roc|viac|tolko|menej|tak|vacs))/.exec(p.full) : null;
+  if (times) { hits[0].grams = (hits[0].grams || hits[0].item.portion) * (times[1] === 'dva' ? 2 : 3); hits[0].sized = true; }
   const mealWord = p.meal;
   const hasVerb = p.ate || p.logs;
   const lookup = /\b(kolko|ake|aka|aku|ma|maju|obsahuj\w*)\b.*\b(kalori\w*|kcal|bielkovin|protein\w*|sacharid\w*|tuk\w*|cukr\w*|hodnot\w*)\b/.test(p.full) && !hasVerb && !mealWord && !(kcals.length && !p.question);
-  const wantsLog = !p.future && !lookup && !p.question && (hasVerb || !!mealWord || scan.quantified || explicitKcal !== null || p.listing);
+  const wantsLog = !p.future && !lookup && !p.question && (hasVerb || !!mealWord || scan.quantified || explicitKcal !== null || p.listing
+    // "včera rožok" áno, "minulú nedeľu som svokre naservírovala prsia" nie
+    || p.dated && p.when.daysAgo > 0 && tokens(p.full).length <= 6 + hits.length * 2 && !/\b(?:kup|var|uvar|navar|piek|upiek|napiek|naserv|pripravo|pripravi|objedna|darova|priniesl|doniesl)\w*l[aio]?\b/.test(p.full));
 
   const meal = mealWord || mealByHour(ctx.now.getHours());
   const date = entryDate(ctx, p.when, meal);
@@ -135,16 +141,24 @@ export function detectFood(p: Parse, ctx: CoachContext, original: string): void 
     note(p, `${e.category === 'drink' ? '🥤' : '🍽️'} ${e.name} – ${e.calories} kcal` + (e.protein >= 1 ? `, bielkoviny ${Math.round(e.protein)} g` : ''), meal);
   };
 
-  if (wantsLog) hits.forEach(h => {
-    const words = beside(p.work, h, hits);
+  // jedna značka patrí jednému jedlu: "jogurt Activia jahoda" je jeden jogurt, jahoda je príchuť
+  const branded = new Set<string>(), flavours = new Set<FoodHit>();
+  if (wantsLog) hits.forEach((h, i) => {
+    if (flavours.has(h)) return;
+    const words = beside(p.work, h, hits).filter(w => !branded.has(w));
     const exact = words.length ? refineByBrand(words, h.item, tokens(p.work.slice(h.at, h.end))[0]) : null;
     if (!exact) return;
+    const next = hits[i + 1], gap = next && next.end ? tokens(p.work.slice(h.end, next.at)) : [];
+    if (next && !next.explicit && !next.sized && gap.length && gap.every(w => words.includes(w)) && next.item.kcal < 100 && !next.item.drink && h.item.kcal < 150) flavours.add(next);
+    words.forEach(w => branded.add(w));
     h.item = exact;
     h.brand = true;
     if (!h.explicit) h.grams = Math.round(exact.piece ?? exact.portion);
     words.forEach(w => { scan.work = scan.work.replace(new RegExp('\\b' + w + '\\b'), ' '.repeat(w.length)); });
     p.fromCatalog = true;
   });
+
+  if (flavours.size) hits.splice(0, hits.length, ...hits.filter(h => !flavours.has(h)));
 
   // položka s množstvom, ktorú nepoznám → nezahodiť ju potichu, ale opýtať sa
   const strong = p.ate || hits.length > 0 || /\b(dal\w* som si|som si dal\w*|dam si|davam si)\b/.test(p.full);
@@ -188,6 +202,19 @@ export function detectFood(p: Parse, ctx: CoachContext, original: string): void 
     hits.reduce((sum, h) => sum + h.item.kcal * h.grams / 100, 0) < 150;
 
   if (hits.length && wantsLog && !unknownMain) {
+    // "5 kg ryže", "-100 g ryže": také niečo sa radšej opýta, než zapíše
+    const odd = hits.find(h => h.explicit && (h.grams > (h.item.drink ? 6000 : 3000) || h.item.kcal * h.grams / 100 * h.factor > 4000)) || (explicitKcal !== null && explicitKcal > 6000 ? hits[0] : undefined), minus = /(?:^|\s)[-−–]\d+(?:[.,]\d+)?\s?(?:g|gram\p{L}*|kg|ml|dcl|dl|l|ks|kus\p{L}*|\p{L}{4,})(?!\p{L})/u.exec(original) && !/\d\s?[-−–]\d/.test(original) && !/[:;,]\s*[-−–]\d/.test(original) && /(?:^|\s)(?:som|si|sme|zjed\p{L}*|mal\p{L}*|zapíš|zapis|pridaj|dal\p{L}*)\s+[-−–]\d|^\s*[-−–]\d/iu.test(original);
+    if (odd || minus) {
+      const h = odd || hits[0], many = explicitKcal !== null && explicitKcal > 6000;
+      if (many) {
+        p.asks.push(`🤔 Naozaj **${explicitKcal} kcal** (${h.item.name.toLowerCase()})? To je veľa na jedno jedlo, preto som to zatiaľ nezapísal. Napíš mi to ešte raz aj s názvom jedla, napríklad „${h.item.name.toLowerCase()} 650 kcal“.`);
+        return;
+      }
+      const size = h.grams >= 1000 ? `${String(round(h.grams / 1000, 2)).replace('.', ',')} ${h.item.drink ? 'l' : 'kg'}` : `${h.grams} ${h.item.drink ? 'ml' : 'g'}`;
+      p.asks.push(odd ? `🤔 Naozaj **${size}** (${h.item.name.toLowerCase()})? To je približne ${Math.round(h.item.kcal * h.grams / 100)} kcal, preto som to zatiaľ nezapísal. Napíš mi množstvo ešte raz, napríklad „${h.item.drink ? '500 ml' : '300 g'}“ aj s názvom jedla. Ak to bolo na viackrát, pošli mi porcie zvlášť.`
+        : `🤔 Množstvo so znamienkom mínus neviem zapísať. Koľko to bolo? Napíš napríklad „200 g ryže“. Ak chceš zápis zmazať, napíš, ktoré jedlo mám vymazať.`);
+      return;
+    }
     // ku ktorému jedlu patrí ktorý údaj o kalóriách
     const own = new Map<FoodHit, number>();
     const total = kcals.find(k => k.total);

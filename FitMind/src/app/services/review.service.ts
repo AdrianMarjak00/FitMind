@@ -4,6 +4,7 @@ import {
   collectionData, 
   collection, 
   addDoc, 
+  serverTimestamp, 
   query, 
   orderBy 
 } from '@angular/fire/firestore';
@@ -35,7 +36,8 @@ export class ReviewsService {
   async addReview(newReview: Review): Promise<void> {
     const reviewsRef = collection(this.firestore, 'reviews');
     try {
-      await addDoc(reviewsRef, newReview);
+      // čas servera: zle nastavené hodiny v telefóne by recenziu zamietli
+      await addDoc(reviewsRef, { ...newReview, date: serverTimestamp() });
     } catch (error) {
       console.error('Chyba pri ukladaní recenzie do Firestore:', error);
       throw error; // Posunieme chybu ďalej do komponentu pre zobrazenie alertu

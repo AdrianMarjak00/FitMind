@@ -88,6 +88,8 @@ export class AiService {
 
   /** Záznamy uložené v tomto rozhovore – aby sa dal posledný vrátiť späť. */
   private savedStack: Array<Array<{ type: EntryType; id: string; data: any }>> = [];
+  /** Čo daný zápis nahradil, keď to bola oprava. */
+  private replaced = new Map<string, Array<{ type: EntryType; data: any }>>();
 
   /** Jedlá naučené od používateľa – načítajú sa raz a potom sa držia v pamäti. */
   private customFoods: CustomFood[] | null = null;
@@ -141,8 +143,9 @@ export class AiService {
   private async loadContext(userId: string, withCatalog = true, span = 7): Promise<CoachContext> {
     // pomalý internet nesmie zdržať odpoveď: po pár sekundách ide tréner aj bez nich
     if (withCatalog) await Promise.race([Promise.all([this.lookup.ensureCatalog(), this.ensureIntents()]), new Promise(r => setTimeout(r, 4000))]);
+    let profileFailed = false;
     const [profile, entries] = await Promise.all([
-      this.data.getProfile(userId).catch(() => null),
+      this.data.getProfile(userId).catch(err => { profileFailed = true; console.warn('[AI] profil sa nepodarilo načítať', err); return null; }),
       this.data.getCoachEntries(userId, span).catch(() => ({ ...EMPTY_ENTRIES }))
     ]);
     if (this.customFoods === null || this.customFoodsUser !== userId) {
@@ -156,7 +159,9 @@ export class AiService {
       pending: this.pending,
       memory: this.memory,
       canUndo: this.savedStack.length > 0,
-      lastBatch: last?.map(e => ({ type: e.type, data: e.data }))
+      lastBatch: last?.map(e => ({ type: e.type, data: e.data })),
+      replaced: last && this.replaced.get(last[0].id),
+      profileFailed
     };
   }
 
@@ -205,6 +210,13 @@ export class AiService {
             console.warn('[AI] obmedzenie sa nepodarilo uložiť', err);
             unsaid = true;
           }
+        } else if (action.kind === 'profile') {
+          try {
+            await this.data.saveProfileFields(userId, action.fields);
+          } catch (err) {
+            console.warn('[AI] profil sa nepodarilo uložiť', err);
+            unsaid = true;
+          }
         }
       }
       if (drops.length) kept = !(failed ? false : await this.drop(userId, drops));
@@ -213,9 +225,12 @@ export class AiService {
         await Promise.all(batch.map(e => this.data.deleteEntry(userId, e.type, e.id).catch(() => undefined)));
         batch.length = 0;
       }
-      if (batch.length && here()) this.savedStack.push(batch);
+      if (batch.length && here()) {
+        this.savedStack.push(batch);
+        if (result.replaced) this.replaced.set(batch[0].id, result.replaced);
+      }
       if (unsaid) {
-        text = text.replace(/\n*🔖[\s\S]*$/u, '').replace(/^✅ Dobre, \*\*[\s\S]*$/u, '') + '\n\n⚠️ Do profilu sa mi to teraz nepodarilo uložiť. Skontroluj pripojenie na internet a napíš mi to ešte raz.';
+        text = text.replace(/\n*🔖[\s\S]*$/u, '').replace(/^(?:✅ Dobre, (?:\*\*|tehotenstvo|dojčenie)|💚 (?:Gratulujem!|Dobre, denný cieľ)|🤰 Rozumiem to tak)[\s\S]*$/u, '') + '\n\n⚠️ Do profilu sa mi to teraz nepodarilo uložiť. Skontroluj pripojenie na internet a napíš mi to ešte raz.';
         text = text.trim();
       }
       if (kept) {
@@ -293,6 +308,7 @@ export class AiService {
   private forget(): void {
     this.epoch++;
     this.savedStack = [];
+    this.replaced.clear();
     this.pending = undefined;
     this.memory = undefined;
   }
@@ -334,16 +350,12 @@ export class AiService {
     }).catch(() => { /* bez konverzácií sa dá pokračovať */ });
   }
 
-  createConversation(userId: string, title?: string): Observable<{ conversation_id: string }> {
-    return from(this.data.createConversation(userId, title || 'Nová konverzácia')).pipe(
-      map(id => ({ conversation_id: id })),
-      tap(response => {
-        this.activeConversationIdSubject.next(response.conversation_id);
-        this.messagesSubject.next([]);
-        this.forget();
-        this.refreshConversations(userId).catch(() => undefined);
-      })
-    );
+  /** Prázdny rozhovor sa nikam neukladá, dokument vznikne až s prvou správou (persist). */
+  newConversation(userId: string): void {
+    this.enter(userId);
+    this.activeConversationIdSubject.next(null);
+    this.messagesSubject.next([]);
+    this.forget();
   }
 
   deleteConversation(userId: string, conversationId: string): Observable<any> {

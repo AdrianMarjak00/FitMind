@@ -1,6 +1,9 @@
 import { NotifyService } from '../services/notify.service';
+import { AuthService } from '../services/auth.service';
+import { isDemo } from '../demo/demo-mode';
+import { RouterLink } from '@angular/router';
 import { Component, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, catchError, of } from 'rxjs';
 import { Review } from '../models/review.interface';
 import { ReviewsService } from '../services/review.service';
 import { CommonModule } from '@angular/common';
@@ -18,7 +21,8 @@ import { MatInputModule } from '@angular/material/input';
     MatCardModule, 
     MatIconModule, 
     ReactiveFormsModule, 
-    MatInputModule
+    MatInputModule,
+    RouterLink
   ],
   templateUrl: './reviews.html',
   styleUrls: ['./reviews.scss']
@@ -29,6 +33,10 @@ export class Reviews {
   private fb = inject(FormBuilder);
   private notify = inject(NotifyService);
 
+  readonly isDemo = isDemo;
+  /** Recenziu smie pridať len prihlásený, ostatným sa to povie vopred. */
+  readonly user$ = inject(AuthService).getCurrentUser();
+  loadFailed = false;
   reviews$: Observable<Review[]>;
   reviewForm: FormGroup;
   
@@ -37,12 +45,12 @@ export class Reviews {
   isSuccess = false; // Premenná pre zobrazenie ďakovnej správy
 
   constructor() {
-    this.reviews$ = this.reviewsService.getReviews();
+    this.reviews$ = this.reviewsService.getReviews().pipe(catchError(() => { this.loadFailed = true; return of([]); }));
     
     this.reviewForm = this.fb.group({
-      author: ['', [Validators.required, Validators.minLength(3)]],
+      author: ['', [Validators.required, Validators.maxLength(60), Validators.pattern(/\S[\s\S]*\S/)]],
       rating: [5, [Validators.required, Validators.min(1), Validators.max(5)]],
-      text: ['', [Validators.required, Validators.minLength(10)]]
+      text: ['', [Validators.required, Validators.maxLength(2000), Validators.pattern(/^\s*\S[\s\S]{8,}\S\s*$/)]]
     });
   }
 
@@ -65,11 +73,15 @@ export class Reviews {
   }
 
   async onSubmit(): Promise<void> {
+    if (this.isDemo || this.isSubmitting) return;
+    if (navigator.onLine === false) return this.notify.error('Si bez internetu. Recenziu odošli, keď sa pripojíš.');
     if (this.reviewForm.valid) {
       this.isSubmitting = true;
       
       const newReview: Review = {
-        ...this.reviewForm.value,
+        author: this.reviewForm.value.author.trim(),
+        text: this.reviewForm.value.text.trim(),
+        rating: this.reviewForm.value.rating,
         date: Timestamp.now()
       };
 

@@ -19,7 +19,7 @@
       </div>
     </div>
 
-    <form (ngSubmit)="register()" class="register-form">
+    <form (ngSubmit)="register()" class="register-form" novalidate>
 
       <!-- STEP 1 -->
       @if (currentStep === 1) {
@@ -30,19 +30,19 @@
         <div class="form-row">
           <mat-form-field appearance="outline">
             <mat-label>Meno</mat-label>
-            <input matInput [(ngModel)]="profile.firstName" name="firstName" required />
+            <input matInput [(ngModel)]="profile.firstName" name="firstName" autocomplete="given-name" maxlength="60" required />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
             <mat-label>Priezvisko</mat-label>
-            <input matInput [(ngModel)]="profile.lastName" name="lastName" required />
+            <input matInput [(ngModel)]="profile.lastName" name="lastName" autocomplete="family-name" maxlength="60" required />
           </mat-form-field>
         </div>
 
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>E-mail</mat-label>
           <mat-icon matPrefix>email</mat-icon>
-          <input matInput type="email" [(ngModel)]="email" name="email" required />
+          <input matInput type="email" [(ngModel)]="email" name="email" autocomplete="email" required />
         </mat-form-field>
 
         <!-- PASSWORD -->
@@ -54,11 +54,12 @@
             [type]="hidePassword ? 'password' : 'text'"
             [(ngModel)]="password"
             name="password"
+            autocomplete="new-password"
             required
             minlength="8"
           />
           <button mat-icon-button matSuffix type="button"
-            (click)="hidePassword = !hidePassword">
+            (click)="hidePassword = !hidePassword" [attr.aria-label]="hidePassword ? 'Zobraziť heslo' : 'Skryť heslo'">
             <mat-icon>
               {{ hidePassword ? 'visibility_off' : 'visibility' }}
             </mat-icon>
@@ -75,10 +76,11 @@
             [type]="hideConfirmPassword ? 'password' : 'text'"
             [(ngModel)]="confirmPassword"
             name="confirmPassword"
+            autocomplete="new-password"
             required
           />
           <button mat-icon-button matSuffix type="button"
-            (click)="hideConfirmPassword = !hideConfirmPassword">
+            (click)="hideConfirmPassword = !hideConfirmPassword" [attr.aria-label]="hideConfirmPassword ? 'Zobraziť potvrdenie hesla' : 'Skryť potvrdenie hesla'">
             <mat-icon>
               {{ hideConfirmPassword ? 'visibility_off' : 'visibility' }}
             </mat-icon>
@@ -88,7 +90,7 @@
         <div class="form-row">
           <mat-form-field appearance="outline">
             <mat-label>Vek</mat-label>
-            <input matInput type="number" [(ngModel)]="profile.age" name="age" required />
+            <input matInput type="number" [(ngModel)]="profile.age" name="age" inputmode="numeric" min="16" max="100" required />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
@@ -112,18 +114,18 @@
 
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Výška (cm)</mat-label>
-          <input matInput type="number" [(ngModel)]="profile.height" name="height" required />
+          <input matInput type="number" [(ngModel)]="profile.height" name="height" inputmode="decimal" min="120" max="230" required />
         </mat-form-field>
 
         <div class="form-row">
           <mat-form-field appearance="outline">
             <mat-label>Aktuálna váha (kg)</mat-label>
-            <input matInput type="number" [(ngModel)]="profile.currentWeight" name="currentWeight" required />
+            <input matInput type="number" [(ngModel)]="profile.currentWeight" name="currentWeight" inputmode="decimal" min="30" max="300" step="any" required />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
             <mat-label>Cieľová váha (kg)</mat-label>
-            <input matInput type="number" [(ngModel)]="profile.targetWeight" name="targetWeight" required />
+            <input matInput type="number" [(ngModel)]="profile.targetWeight" name="targetWeight" inputmode="decimal" min="30" max="300" step="any" required />
           </mat-form-field>
         </div>
 
@@ -172,7 +174,7 @@
       }
 
       @if (errorMsg) {
-      <div class="error-box">
+      <div class="error-box" role="alert">
         <mat-icon>error_outline</mat-icon>
         <span>{{ errorMsg }}</span>
       </div>

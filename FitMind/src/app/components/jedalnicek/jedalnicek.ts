@@ -11,8 +11,8 @@ import { MatButtonModule } from '@angular/material/button';
 
 import { AuthService } from '../../services/auth.service';
 import { AiService } from '../../services/ai.service';
-import { CoachContext, EMPTY_ENTRIES } from '../../ai/context';
-import { DayPlan, MenuOptions, PlannedIngredient, buildDayPlan, ingredientText } from '../../ai/meal-planner';
+import { CoachContext, EMPTY_ENTRIES, targetCalories } from '../../ai/context';
+import { DayPlan, MenuOptions, PlannedIngredient, buildDayPlan, ingredientText, planGap } from '../../ai/meal-planner';
 
 type Diet = 'all' | 'vegetarian' | 'vegan';
 
@@ -34,6 +34,11 @@ type Diet = 'all' | 'vegetarian' | 'vegan';
 export class JedalnicekComponent implements OnInit, OnDestroy {
   /** Jedálniček vypočítaný z profilu používateľa (kalorický cieľ, diéta). */
   plan: DayPlan | null = null;
+  /** Profil sa nenačítal: plán nevie o alergiách ani o cieli. */
+  profileFailed = false;
+  /** Cieľ je z údajov človeka, nie všeobecných 2000 kcal. */
+  personal = false;
+  loading = false;
   mealsPerDay = 4;
   diet: Diet = 'all';
   readonly mealOptions = [3, 4, 5];
@@ -44,6 +49,7 @@ export class JedalnicekComponent implements OnInit, OnDestroy {
   ];
 
   private context: CoachContext = { profile: null, entries: { ...EMPTY_ENTRIES }, now: new Date() };
+  private uid = '';
   private userSubscription?: Subscription;
 
   constructor(private authService: AuthService, private aiService: AiService) { }
@@ -51,12 +57,28 @@ export class JedalnicekComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // the plan waits for the profile, so it never shows a generic 2000 kcal first
     this.userSubscription = this.authService.getCurrentUser().subscribe(user => {
-      if (!user?.uid) { this.regenerate(); return; }
-      this.aiService.getCoachContext(user.uid).subscribe({
-        next: ctx => { this.context = ctx; this.regenerate(); },
-        error: () => this.regenerate() // všeobecný jedálniček
-      });
+      this.uid = user?.uid || '';
+      if (!this.uid) { this.regenerate(); return; }
+      this.load();
     });
+  }
+
+  /** Načíta profil a poskladá plán; pri výpadku sa dá skúsiť znova. */
+  load(): void {
+    if (this.loading) return;
+    const uid = this.uid;
+    this.loading = true;
+    this.aiService.getCoachContext(uid).subscribe({
+      next: ctx => { this.loading = false; if (uid === this.uid) this.use(ctx, !!ctx.profileFailed); },
+      error: () => { this.loading = false; this.use(this.context, true); }
+    });
+  }
+
+  private use(ctx: CoachContext, failed: boolean): void {
+    this.context = ctx;
+    this.profileFailed = failed;
+    this.personal = !failed && !!targetCalories(ctx);
+    this.regenerate();
   }
 
   ngOnDestroy(): void {
@@ -70,6 +92,11 @@ export class JedalnicekComponent implements OnInit, OnDestroy {
       vegan: this.diet === 'vegan'
     };
     this.plan = buildDayPlan(this.context, opts);
+  }
+
+  /** Koľko kcal do cieľa chýba (+) alebo prebýva (−), malý rozdiel je 0. */
+  get gap(): number {
+    return this.plan ? planGap(this.plan) : 0;
   }
 
   setMeals(count: number): void {

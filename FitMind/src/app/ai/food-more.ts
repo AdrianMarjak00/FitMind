@@ -11,6 +11,7 @@ import type { RegionalRow } from './food-regional';
 export const MORE_FOODS: RegionalRow[] = [
   // --- Orechy a semienka ---
   ['Mandle', 'mandle|mandla|mandli', 600, 21, 10, 51, 30, { pc: 1.2 }],
+  ['Suchár', 'suchar|suchare|sucharov|sucharik|suchariky|dietne suchare', 400, 11, 75, 5, 10, { pc: 10 }],
   ['Kešu', 'kesu|kesu orechy|cashew', 580, 18, 28, 45, 30, { pc: 1.5 }],
   ['Vlašské orechy', 'vlasske orechy|vlassky orech|vlasskych orechov', 680, 15, 11, 66, 30, { pc: 5 }],
   ['Lieskovce', 'lieskovce|lieskovec|lieskove orechy|lieskove oriesky', 640, 15, 11, 61, 30, { pc: 1.2 }],

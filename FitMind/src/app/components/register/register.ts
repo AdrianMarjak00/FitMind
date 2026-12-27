@@ -11,11 +11,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 
-import { sendEmailVerification, ActionCodeSettings } from '@angular/fire/auth';
+import { sendEmailVerification, ActionCodeSettings, User } from '@angular/fire/auth';
 
 import { AuthService } from '../../services/auth.service';
 import { UserFitnessService } from '../../services/user-fitness.service';
 import { UserProfile } from '../../models/user-profile.interface';
+import { authError, bmiText, checkBody, checkPerson, cleanProfile, isEmail } from '../../services/account-check';
 
 @Component({
   selector: 'app-register',
@@ -49,15 +50,11 @@ export class RegisterComponent {
   errorMsg = '';
 
   gdprConsent = false;
+  private created?: User;
 
   profile: Partial<UserProfile> = {
     firstName: '',
     lastName: '',
-    age: 25,
-    gender: 'male',
-    height: 170,
-    currentWeight: 70,
-    targetWeight: 65,
     fitnessGoal: 'maintain',
     activityLevel: 'moderate'
   };
@@ -85,6 +82,7 @@ export class RegisterComponent {
   }
 
   previousStep(): void {
+    this.errorMsg = '';
     if (this.currentStep > 1) {
       this.currentStep--;
     }
@@ -95,94 +93,26 @@ export class RegisterComponent {
   // =========================
 
   private validateCurrentStep(): boolean {
-
-    if (this.currentStep === 1) {
-
-      if (!this.profile.firstName || !this.profile.lastName) {
-        this.errorMsg = 'Vyplň meno a priezvisko.';
-        return false;
-      }
-
-      if (!this.email) {
-        this.errorMsg = 'Zadaj e-mail.';
-        return false;
-      }
-
-      if (this.password.length < 8) {
-        this.errorMsg = 'Heslo musí mať aspoň 8 znakov.';
-        return false;
-      }
-
-      if (this.password !== this.confirmPassword) {
-        this.errorMsg = 'Heslá sa nezhodujú.';
-        return false;
-      }
-
-      const age = Number(this.profile.age);
-
-      if (isNaN(age) || age < 16 || age > 100) {
-        this.errorMsg = 'Účet si môžeš založiť od 16 rokov.';
-        return false;
-      }
-    }
-
-    if (this.currentStep === 2) {
-
-      const height = Number(this.profile.height);
-      const currentWeight = Number(this.profile.currentWeight);
-      const targetWeight = Number(this.profile.targetWeight);
-
-      if (isNaN(height) || height < 120 || height > 230) {
-        this.errorMsg = 'Výška musí byť medzi 120 a 230 cm.';
-        return false;
-      }
-
-      if (isNaN(currentWeight) || currentWeight < 30 || currentWeight > 300) {
-        this.errorMsg = 'Aktuálna váha musí byť medzi 30 a 300 kg.';
-        return false;
-      }
-
-      if (isNaN(targetWeight) || targetWeight < 30 || targetWeight > 300) {
-        this.errorMsg = 'Cieľová váha musí byť medzi 30 a 300 kg.';
-        return false;
-      }
-
-      if (Math.abs(currentWeight - targetWeight) > 100) {
-        this.errorMsg = 'Rozdiel medzi aktuálnou a cieľovou váhou je príliš veľký.';
-        return false;
-      }
-    }
-
-    if (this.currentStep === 3) {
-
-      if (!this.profile.fitnessGoal || !this.profile.activityLevel) {
-        this.errorMsg = 'Vyber cieľ a úroveň aktivity.';
-        return false;
-      }
-
-      if (false) {
-        this.errorMsg = 'Musíte súhlasiť so spracovaním osobných údajov.';
-        return false;
-      }
-    }
-
-    return true;
+    this.errorMsg = this.stepError();
+    return !this.errorMsg;
   }
 
-  // =========================
-  // BMI
-  // =========================
+  private stepError(): string {
+    if (this.currentStep === 1) {
+      if (!this.profile.firstName?.trim() || !this.profile.lastName?.trim()) return checkPerson(this.profile);
+      if (!this.email.trim()) return 'Zadaj e-mail.';
+      if (!isEmail(this.email)) return 'E-mail nemá správny tvar, napríklad jana@priklad.sk.';
+      if (this.password.length < 8) return 'Heslo musí mať aspoň 8 znakov.';
+      if (this.password !== this.confirmPassword) return 'Heslá sa nezhodujú.';
+      return checkPerson(this.profile);
+    }
+    if (this.currentStep === 2) return checkBody(this.profile);
+    if (!this.profile.fitnessGoal || !this.profile.activityLevel) return 'Vyber cieľ a úroveň aktivity.';
+    return this.gdprConsent ? '' : 'Bez súhlasu so spracovaním údajov o zdraví ti účet nemôžeme založiť.';
+  }
 
   calculateBMI(): string {
-    const height = Number(this.profile.height);
-    const weight = Number(this.profile.currentWeight);
-
-    if (!isNaN(height) && !isNaN(weight) && height > 0) {
-      const h = height / 100;
-      return (weight / (h * h)).toFixed(1);
-    }
-
-    return '--';
+    return bmiText(this.profile);
   }
 
   // =========================
@@ -190,98 +120,43 @@ export class RegisterComponent {
   // =========================
 
   register(): void {
-
-    this.errorMsg = '';
-
-    if (!this.validateCurrentStep()) {
-      return;
-    }
+    // Enter v prvých krokoch pokračuje ďalej, účet sa zakladá až v poslednom
+    if (this.currentStep < 3) return this.nextStep();
+    if (this.isLoading || !this.validateCurrentStep()) return;
 
     this.isLoading = true;
+    // účet už mohol vzniknúť a zlyhať len uloženie profilu, vtedy sa skúša iba to
+    if (this.created) return this.saveProfile(this.created);
 
-    this.auth.checkEmailExists(this.email).subscribe({
-      next: (exists) => {
+    this.auth.register(this.email.trim(), this.password).subscribe({
+      next: user => {
+        this.created = user;
+        this.saveProfile(user);
+      },
+      error: err => {
+        this.isLoading = false;
+        this.errorMsg = authError(err, 'Účet sa nepodarilo vytvoriť. Skús to znova.');
+      }
+    });
+  }
 
-        if (exists) {
-          this.isLoading = false;
-          this.errorMsg = 'Tento e-mail už je registrovaný.';
-          return;
-        }
-
-        this.performRegistration();
+  private saveProfile(user: User): void {
+    const now = new Date();
+    this.userFitnessService.createUserProfile({
+      userId: user.uid, email: (user.email || this.email).trim().toLowerCase(), ...cleanProfile(this.profile),
+      medicalConditions: [], healthConsentAt: now, createdAt: now, updatedAt: now
+    }).subscribe({
+      next: () => {
+        const settings: ActionCodeSettings = { url: 'https://fit-mind.sk/dashboard', handleCodeInApp: false };
+        // e-mail sa dá poslať znova z Prehľadu, registráciu preto nezdržuje
+        sendEmailVerification(user, settings).catch(err => console.warn('Overovací e-mail sa neodoslal:', err?.code));
+        this.isLoading = false;
+        this.router.navigate(['/dashboard']);
       },
       error: () => {
-        this.performRegistration();
-      }
-    });
-  }
-
-  private performRegistration(): void {
-
-    this.auth.register(this.email, this.password).subscribe({
-
-      next: user => {
-
-        const userProfile: UserProfile = {
-          userId: user.uid,
-          email: this.email.toLowerCase(),
-
-          firstName: this.profile.firstName || '',
-          lastName: this.profile.lastName || '',
-          age: Number(this.profile.age) || 0,
-          gender: this.profile.gender || 'male',
-
-          height: Number(this.profile.height) || 0,
-          currentWeight: Number(this.profile.currentWeight) || 0,
-          targetWeight: Number(this.profile.targetWeight) || 0,
-
-          fitnessGoal: this.profile.fitnessGoal || 'maintain',
-          activityLevel: this.profile.activityLevel || 'moderate',
-
-          medicalConditions: [],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        };
-
-        this.userFitnessService.createUserProfile(userProfile).subscribe({
-
-          next: () => {
-
-            const actionCodeSettings: ActionCodeSettings = {
-              url: 'https://fit-mind.sk/dashboard',
-              handleCodeInApp: false
-            };
-
-            sendEmailVerification(user, actionCodeSettings);
-
-            this.isLoading = false;
-            this.router.navigate(['/dashboard']);
-          },
-
-          error: () => {
-            this.isLoading = false;
-            this.errorMsg = 'Chyba pri ukladaní profilu.';
-          }
-
-        });
-      },
-
-      error: err => {
-
         this.isLoading = false;
-
-        if (err.code === 'auth/email-already-in-use') {
-          this.errorMsg = 'Tento e-mail už je registrovaný.';
-        } else if (err.code === 'auth/weak-password') {
-          this.errorMsg = 'Heslo je príliš slabé.';
-        } else {
-          this.errorMsg = 'Chyba pri registrácii.';
-        }
-
+        this.errorMsg = 'Účet je vytvorený, len profil sa nepodarilo uložiť. Skús to znova.';
       }
-
     });
-
   }
-
 }

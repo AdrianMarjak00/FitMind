@@ -135,7 +135,7 @@ export const WORLD_FOODS: RegionalRow[] = [
   ['Posúch', 'posuch|osuch|posuchy|cesnakovy posuch|podplamenik|podplamennik', 290, 8, 44, 9, 150, { pc: 150 }],
   ['Zemiakové lokše', 'zemiakova loksa|zemiakove lokse|loksa s mastou|loksa s makom|loksa s kapustou|lokse s makom|lokse s kacacou mastou|loksa s lekvarom', 230, 4, 36, 7.5, 120, { pc: 60 }],
   ['Kvasené uhorky', 'kvasene uhorky|kvasena uhorka|kysla uhorka|kysle uhorky|nakladane uhorky|sterilizovane uhorky|sterilizovana uhorka|kyslych uhoriek|calamada|nakladana zelenina', 18, 0.8, 3, 0.2, 80, { pc: 40 }],
-  ['Rybacia nátierka', 'rybacia natierka|rybacia pomazanka|tuniakova natierka|cesnakova natierka|syrova natierka|liptovska natierka|bryndzova natierka|vajickova natierka|avokadova pomazanka', 230, 9, 4, 20, 40],
+  ['Rybacia nátierka', 'rybacia natierka|rybacia pomazanka|tuniakova natierka', 230, 9, 4, 20, 40],
   ['Zavináč', 'zavinac|zavinace|zavinacov|slede|sled|matjesy|ocovky', 170, 11, 6, 11, 80, { pc: 80 }],
   ['Kaviár', 'kaviar|kaviaru|ikry', 250, 24, 4, 16, 20],
   ['Krabie tyčinky', 'krabie tycinky|surimi|krabia tycinka|krabich tyciniek', 95, 8, 13, 1.2, 80, { pc: 16 }],

@@ -10,6 +10,9 @@ html {
     typography: 'Manrope',
     density: 0,
   ));
+  // odtieň z palety Materialu je neónový, kalendár a prepínače majú mať zelenú appky
+  --mat-sys-primary: #{$primary};
+  --mat-sys-on-primary: #{$primary-ink};
 }
 
 .mat-toolbar {
@@ -33,7 +36,7 @@ html {
   &:hover { transform: translateY(-2px); }
 }
 
-.mat-mdc-flat-button.mat-primary {
+.mat-mdc-unelevated-button.mat-primary {
   background-color: $primary !important;
   color: $primary-ink !important;
   font-weight: 600;
@@ -78,6 +81,10 @@ html {
 }
 
 .mat-mdc-form-field { width: 100%; }
+// Material dáva poľu pevných 180 px, na úzkom telefóne potom trčí z karty
+.mat-mdc-form-field-infix { width: auto; min-width: 0; }
+
+.mat-mdc-button-base:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
 
 .mat-mdc-text-field-wrapper {
   background-color: $surface-2;
