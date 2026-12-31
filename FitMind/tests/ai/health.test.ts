@@ -48,8 +48,8 @@ describe('nesmie prehliadnuť', () => {
   for (const [name, [re, list]] of Object.entries(MUST)) it.each(list)(`${name}: %s`, s => {
     const r = say(s);
     expect(r.text).toMatch(re);
-    // do denníka nejde nič; pri poruche príjmu potravy sa smie uložiť len to, že sa nemá počítať deficit
-    expect(r.actions.filter(a => a.kind !== 'profile' || JSON.stringify(a.fields) !== '{"recovering":true}')).toEqual([]);
+    // do denníka nejde nič; pri poruche príjmu potravy sa smie uložiť len to, že sa nemá počítať deficit, a pri tlaku ohľad v pláne
+    expect(r.actions.filter(a => a.kind !== 'profile' || !Object.keys(a.fields).every(k => /^(?:recovering|trainingLimits)$/.test(k)))).toEqual([]);
   });
 });
 

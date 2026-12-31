@@ -26,6 +26,8 @@ export interface CoachEntries {
 
 /** Krátka pamäť rozhovoru: na čo sa dá nadviazať ďalšou vetou. */
 export interface Memory {
+  /** posledný zápis bol tanier s jednou spoločnou hmotnosťou, „bolo to 500 g“ mení celý */
+  plate?: boolean;
   /** druh poslednej odpovede: "nutrition", "data", "meal"… */
   topic: string;
   /** jedlá, o ktorých bola reč, ako text, ktorý sa dá znova prečítať */

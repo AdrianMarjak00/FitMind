@@ -30,7 +30,7 @@ export function habitsTold(t: string, age: number): string[] {
 
 const OTHER = /\b(?:mama|mamka|otec|oco|ocko|manzel\w*|muz|zena|frajer\w*|priatel\w*|brat|sestra|syn|dcera|babka|dedo|kamarat\w*|kolega|kolegyna|svokr\w*|sef\w*)\b(?! som\b)(?: \w+){0,4}? (?:ma|je|mal|mala|trpi|dojci|berie)\b/;
 /** „kamarátka vracia po jedle“: reč je o niekom inom. */
-export const aboutOther = (t: string): boolean => /\b(?:mama|mamka|otec|manzel\w*|frajer\w*|priatel\w*|brat\w*|sestr\w*|syn\w*|dcer\w*|kamarat\w*|kamos\w*|koleg\w*|spoluziac\w*)\b/.test(t);
+export const aboutOther = (t: string): boolean => /\b(?:mama|mamu|mame|mamk\w*|otec|otc\w*|babk\w*|ded(?:o|k\w*)|svokr\w*|manzel\w*|frajer\w*|priatel\w*|brat\w*|sestr\w*|syn\w*|dcer\w*|kamarat\w*|kamos\w*|koleg\w*|spoluziac\w*)\b/.test(t);
 const NURSING = /\b(?:dojcim|kojim|po porode|sestonedel\w*|dojcen\w*|kojen\w*)\b/;
 const RULES: Array<[Health, RegExp]> = [
   ['pressure', /\b(?:mam|mavam|trpim na|beriem lieky na|liecim sa na|diagnostikoval\w* mi|zistili mi|mi zistili|mi potvrdili) (?:\w+ )?(?:vysok\w* |zvysen\w* )?(?:krvn\w* )?(?:tlak\b(?! \d)|hypertenz\w*)/],
@@ -55,6 +55,9 @@ export function healthOf(profile: any, heard: string[] = []): Set<Health> {
   // uložené z rozhovoru, platí aj v novom
   if (profile?.recovering) out.add('recovering');
   else if (profile?.pregnant) out.add(profile.nursing ? 'nursing' : 'pregnant');
+  // povedané trénerovi v niektorom z minulých rozhovorov (limits.ts)
+  if (profile?.trainingLimits?.includes?.('tlak')) out.add('pressure');
+  if (profile?.trainingLimits?.includes?.('cukor')) out.add('diabetes');
   const lines: any[] = Array.isArray(profile?.medicalConditions) ? profile.medicalConditions : profile?.medicalConditions ? [profile.medicalConditions] : [];
   for (const line of lines) {
     const t = norm(String(line));

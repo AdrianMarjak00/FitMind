@@ -283,10 +283,8 @@ function extremes(ctx: CoachContext, q: Query): string {
   return lines.join('\n');
 }
 
-/** „tento týždeň viac kalórií ako minulý?“: posledných 7 (30) dní proti rovnako dlhému obdobiu predtým */
-function compareSpans(ctx: CoachContext, metric: Metric, days: number): string {
-  const m = metric === 'items' || metric === 'summary' ? 'kcal' : metric;
-  const stat = (from: number, to: number): { value: number; n: number } | null => {
+/** Priemer (pri pohybe súčet) za obdobie a z koľkých zápisov je. */
+const spanStat = (ctx: CoachContext, m: Metric, from: number, to: number): { value: number; n: number } | null => {
     if (m === 'exercise' || m === 'burned') {
       const list = ctx.entries.exercise.filter(e => { const d = toEntryDay({ timestamp: e.timestamp }, ctx.now); return d <= from && d >= to; });
       return { value: Math.round(list.reduce((s, e) => s + num(m === 'exercise' ? e.duration : e.caloriesBurned), 0)), n: list.length };
@@ -301,8 +299,29 @@ function compareSpans(ctx: CoachContext, metric: Metric, days: number): string {
     if (!list.length) return null;
     const v = list.map(d => type === 'food' ? num(dayTotals(ctx, dateOf(d, ctx.now))[KEY[m]!]) : num(entriesOn(ctx, type, d).pop()[{ sleep: 'hours', mood: 'score', stress: 'level' }[type]]));
     return { value: round(average(v), type === 'food' ? 0 : 1), n: list.length };
+};
+
+/** „porovnaj tento týždeň s minulým“: všetko dôležité vedľa seba, bez známkovania. */
+export function compareWeeks(ctx: CoachContext): string {
+  const rows: string[] = [], missing: string[] = [];
+  const add = (icon: string, name: string, m: Metric, unit: string, total = false) => {
+    const now = spanStat(ctx, m, 6, 0), was = spanStat(ctx, m, 13, 7);
+    if (!now?.n && !was?.n) return;
+    if (!now?.n || !was?.n) { missing.push(`${name.toLowerCase()} (${now?.n ? `teraz ${now.value} ${unit}, predtým nič zapísané` : `predtým ${was!.value} ${unit}, teraz nič zapísané`})`); return; }
+    const diff = round(now.value - was.value, 1), few = !total && m !== 'weight' && Math.min(now.n, was.n) < 3;
+    rows.push(`${icon} ${name}: **${now.value} ${unit}**, predtým ${was.value} ${unit} (${diff ? `${diff > 0 ? '+' : '−'}${Math.abs(diff)}` : 'bez zmeny'})${few ? `, len z ${now.n} a ${was.n} zapísaných dní` : ''}`);
   };
-  const now = stat(days - 1, 0), was = stat(days * 2 - 1, days), unit = m === 'sleep' ? 'h' : m === 'weight' ? 'kg' : UNIT[m] || 'bodov';
+  add('🍽️', 'Jedlo na deň', 'kcal', 'kcal'); add('🥩', 'Bielkoviny na deň', 'protein', 'g'); add('🏃', 'Pohyb spolu', 'exercise', 'min', true);
+  add('😴', 'Spánok', 'sleep', 'h'); add('😊', 'Nálada', 'mood', 'z 10'); add('⚖️', 'Priemerná váha', 'weight', 'kg');
+  if (!rows.length && !missing.length) return '📊 Na porovnanie zatiaľ nemám žiadne zápisy z posledných dvoch týždňov. Stačí pár dní zapisovať a porovnám ti ich.';
+  return [`📊 **Posledných 7 dní a 7 dní predtým**`, '', ...(rows.length ? rows : ['Zatiaľ nemám nič, čo by bolo zapísané v oboch týždňoch.']),
+    ...(missing.length ? ['', `Porovnať sa nedá: ${missing.join(', ')}.`] : [])].join('\n');
+}
+
+/** „tento týždeň viac kalórií ako minulý?“: posledných 7 (30) dní proti rovnako dlhému obdobiu predtým */
+function compareSpans(ctx: CoachContext, metric: Metric, days: number): string {
+  const m = metric === 'items' || metric === 'summary' ? 'kcal' : metric;
+  const now = spanStat(ctx, m, days - 1, 0), was = spanStat(ctx, m, days * 2 - 1, days), unit = m === 'sleep' ? 'h' : m === 'weight' ? 'kg' : UNIT[m] || 'bodov';
   const total = m === 'exercise' || m === 'burned', span = days === 7 ? '7 dní' : `${days} dní`;
   if (!was || !now) return `Na porovnanie mi chýbajú záznamy ${!was ? `z obdobia pred poslednými ${days} dňami` : `za posledných ${span}`}.${now ? ` Za posledných ${span} je to ${total ? 'spolu' : 'v priemere'} **${now.value} ${unit}**${total ? '' : ' denne'}.` : ''}`;
   const diff = round(now.value - was.value, 1);

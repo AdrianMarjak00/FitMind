@@ -25,6 +25,8 @@ export interface UserProfile {
   nursing?: boolean;
   /** Po strate tehotenstva tréner neráta deficit, kým človek nenapíše, že chce pokračovať normálne. */
   recovering?: boolean;
+  /** Na čo má tréningový plán brať ohľad (ai/limits.ts), nastavuje to tréner z rozhovoru. */
+  trainingLimits?: string[];
   // Metadata
   createdAt: Date;
   updatedAt: Date;
