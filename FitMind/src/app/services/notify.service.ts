@@ -11,7 +11,7 @@ export class NotifyService {
   private dialog = inject(MatDialog);
 
   ok(message: string): void {
-    this.snackBar.open(message, undefined, { duration: 3000, panelClass: 'snackbar-success' });
+    this.snackBar.open(message, undefined, { duration: Math.max(3000, message.length * 60), panelClass: 'snackbar-success' });
   }
 
   error(message: string): void {

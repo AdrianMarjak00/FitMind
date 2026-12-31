@@ -9,6 +9,7 @@
       @if (currentUser()) {
         <a class="nav-link" routerLink="/dashboard" routerLinkActive="active-link" ariaCurrentWhenActive="page">Prehľad</a>
         <a class="nav-link" routerLink="/ai-chat" routerLinkActive="active-link" ariaCurrentWhenActive="page">Tréner</a>
+        <a class="nav-link" routerLink="/zbierka" routerLinkActive="active-link" ariaCurrentWhenActive="page">Zbierka</a>
       }
       <a class="nav-link" routerLink="/jedalnicek" routerLinkActive="active-link" ariaCurrentWhenActive="page">Jedálničky</a>
       <a class="nav-link" routerLink="/training" routerLinkActive="active-link" ariaCurrentWhenActive="page">Tréningy</a>
@@ -67,6 +68,9 @@
           </a>
           <a routerLink="/ai-chat" routerLinkActive="active-link" (click)="toggleMobileMenu()">
             <mat-icon>chat</mat-icon> Tréner
+          </a>
+          <a routerLink="/zbierka" routerLinkActive="active-link" (click)="toggleMobileMenu()">
+            <mat-icon>grid_view</mat-icon> Zbierka
           </a>
           <a routerLink="/settings" routerLinkActive="active-link" (click)="toggleMobileMenu()">
             <mat-icon>settings</mat-icon> Moje nastavenia

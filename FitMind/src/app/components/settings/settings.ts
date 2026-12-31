@@ -1,7 +1,7 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription, defer, forkJoin, from, of, switchMap } from 'rxjs';
 
 // Material importy
@@ -17,6 +17,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 
 import { MatDialog } from '@angular/material/dialog';
 import { InstallCard } from '../../Shared/install-card/install-card';
+import { GameService } from '../../services/game.service';
 import { FitDataService } from '../../services/fit-data.service';
 import { bmiText, checkBody, checkPerson, cleanProfile } from '../../services/account-check';
 import { isNativeApp } from '../../services/native';
@@ -34,6 +35,7 @@ import { environment } from '../../../environments/environment';
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     FormsModule,
     MatCardModule,
     MatFormFieldModule,
@@ -83,6 +85,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
   readonly paymentsEnabled = environment.paymentsEnabled;
 
   private authSubscription?: Subscription;
+
+  protected game = inject(GameService);
 
   constructor(
     private authService: AuthService,

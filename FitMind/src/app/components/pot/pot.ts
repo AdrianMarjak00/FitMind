@@ -5,9 +5,11 @@ import { firstValueFrom, take } from 'rxjs';
 import { dayTotals, targetCalories } from '../../ai/context';
 import { askSave, clearSave, pendingSave, takeFirst } from '../../pot/pending';
 import { PotEntry, mountPot } from '../../pot/ui';
+import { foodsInPot } from '../../game/album';
 import { AiService } from '../../services/ai.service';
 import { AuthService } from '../../services/auth.service';
 import { ChartsService } from '../../services/charts.service';
+import { GameService } from '../../services/game.service';
 import { isNativeApp } from '../../services/native';
 import { NotifyService } from '../../services/notify.service';
 import { mealByHour } from '../../Shared/meal';
@@ -28,6 +30,7 @@ export class PotComponent implements OnDestroy {
   private ai = inject(AiService);
   private charts = inject(ChartsService);
   private notify = inject(NotifyService);
+  private game = inject(GameService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private lang: 'sk' | 'en' = this.route.snapshot.data['lang'] ?? 'sk';
@@ -71,12 +74,12 @@ export class PotComponent implements OnDestroy {
     clearSave();   // pred zápisom, aby obnovenie stránky neuložilo to isté druhýkrát
     const write = firstValueFrom(this.charts.addEntry(user.uid, 'food', {
       name: `${entry.name}, ${entry.amount}`, calories: entry.kcal, protein: entry.protein, carbs: entry.carbs, fats: entry.fats,
-      mealType: mealByHour(), category: 'food'
+      mealType: mealByHour(), category: 'food', pot: true, foods: foodsInPot(entry.inside)
     }));
-    const done = () => { clearSave(); this.notify.ok(entry.quiet ? `Zapísané: ${entry.name}, ${entry.amount}.` : `Zapísané: ${entry.name}, ${entry.kcal} kcal.`); };
+    const done = async () => { clearSave(); await this.game.soon(); this.notify.ok(this.game.withNews(entry.quiet ? `Zapísané: ${entry.name}, ${entry.amount}.` : `Zapísané: ${entry.name}, ${entry.kcal} kcal.`)); };
     // bez internetu Firestore čaká bez chyby; zápis je v pamäti a odošle sa po pripojení
     const waited = await Promise.race([write.then(() => false), new Promise<boolean>(r => setTimeout(() => r(true), navigator.onLine ? 8000 : 1500))]);
-    if (!waited) { done(); return true; }
+    if (!waited) { void done(); return true; }
     askSave(hash);
     write.then(done).catch(() => this.notify.error('Zápis z hrnca sa nepodaril. Skús to znova.'));
     return 'waiting';

@@ -15,6 +15,7 @@ import { SK_DATE_PROVIDERS } from '../../Shared/date-sk/date-sk';
 import { csvDay, toCsv } from './csv';
 import { QuickAdd } from '../quick-add/quick-add';
 import { MAX_DAYS, Period, customPeriod, limitRange } from './period';
+import { GameCard } from '../../Shared/game-card/game-card';
 import { BodyCard } from '../../Shared/body-card/body-card';
 import { InstallCard } from '../../Shared/install-card/install-card';
 import { NgxEchartsModule } from 'ngx-echarts';
@@ -45,7 +46,7 @@ const PANEL_STEP = 100;
     CommonModule, FormsModule, NgxEchartsModule, RouterModule,
     MatButtonModule, MatFormFieldModule, MatInputModule,
     MatSelectModule, MatTableModule, MatIconModule,
-    MatDatepickerModule, A11yModule, InstallCard, QuickAdd, BodyCard
+    MatDatepickerModule, A11yModule, InstallCard, QuickAdd, BodyCard, GameCard
   ],
   providers: [SK_DATE_PROVIDERS],
   templateUrl: './dashboard.html',

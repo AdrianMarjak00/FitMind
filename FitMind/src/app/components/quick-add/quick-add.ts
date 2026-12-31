@@ -10,6 +10,7 @@ import { ACTIVITIES } from '../../ai/exercise-db';
 import { FoodChoice, checkFoodValues, entryName, portionOf, portionWord, recentFoods, searchFoods } from '../../ai/food-search';
 import { ChartsService } from '../../services/charts.service';
 import { FitDataService } from '../../services/fit-data.service';
+import { GameService } from '../../services/game.service';
 import { FoodLookupService } from '../../services/food-lookup.service';
 import { NotifyService } from '../../services/notify.service';
 import { ScanResult, Scanner } from '../../Shared/scanner/scanner';
@@ -37,6 +38,7 @@ export class QuickAdd {
   private dialog = inject(MatDialog);
   private lookup = inject(FoodLookupService);
   private notify = inject(NotifyService);
+  private game = inject(GameService);
 
   readonly userId = input.required<string>();
   /** Posledná váha v kg – na odhad spálených kalórií a predvyplnenie. */
@@ -205,7 +207,7 @@ export class QuickAdd {
     this.busy.set(true);
     try {
       await firstValueFrom(this.charts.addEntry(this.userId(), type, data));
-      this.notify.ok(message);
+      this.notify.ok(this.game.withNews(message));
       this.saved.emit();
       return true;
     } catch {

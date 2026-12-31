@@ -1,14 +1,18 @@
 import { Injectable, Injector, inject, runInInjectionContext } from '@angular/core';
 import {
-  Firestore, Timestamp, collection, deleteDoc, doc, getDoc, getDocs, getDocsFromServer,
+  Firestore, Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocs, getDocsFromServer,
   limit, orderBy, query, setDoc, where, writeBatch
 } from '@angular/fire/firestore';
+import { Subject } from 'rxjs';
+import { GamePatch } from '../game/game';
 import { CoachEntries, CustomFood, EntryType } from '../ai/context';
 import { norm } from '../ai/text';
 import { toDate } from '../ai/text';
 import { queued } from './queued';
 
 export interface StoredMessage { role: 'user' | 'assistant'; content: string; timestamp: string | null; }
+/** Zápis alebo zmazanie v denníku; počúva ho zbierka (GameService). */
+export interface DiaryChange { userId: string; type: EntryType; id: string; /** chýba pri zmazaní */ data?: any; }
 export interface StoredConversation {
   id: string; title: string; createdAt: string | null; updatedAt: string | null; lastMessage: string;
 }
@@ -21,6 +25,7 @@ export interface StoredConversation {
 @Injectable({ providedIn: 'root' })
 export class FitDataService {
   private firestore = inject(Firestore);
+  readonly changes = new Subject<DiaryChange>();
   private injector = inject(Injector);
 
   static readonly COLLECTIONS: Record<EntryType, string> = {
@@ -95,12 +100,16 @@ export class FitDataService {
       clean.timestamp = Timestamp.fromDate(when);
       const ref = doc(this.entries(userId, type));
       await queued(setDoc(ref, clean));
+      this.changes.next({ userId, type, id: ref.id, data: clean });
       return ref.id;
     });
   }
 
   deleteEntry(userId: string, type: EntryType, entryId: string): Promise<void> {
-    return this.run(() => queued(deleteDoc(doc(this.entries(userId, type), entryId))));
+    return this.run(async () => {
+      await queued(deleteDoc(doc(this.entries(userId, type), entryId)));
+      this.changes.next({ userId, type, id: entryId });
+    });
   }
 
   /** Váženia za obdobie. Kto sa dlho nevážil, dostane aspoň to posledné: stále platí viac než váha z registrácie. */
@@ -141,6 +150,21 @@ export class FitDataService {
         ...Object.fromEntries(Object.entries(food).filter(([, v]) => v !== undefined)), updatedAt: Timestamp.now()
       }));
     });
+  }
+
+  // ---------------- Zbierka (src/app/game) ----------------
+
+  getGame(userId: string): Promise<any | null> {
+    return this.run(async () => {
+      const snap = await getDoc(doc(this.firestore, 'users', userId, 'game', 'state'));
+      return snap.exists() ? snap.data() : null;
+    });
+  }
+
+  /** Zapíše len zmenené polia, aby si dva telefóny zbierku neprepísali; null pole zmaže. */
+  saveGame(userId: string, patch: GamePatch): Promise<void> {
+    const clean = (v: any): any => v === null ? deleteField() : typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)])) : v;
+    return this.run(() => queued(setDoc(doc(this.firestore, 'users', userId, 'game', 'state'), clean(patch), { merge: true })));
   }
 
   // ---------------- Konverzácie ----------------
@@ -239,6 +263,7 @@ export class FitDataService {
       for (const key of ['createdAt', 'updatedAt']) if (out['profile']?.[key]) out['profile'][key] = this.iso(out['profile'][key]);
       for (const [type, name] of Object.entries(FitDataService.COLLECTIONS)) out[type] = await read(name);
       out['customFoods'] = await read('customFoods');
+      out['game'] = await read('game');
       out['conversations'] = await read('conversations');
       for (const chat of out['conversations']) chat.messages = await read('conversations', chat.id, 'messages');
       return out;
@@ -250,7 +275,7 @@ export class FitDataService {
     return this.run(async () => {
       const chats = await getDocsFromServer(this.conversations(userId));
       for (const chat of chats.docs) await this.wipeConversation(userId, chat.id, true);
-      for (const name of [...Object.values(FitDataService.COLLECTIONS), 'customFoods']) {
+      for (const name of [...Object.values(FitDataService.COLLECTIONS), 'customFoods', 'game']) {
         const snap = await getDocsFromServer(collection(this.firestore, 'users', userId, name));
         for (let i = 0; i < snap.docs.length; i += 400) {
           const batch = writeBatch(this.firestore);

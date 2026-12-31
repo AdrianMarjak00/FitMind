@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
     <section class="page">
       <article class="container privacy">
         <h1 class="title-lg">Ochrana súkromia</h1>
-        <p class="lead">Čo o tebe FitMind ukladá, kde to je a ako to zmažeš. Platí od 25. decembra 2026.</p>
+        <p class="lead">Čo o tebe FitMind ukladá, kde to je a ako to zmažeš. Platí od 31. decembra 2026.</p>
 
         <h2>Kto za FitMind zodpovedá</h2>
         <p>Prevádzkovateľ webu a aplikácie FitMind, kontakt: <a href="mailto:fitmind.supp&#64;gmail.com">fitmind.supp&#64;gmail.com</a>. Na túto adresu píš všetko, čo sa týka tvojich údajov.</p>
@@ -21,6 +21,7 @@ import { RouterLink } from '@angular/router';
           <li><strong>Účet:</strong> e-mail, meno a priezvisko. Heslo spravuje Firebase Authentication, my ho nevidíme. Pri prihlásení cez Google dostaneme od Googlu e-mail, meno a odkaz na profilovú fotku.</li>
           <li><strong>Profil:</strong> vek, pohlavie, výška, váha, cieľ, úroveň aktivity a, ak ich doplníš, zdravotné obmedzenia, spôsob stravovania a fotku. Keď trénerovi napíšeš o tehotenstve, dojčení alebo strate tehotenstva, zapamätá si to, aby ti neznižoval príjem jedla.</li>
           <li><strong>Denník:</strong> jedlo, pohyb, spánok, váha, nálada a stres, ktoré si zapíšeš.</li>
+          <li><strong>Zbierka:</strong> ktoré jedlá si už mal, v ktorých dňoch si niečo zapísal a splnené týždenné úlohy. Vzniká z denníka a vidíš ju len ty.</li>
           <li><strong>Rozhovory s trénerom</strong> a jedlá, ktoré si ho naučil.</li>
           <li><strong>Recenzie:</strong> ak nejakú napíšeš, je verejná aj s menom, ktoré k nej uvedieš.</li>
         </ul>
@@ -40,7 +41,7 @@ import { RouterLink } from '@angular/router';
         <p>Nemáme reklamy, neposielame údaje na marketing a nepoužívame sledovacie cookies. V zariadení si ukladáme len to, čo treba na prihlásenie, prácu bez internetu a tvoje nastavenia. Kópia denníka v zariadení sa zmaže, keď sa odhlásiš. Ak sa odhlásiš bez internetu, ostane v ňom, kým sa znova neprihlásiš a tvoje zápisy sa neodošlú.</p>
 
         <h2>Ako dlho</h2>
-        <p>Kým máš účet. Keď ho zmažeš, zmaže sa profil, denník, rozhovory aj naučené jedlá. Zo záloh Googlu zmiznú najneskôr do 180 dní.</p>
+        <p>Kým máš účet. Keď ho zmažeš, zmaže sa profil, denník, zbierka, rozhovory aj naučené jedlá. Zo záloh Googlu zmiznú najneskôr do 180 dní.</p>
 
         <h2>Tvoje práva</h2>
         <ul>

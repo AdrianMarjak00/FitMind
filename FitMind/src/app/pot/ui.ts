@@ -6,10 +6,11 @@ import { INGREDIENTS, OIL } from './foods';
 import { cleanTitle, decodePot, encodePot } from './link';
 import { Lang, parsePot, PotItem, readAs } from './parse';
 import { qrMatrix } from './qr';
+import { quiz } from './quiz';
 import { forget, loadRecent, remember } from './recent';
 import { PotText, TEXT } from './text';
 
-export interface PotEntry { name: string; amount: string; /** Človek si vypol čísla: ani potvrdenie zápisu ich neukáže. */ quiet: boolean; grams: number; kcal: number; protein: number; carbs: number; fats: number; }
+export interface PotEntry { name: string; amount: string; /** Človek si vypol čísla: ani potvrdenie zápisu ich neukáže. */ quiet: boolean; grams: number; kcal: number; protein: number; carbs: number; fats: number; /** suroviny po slovensky, pre zbierku jedál */ inside: string[]; }
 
 export interface PotOptions {
   lang: Lang;
@@ -419,6 +420,24 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
 
   // ------------------------------------------------------------------ stolovník
 
+  /** Hádanka pod tanierom. Prvé ťuknutie rozhodne a ukáže, čo v hrnci naozaj je. */
+  function riddleBox({ options: ids, odd }: { options: number[]; odd: number }, reveal: () => void): HTMLElement {
+    const name = (id: number) => INGREDIENTS[id][options.lang];
+    const answer = h('p', { class: 'pt-guess__answer', role: 'status' });
+    const buttons = ids.map(id => h('button', {
+      type: 'button', class: 'pt-chip', onclick: () => {
+        if (answer.textContent) return;
+        buttons.forEach((b, i) => {
+          b.setAttribute('aria-disabled', 'true');
+          b.classList.add(ids[i] === odd ? 'is-odd' : ids[i] === id ? 'is-miss' : 'is-in');
+        });
+        setText(answer, id === odd ? t.guessRight(name(odd)) : t.guessWrong(name(id), name(odd)));
+        reveal();
+      }
+    }, name(id)));
+    return h('section', { class: 'pt-guess', 'aria-labelledby': 'pt-guess' }, h('h2', { class: 'pt-h2', id: 'pt-guess' }, t.guess), h('div', { class: 'pt-chips' }, ...buttons), answer);
+  }
+
   function plateView(hash: string): HTMLElement {
     const read = decodePot(hash);
     if ('error' in read) {
@@ -461,7 +480,7 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
     const status = h('p', { class: 'pt-status', role: 'status' });
     const entry = (): PotEntry => {
       const p = plate(pot, n);
-      return { name, amount: amountOf(pot.unit, n).join(' '), quiet: !numbers, grams: Math.round(p.grams), kcal: Math.round(p.kcal), protein: Math.round(p.protein), carbs: Math.round(p.carbs), fats: Math.round(p.fats) };
+      return { name, amount: amountOf(pot.unit, n).join(' '), quiet: !numbers, grams: Math.round(p.grams), kcal: Math.round(p.kcal), protein: Math.round(p.protein), carbs: Math.round(p.carbs), fats: Math.round(p.fats), inside: pot.items.filter(i => i.grams > 0).map(i => INGREDIENTS[i.id].sk) };
     };
     const save = options.onSave && h('button', {
       type: 'button', class: 'pt-btn pt-btn--main', onclick: async () => {
@@ -481,11 +500,13 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
       setText(status, await copyText(t.mealText(e.name, e.amount, e.kcal, e.protein, e.carbs, e.fats)) ? t.mealCopied : t.copyFailed);
     } }, t.copyMeal);
 
-    const inside = h('details', { class: 'pt-inside', open: matchMedia('(min-width: 960px)').matches }, h('summary', {}, t.inside),
+    const riddle = quiz(pot);
+    const inside = h('details', { class: 'pt-inside', open: !riddle && matchMedia('(min-width: 960px)').matches }, h('summary', {}, t.inside),
       h('ul', {}, ...pot.items.map(i => {
         const f = INGREDIENTS[i.id];
         return h('li', {}, h('i', { class: `pt-dot pt-fill-${({ x: 's', o: 'w' } as Record<string, string>)[f.group] ?? f.group}`, 'aria-hidden': 'true' }), f[options.lang]);
       })));
+    const guess = riddle && riddleBox(riddle, () => { inside.open = true; });
 
     function update(): void {
       const p = plate(pot, n);
@@ -517,7 +538,7 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
         h('div', { role: 'status', class: 'pt-result' }, numbersBox, handsBox), left,
         h('p', { class: 'pt-small' }, pot.partial ? t.partialNote : t.estimateNote, ' ', toggle),
         h('div', { class: 'pt-actions' }, save, copy), status),
-      h('div', { class: 'pt-more' }, inside, h('button', { type: 'button', class: 'pt-link', onclick: () => go('') }, t.own)));
+      h('div', { class: 'pt-more' }, guess, inside, h('button', { type: 'button', class: 'pt-link', onclick: () => go('') }, t.own)));
     update();
     if (save && options.autoSave?.(hash)) save.click();
     return view;

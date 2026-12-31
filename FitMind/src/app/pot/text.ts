@@ -20,6 +20,8 @@ const are = (n: number) => n >= 2 && n <= 4 && Number.isInteger(n) ? 'sú' : 'je
 const count = (n: number, one: string, few: string, many: string, part: string) => `${n.toLocaleString('sk')} ${pickSk(n, [one, few, many, part])}`;
 const countEn = (n: number, one: string, many: string) => `${n} ${pickEn(n, [one, many])}`;
 
+const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
 const sk = {
   num: (n: number) => n.toLocaleString('sk'),
   kcal: 'kcal', kcalLong: 'kcal',
@@ -92,6 +94,9 @@ const sk = {
   save: 'Uložiť do denníka', saving: 'Ukladám…', saved: 'Zapísané v denníku', saveWaiting: 'Si bez internetu. Zapíše sa po pripojení, nechaj túto stránku otvorenú.', saveFailed: 'Zápis sa nepodaril. Skús to znova.',
   copyMeal: 'Kopírovať zápis', mealCopied: 'Zápis je skopírovaný',
   mealText: (dish: string, amount: string, k: number, p: number, c: number, f: number) => `${dish}, ${amount}: ${k} kcal, bielkoviny ${p} g, sacharidy ${c} g, tuky ${f} g`,
+  guess: 'Hádaj: čo v tomto hrnci nie je?',
+  guessRight: (odd: string) => `Trefa! Toto v ňom nie je: ${low(odd)}.`,
+  guessWrong: (picked: string, odd: string) => `Vedľa. V hrnci je: ${low(picked)}. Nie je v ňom: ${low(odd)}.`,
   inside: 'Čo je v hrnci',
   own: 'Rozdeliť vlastný hrniec', edit: 'Upraviť hrniec',
   broken: 'Tento odkaz sa nedá prečítať', brokenText: 'Asi sa cestou skrátil. Popros kuchára, nech ti ho pošle ešte raz.',
@@ -169,6 +174,9 @@ const en: typeof sk = {
   save: 'Save to my diary', saving: 'Saving…', saved: 'Saved to your diary', saveWaiting: 'You’re offline. It will be saved once you reconnect, keep this page open.', saveFailed: 'Couldn’t save. Try again.',
   copyMeal: 'Copy for my tracker', mealCopied: 'Copied',
   mealText: (dish, amount, k, p, c, f) => `${dish}, ${amount}: ${k} calories, protein ${p} g, carbs ${c} g, fat ${f} g`,
+  guess: 'Guess: which one is not in this pot?',
+  guessRight: odd => `You got it. Not in the pot: ${odd.toLowerCase()}.`,
+  guessWrong: (picked, odd) => `Not quite. In the pot: ${picked.toLowerCase()}. Not in it: ${odd.toLowerCase()}.`,
   inside: 'What’s in the pot',
   own: 'Split a pot of your own', edit: 'Edit the pot',
   broken: 'This link can’t be read', brokenText: 'It was probably cut short on the way. Ask the cook to send it again.',

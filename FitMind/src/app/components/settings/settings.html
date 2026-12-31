@@ -221,6 +221,12 @@
         </button>
       </div>
 
+      <section class="account-data" aria-labelledby="game-h">
+        <h3 id="game-h">Zbierka jedál a týždenné úlohy</h3>
+        <p>{{ game.state().off ? 'Zbierku máš vypnutú, v Prehľade ju nevidíš.' : 'Hra k denníku: za pestré jedlo a zápisy zbieraš obrázky a body.' }}
+          <a routerLink="/zbierka">Otvoriť zbierku</a></p>
+      </section>
+
       <app-install-card></app-install-card>
 
       <section class="account-data" aria-labelledby="data-h">
