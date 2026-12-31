@@ -3,7 +3,7 @@
 
 // body rastie s obsahom: miesto pre spodnú lištu (padding nižšie) tak ostane až za koncom stránky
 html { height: 100%; }
-body { min-height: 100%; }
+body { min-height: 100%; box-sizing: border-box; }
 
 html,
 body {

@@ -9,7 +9,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 // šesť druhov záznamu v dvoch radoch po tri – vždy celé, nič sa neposúva
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   margin-bottom: 20px;
   padding: 4px;
@@ -35,6 +35,11 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
     &:hover { color: $ink; }
     &[aria-selected='true'] { background: $line-strong; color: $ink; font-weight: 600; mat-icon { color: $primary; } }
   }
+
+  @media (max-width: 359px) {
+    gap: 2px;
+    button { gap: 4px; padding: 0 2px; font-size: 0.8125rem; mat-icon { flex: none; font-size: 16px; width: 16px; height: 16px; } }
+  }
 }
 
 .pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -58,7 +63,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 .ways {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 
   button {
@@ -151,7 +156,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 .sum {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px 8px;
   margin: 4px 0;
   dt { color: $muted; font-size: 0.8125rem; }
@@ -180,7 +185,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 .scale {
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 4px;
   legend { margin-bottom: 10px; color: $ink; font-weight: 500; }
   button {
@@ -218,7 +223,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
     &::placeholder { color: $muted; }
   }
 }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; color: $ink-soft; input { width: 20px; height: 20px; accent-color: $primary; } }
 .hint { margin: 0; color: $ink-soft; font-size: 0.9375rem; strong { color: $ink; font-weight: 600; } }
 

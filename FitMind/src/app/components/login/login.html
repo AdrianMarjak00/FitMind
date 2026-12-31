@@ -22,6 +22,7 @@
           type="email"
           [(ngModel)]="email"
           name="email"
+          autocomplete="email"
           required
         />
       </mat-form-field>
@@ -32,27 +33,32 @@
           <mat-icon matPrefix>lock</mat-icon>
           <input
             matInput
-            type="password"
+            [type]="hidePassword ? 'password' : 'text'"
             [(ngModel)]="password"
             name="password"
+            autocomplete="current-password"
             required
           />
+          <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword"
+            [attr.aria-label]="hidePassword ? 'Zobraziť heslo' : 'Skryť heslo'">
+            <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
         </mat-form-field>
 
         <div class="forgot-password-container">
-          <a (click)="toggleResetMode(true)" class="forgot-link">Zabudli ste heslo?</a>
+          <button type="button" (click)="toggleResetMode(true)" class="forgot-link">Zabudnuté heslo?</button>
         </div>
       }
 
       @if (errorMsg) {
-        <div class="error-box">
+        <div class="error-box" role="alert">
           <mat-icon>error_outline</mat-icon>
           <span>{{ errorMsg }}</span>
         </div>
       }
 
       @if (successMsg) {
-        <div class="success-box">
+        <div class="success-box" role="status">
           <mat-icon>check_circle_outline</mat-icon>
           <span>{{ successMsg }}</span>
         </div>

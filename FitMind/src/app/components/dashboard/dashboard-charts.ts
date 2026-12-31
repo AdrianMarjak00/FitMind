@@ -186,7 +186,7 @@ export function dayBarChart(days: Array<{ date: Date; value: number }>, target: 
         silent: true,
         symbol: 'none',
         lineStyle: { color: t.textSoft, type: 'dashed', width: 1, opacity: 0.7 },
-        label: { formatter: `cieľ ${number(target)}`, position: 'insideStartTop', color: t.textSoft, fontFamily: t.font, fontSize: 12 },
+        label: { formatter: `cieľ ${number(target)}`, position: 'insideStartTop', color: t.textSoft, backgroundColor: t.surface, padding: [3, 6], borderRadius: 4, fontFamily: t.font, fontSize: 12 },
         data: [{ yAxis: target }]
       } : undefined
     }]
@@ -209,6 +209,7 @@ export function lineChart(data: any[] | null | undefined, valueKey: string, titl
   const day = (d: Date) => d.toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' });
   const fullDay = (d: Date) => d.toLocaleDateString('sk-SK', { day: 'numeric', month: 'long' });
   const values = points.map(p => p.value);
+  const text = (v: number) => v.toLocaleString('sk-SK', { maximumFractionDigits: 1 });
   const pad = (Math.max(...values) - Math.min(...values)) * 0.2 || 1;
 
   return {
@@ -220,7 +221,7 @@ export function lineChart(data: any[] | null | undefined, valueKey: string, titl
       axisPointer: { type: 'line', lineStyle: { color: t.muted, type: 'dashed' } },
       formatter: (ps: any[]) => {
         const p = ps[0];
-        return `${fullDay(points[p.dataIndex].date)}<br/><b>${p.value} ${unit}</b>`;
+        return `${fullDay(points[p.dataIndex].date)}<br/><b>${text(p.value)} ${unit}</b>`;
       }
     },
     xAxis: {
@@ -236,7 +237,7 @@ export function lineChart(data: any[] | null | undefined, valueKey: string, titl
       min: range ? range[0] : (v: any) => Math.max(0, Math.floor(v.min - pad)),
       max: range ? range[1] : (v: any) => Math.ceil(v.max + pad),
       ...(range ? { interval: (range[1] - range[0]) / 5 } : { splitNumber: 4 }),
-      axisLabel: { color: t.muted, fontFamily: t.font, fontSize: 12 },
+      axisLabel: { color: t.muted, fontFamily: t.font, fontSize: 12, formatter: text },
       splitLine: { lineStyle: { color: t.line } }
     },
     series: [{

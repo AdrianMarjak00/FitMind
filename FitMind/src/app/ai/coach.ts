@@ -1,5 +1,6 @@
+import { proteinIdeas } from './diet';
 import {
-  CoachContext, average, lastDays, num, sortByTime, targetCalories
+  CoachContext, average, dayTotals, lastDays, num, proteinTarget, sortByTime, targetCalories
 } from './context';
 import { dayKey, round, toDate } from './text';
 
@@ -252,4 +253,27 @@ export function goalProgress(ctx: CoachContext, userId: string): any {
   }
 
   return { user_id: userId, goals: items.map(i => i.goal), progress_items: items };
+}
+
+/** Stav dneška po zápise alebo oprave. */
+export function todayLine(ctx: CoachContext, added: { calories: number; protein: number; burned: number }): string[] {
+  const t = dayTotals(ctx);
+  const calories = t.calories + added.calories;
+  const protein = t.protein + added.protein;
+  const target = targetCalories(ctx);
+  const pTarget = proteinTarget(ctx);
+  const lines: string[] = [];
+  if (target) {
+    const left = target - calories;
+    lines.push(`📊 Dnes: ${calories} / ${target} kcal – ` +
+      (left >= 0 ? `ostáva ti ${left} kcal.` : `si ${-left} kcal nad cieľom.`));
+    if (left < -150) lines.push('Nič sa nedeje, jeden deň pokrok nezničí. Zajtra pokračuj normálne, bez trestania sa hladom.');
+  } else {
+    lines.push(`📊 Dnes spolu: ${calories} kcal.`);
+  }
+  if (pTarget) {
+    lines.push(`Bielkoviny: ${protein} / ${pTarget} g.` +
+      (ctx.now.getHours() >= 16 && protein < pTarget * 0.6 ? ` Večer pridaj niečo bielkovinové: ${proteinIdeas(ctx)}.` : ''));
+  }
+  return lines;
 }

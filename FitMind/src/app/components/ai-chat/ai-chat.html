@@ -1,10 +1,10 @@
 <div class="chat-layout-wrapper">
-  <aside class="chat-history-sidebar" [class.open]="showHistory">
+  <aside class="chat-history-sidebar" [cdkTrapFocus]="showHistory" id="chat-history" aria-label="Konverzácie" [class.open]="showHistory">
     <div class="sidebar-header">
       <h4>Konverzácie</h4>
       <div class="sidebar-header-actions">
         <button class="new-chat-btn icon-only" (click)="onNewConversation()" title="Nový chat" aria-label="Nový chat"><mat-icon aria-hidden="true">add</mat-icon></button>
-        <button class="mobile-close icon-only" (click)="showHistory = false" aria-label="Zavrieť konverzácie"><mat-icon aria-hidden="true">close</mat-icon></button>
+        <button #historyClose class="mobile-close icon-only" (click)="closeHistory()" aria-label="Zavrieť konverzácie"><mat-icon aria-hidden="true">close</mat-icon></button>
       </div>
     </div>
     <div class="history-items">
@@ -15,16 +15,18 @@
       </div>
       }
       @for (conv of conversations; track conv.id) {
-      <div class="history-item" [class.active]="conv.id === activeConversationId"
-        (click)="onConversationSelect(conv.id)">
-        <span class="status-dot" [class.gray]="conv.id !== activeConversationId"></span>
-        <div class="item-text">
-          <small>{{ conv.updatedAt | date:'dd.MM.yyyy HH:mm' }}</small>
-          <p>{{ plain(conv.title) }}</p>
-          @if (conv.lastMessage) {
-          <span class="last-message">{{ plain(conv.lastMessage) }}</span>
-          }
-        </div>
+      <div class="history-item" [class.active]="conv.id === activeConversationId">
+        <button type="button" class="open-conv-btn" (click)="onConversationSelect(conv.id)"
+          [attr.aria-current]="conv.id === activeConversationId ? 'true' : null">
+          <span class="status-dot" [class.gray]="conv.id !== activeConversationId"></span>
+          <span class="item-text">
+            <small>{{ conv.updatedAt | date:'dd.MM.yyyy HH:mm' }}</small>
+            <span class="item-title">{{ title(conv.title) }}</span>
+            @if (conv.lastMessage) {
+            <span class="last-message">{{ plain(conv.lastMessage) }}</span>
+            }
+          </span>
+        </button>
         <button class="delete-conv-btn" (click)="onDeleteConversation($event, conv.id)" title="Vymazať" aria-label="Vymazať konverzáciu"><mat-icon aria-hidden="true">delete_outline</mat-icon></button>
       </div>
       }
@@ -34,7 +36,7 @@
   <div class="ai-chat-container">
     <div class="chat-header">
       <div class="header-left-side">
-        <button class="history-toggle-btn" (click)="showHistory = !showHistory" aria-label="Konverzácie"><mat-icon aria-hidden="true">history</mat-icon></button>
+        <button #historyToggle class="history-toggle-btn" (click)="openHistory()" aria-label="Konverzácie" aria-controls="chat-history" [attr.aria-expanded]="showHistory"><mat-icon aria-hidden="true">history</mat-icon></button>
         <div class="chat-title">
           <h3><mat-icon class="trainer-mark" aria-hidden="true">auto_awesome</mat-icon> Tréner</h3>
           <small>Zapíše jedlo, poradí a zostaví plán</small>
@@ -127,7 +129,7 @@
       <div [ngClass]="{ 'user-message': msg.role === 'user', 'ai-message': msg.role === 'assistant' }">
         <div class="message-bubble">
           <span class="visually-hidden">{{ msg.role === 'user' ? 'Ty' : 'Tréner' }}:</span>
-          <div class="message-content" [innerHTML]="formatMessage(msg.content)"></div>
+          <div class="message-content" [innerHTML]="formatMessage(msg.content, msg.role === 'user')"></div>
         </div>
         <time class="message-time">{{ msg.timestamp | date:'HH:mm' }}</time>
       </div>
@@ -145,8 +147,8 @@
     <div class="input-container" [class.disabled]="!canSendMessage">
       <input [(ngModel)]="message" (keyup.enter)="sendMessage()" aria-label="Správa pre trénera" enterkeyhint="send" autocomplete="off"
         [placeholder]="canSendMessage ? 'Napíš, čo si jedol' : 'Denný limit dosiahnutý, prejdi na Premium'"
-        [disabled]="isLoading || !userId || !canSendMessage">
-      <button type="button" (click)="sendMessage()" aria-label="Odoslať"
+        [disabled]="!userId || !canSendMessage">
+      <button type="button" (mousedown)="$event.preventDefault()" (click)="sendMessage()" aria-label="Odoslať"
         [disabled]="isLoading || !message.trim() || !userId || !canSendMessage"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
     </div>
   </div>

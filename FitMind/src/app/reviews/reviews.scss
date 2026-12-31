@@ -75,7 +75,15 @@
   margin-bottom: 20px;
 }
 
+.no-reviews {
+  margin: 0;
+  color: $muted;
+  text-align: center;
+  a { color: $primary; }
+}
+
 .avatar {
+  flex: none;
   width: 44px;
   height: 44px;
   background: $primary;
@@ -89,15 +97,17 @@
 
 .author-info {
   flex: 1;
+  min-width: 0;
 
   h3 {
     margin: 0;
     font-size: 1rem;
     color: $ink;
+    overflow-wrap: anywhere;
   }
 
   .review-date {
-    color: $faint;
+    color: $muted;
     font-size: 0.75rem;
   }
 }
@@ -121,6 +131,8 @@
   font-size: 0.95rem;
   line-height: 1.6;
   font-style: italic;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 /* TLAČIDLO OTVORENIA */
@@ -149,9 +161,9 @@
   }
 
   &.active {
-    background: $danger;
+    background: transparent;
     color: $ink;
-    border-color: $danger;
+    border-color: $line-strong;
   }
 }
 
@@ -163,7 +175,7 @@
   transition: max-height 0.5s cubic-bezier(0, 1, 0, 1), opacity 0.3s ease;
 
   &.show {
-    max-height: 1000px;
+    max-height: 1400px;
     /* Dostatočná výška */
     opacity: 1;
     transition: max-height 0.5s cubic-bezier(1, 0, 1, 0), opacity 0.5s ease;
@@ -188,7 +200,7 @@
   margin-bottom: 20px;
 
   @media (max-width: 600px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -196,9 +208,10 @@
   display: flex;
   flex-direction: column;
   margin-bottom: 15px;
+  min-width: 0;
 
   label {
-    color: $faint;
+    color: $ink-soft;
     font-size: 0.75rem;
     margin-bottom: 8px;
     font-weight: 600;
@@ -207,6 +220,9 @@
 
   input,
   textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid $line;
     border-radius: 12px;
@@ -224,8 +240,9 @@
 }
 
 .rating-input {
-  label {
-    color: $faint;
+  .label {
+    display: block;
+    color: $ink-soft;
     font-size: 0.75rem;
     margin-bottom: 8px;
     font-weight: 600;
@@ -234,14 +251,22 @@
 
   .stars {
     display: flex;
-    gap: 5px;
 
-    mat-icon {
+    button {
+      display: grid;
+      place-items: center;
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: none;
       cursor: pointer;
-      color: rgba(255, 255, 255, 0.1);
-      font-size: 32px;
-      width: 32px;
-      height: 32px;
+      color: $faint;
+
+      mat-icon { font-size: 32px; width: 32px; height: 32px; }
 
       &.selected {
         color: $primary;

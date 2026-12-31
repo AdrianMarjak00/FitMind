@@ -170,7 +170,7 @@
     flex-direction: column;
     gap: 8px;
 
-    mat-label {
+    .field-label {
       font-size: 0.85rem;
       font-weight: 600;
       color: $ink-soft;
@@ -194,8 +194,11 @@
     color: $muted;
 
     mat-icon {
+      flex: none;
       color: $primary;
     }
+
+    span { min-width: 0; overflow-wrap: anywhere; }
   }
 }
 
@@ -286,4 +289,14 @@
 @media (max-width: 600px) {
   .settings-form .row { grid-template-columns: 1fr; }
   .settings-card { padding: 4px; h3 { margin-bottom: 16px; } }
+}
+
+.load-failed {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 16px;
+  text-align: center;
+  mat-icon { width: 40px; height: 40px; font-size: 40px; color: $muted; }
+  p { margin: 0; color: $ink-soft; }
 }

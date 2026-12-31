@@ -5,7 +5,7 @@
       
       <h1 class="title-lg">Jedálničky na mieru</h1>
       <p class="subtitle">
-        Dnešné menu poskladané podľa tvojho cieľa. Nižšie sú tri vzorové plány na inšpiráciu.
+        {{ personal ? 'Dnešné menu poskladané podľa tvojho cieľa.' : 'Návrh menu na dnes.' }} Nižšie sú tri vzorové plány na inšpiráciu.
       </p>
     </header>
 
@@ -13,9 +13,13 @@
     <div class="my-plan">
       <div class="my-plan-head">
         <div>
-          <h2>Tvoj jedálniček na dnes</h2>
+          <h2>{{ personal ? 'Tvoj jedálniček na dnes' : 'Všeobecný jedálniček na dnes' }}</h2>
           <p>
+            @if (personal) {
             Vypočítaný na <strong>{{ plan.target }} kcal</strong> podľa tvojho profilu.
+            } @else {
+            Vypočítaný na <strong>{{ plan.target }} kcal</strong>, nie podľa tvojho profilu.
+            }
             Spolu {{ plan.calories }} kcal · bielkoviny {{ plan.protein }} g · sacharidy {{ plan.carbs }} g · tuky {{ plan.fats }} g
           </p>
         </div>
@@ -23,6 +27,16 @@
           <mat-icon>autorenew</mat-icon> Iný návrh
         </button>
       </div>
+
+      @if (profileFailed) {
+      <div class="my-plan-warning" role="alert">
+        <mat-icon aria-hidden="true">warning_amber</mat-icon>
+        <p><strong>Profil sa nepodarilo načítať.</strong> Tento návrh nepozná tvoje alergie, diétu ani cieľ. Ak niečo nesmieš, neriaď sa ním.</p>
+        <button type="button" (click)="load()" [disabled]="loading">{{ loading ? 'Načítavam…' : 'Skúsiť znova' }}</button>
+      </div>
+      } @else if (!personal) {
+      <p class="my-plan-note">Doplň si v <a routerLink="/settings">nastaveniach</a> vek, výšku a váhu a poskladám ti ho podľa teba.</p>
+      }
 
       <div class="my-plan-filters">
         <div class="pill-group">
@@ -51,6 +65,11 @@
         </div>
         }
       </div>
+      @if (gap > 0) {
+      <p class="my-plan-note">Do cieľa ešte chýba {{ gap }} kcal. Pridaj si väčšiu prílohu alebo ďalšie malé jedlo.</p>
+      } @else if (gap < 0) {
+      <p class="my-plan-note">Je to {{ -gap }} kcal nad cieľom, niektorú prílohu si môžeš ubrať.</p>
+      }
       <p class="my-plan-note">
         Ryža, cestoviny a zemiaky sú vo varenom stave. Týždenný plán a nákupný zoznam ti zostaví
         <a routerLink="/ai-chat">AI tréner</a> – napíš mu „jedálniček na týždeň“.
@@ -151,7 +170,7 @@
           <div mat-card-avatar class="icon-wrapper">
             <mat-icon>spa</mat-icon>
           </div>
-          <mat-card-title>Balance Life</mat-card-title>
+          <mat-card-title>Vyvážený deň</mat-card-title>
           <mat-card-subtitle>Energia a zdravie</mat-card-subtitle>
         </mat-card-header>
 

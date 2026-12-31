@@ -36,7 +36,8 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
 
       // Denník (jedlo, tréningy, váha, spánok, nálada, stres) a AI konverzácie
-      match /{document=**} {
+      // (najmenej jedna podkolekcia: samotné {document=**} by platilo aj pre profil a zrušilo by ochranu predplatného)
+      match /{sub}/{document=**} {
         allow read, write: if isOwner(uid);
       }
     }
@@ -50,12 +51,18 @@ service cloud.firestore {
     // Recenzie – čítať môže každý, pridať len prihlásený používateľ
     match /reviews/{reviewId} {
       allow read: if true;
+      // chybný dátum v jedinej recenzii by pokazil stránku všetkým
       allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['author', 'text', 'rating', 'date'])
+        && request.resource.data.date is timestamp
+        && request.resource.data.date <= request.time + duration.value(5, 'm')
         && request.resource.data.author is string
+        && request.resource.data.author.size() >= 1
         && request.resource.data.author.size() <= 60
         && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
         && request.resource.data.text.size() <= 2000
-        && request.resource.data.rating is number
+        && request.resource.data.rating is int
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5;
       allow update, delete: if isAdmin()

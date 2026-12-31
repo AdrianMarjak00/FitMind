@@ -38,7 +38,7 @@
 
 @if (isMobileMenuOpen()) {
   <div class="mobile-menu-overlay" (click)="toggleMobileMenu()">
-    <nav class="mobile-nav" (click)="$event.stopPropagation()">
+    <nav class="mobile-nav" role="dialog" aria-modal="true" aria-label="Menu" cdkTrapFocus cdkTrapFocusAutoCapture (click)="$event.stopPropagation()">
       <div class="mobile-nav-header">
         <span class="logo">FitMind</span>
         <button type="button" class="icon-btn" (click)="toggleMobileMenu()" aria-label="Zavrieť menu">
@@ -69,7 +69,7 @@
             <mat-icon>chat</mat-icon> Tréner
           </a>
           <a routerLink="/settings" routerLinkActive="active-link" (click)="toggleMobileMenu()">
-            <mat-icon>settings</mat-icon> Moje Nastavenia
+            <mat-icon>settings</mat-icon> Moje nastavenia
           </a>
         }
 

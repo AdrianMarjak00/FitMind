@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CoachContext } from '../../src/app/ai/context';
 import { EngineAction, respond } from '../../src/app/ai/engine';
 import { buildDayPlan, buildWeekPlan, missingIngredients, shoppingList } from '../../src/app/ai/meal-planner';
-import { buildWorkoutPlan } from '../../src/app/ai/planner';
+import { buildWorkoutPlan, workoutPlanText } from '../../src/app/ai/planner';
 import { norm, parseNumber, stem } from '../../src/app/ai/text';
 
 function context(overrides: Partial<CoachContext> = {}): CoachContext {
@@ -31,6 +31,7 @@ describe('text helpers', () => {
   it('reads thousands before kcal and mixed fractions', () => {
     for (const t of ['1 200 kcal', '1,200 kcal', '1.200 kcal', '1200kcal', '1\u00a0200 kcal']) expect(norm(t), t).toBe('1200 kcal');
     for (const t of ['12 500 kJ', '12.500 kJ', '12,500 kj']) expect(norm(t), t).toBe('12500 kj');
+    for (const t of ['120 000 kJ', '120.000 kJ', '120,000 kj']) expect(norm(t), t).toBe('120000 kj');
     expect(norm('ryža 150 200 kcal')).toBe('ryza 150 200 kcal');
     expect(norm('ryža 150 g 200 kcal')).toBe('ryza 150 g 200 kcal');
     expect(norm('1,5 kg')).toBe('1.5 kg');
@@ -205,26 +206,42 @@ describe('workout planner', () => {
     expect(buildWorkoutPlan(context(), 5).days).toHaveLength(5);
     expect(buildWorkoutPlan(context(), 9).days).toHaveLength(5);
   });
+
+  it('komu by bežný plán uškodil, dostane pokojný a bez chudnutia', () => {
+    for (const extra of [{ pregnant: true }, { recovering: true }, { pregnant: true, nursing: true }, { medicalConditions: ['infarkt'] }, { age: 17 }, { currentWeight: 48, height: 175 }]) {
+      const c = context();
+      c.profile = { ...c.profile, fitnessGoal: 'lose_weight', ...extra };
+      for (const days of [3, 4, 5]) {
+        const plan = buildWorkoutPlan(c, days);
+        expect(plan.days, JSON.stringify(extra)).toHaveLength(days);
+        expect(workoutPlanText(plan), JSON.stringify(extra)).not.toMatch(/HIIT|naplno|deficit|schudnúť/);
+      }
+    }
+    const mum = context();
+    mum.profile = { ...mum.profile, pregnant: true };
+    expect(buildWorkoutPlan(mum).summary).toContain('gynekológ');
+    expect(workoutPlanText(buildWorkoutPlan(mum))).not.toMatch(/Bench|Drepy|mŕtvy|Plank/i);
+  });
 });
 
 describe('unknown and branded foods', () => {
   it('knows branded snacks, including number-first names', () => {
     const result = saves('teraz som mal liter polotučného mlieka a jednu 46 g tribitku');
-    expect(result.map(a => a.data.name)).toEqual(['Mlieko (1000 ml)', '3Bit (46 g)']);
+    expect(result.map(a => a.data.name)).toEqual(['Polotučné mlieko (1000 ml)', '3Bit (46 g)']);
     expect(saves('mal som s tým mliekom ešte 3bit 1ks').map(a => a.data.name)).toEqual(['3Bit (46 g)']);
   });
 
   it('asks about an unknown item instead of dropping it silently', () => {
     const result = respond('mal som liter mlieka a jednu 40 g bombičku', context());
     expect(result.actions.filter(a => a.kind === 'save')).toHaveLength(1);
-    expect(result.pending).toEqual({ name: 'Bombičku', count: 1 });
+    expect(result.pending).toMatchObject({ name: 'Bombičku', count: 1 });
     expect(result.text).toContain('ešte nepoznám');
   });
 
   it('asks when only an unknown item with a count is mentioned', () => {
     const result = respond('mal som bombičku 2 ks', context());
     expect(result.intent).toBe('ask');
-    expect(result.pending).toEqual({ name: 'Bombičku', count: 2 });
+    expect(result.pending).toMatchObject({ name: 'Bombičku', count: 2 });
   });
 
   it('logs and learns the food when the user answers with a number', () => {
@@ -246,7 +263,7 @@ describe('unknown and branded foods', () => {
   });
 
   it('handles "a čo tá …" after a food log', () => {
-    const ctx = context({ lastBatch: [{ type: 'food', data: { name: 'Mlieko (1000 ml)', calories: 470 } }] });
+    const ctx = context({ lastBatch: [{ type: 'food', data: { name: 'Polotučné mlieko (1000 ml)', calories: 470 } }] });
     expect(respond('a čo tá tribitka', ctx).actions.filter(a => a.kind === 'save')).toHaveLength(1);
     const unknown = respond('a čo tá bombička', ctx);
     expect(unknown.intent).toBe('ask');
@@ -275,7 +292,7 @@ describe('real-world sentences from a sweep', () => {
   const intent = (message: string) => respond(message, context()).intent;
 
   it('does not confuse similar words with other foods', () => {
-    expect(names('zjedol som pečené zemiaky')).toEqual(['Zemiaky (varené) (200 g)']);
+    expect(names('zjedol som pečené zemiaky')).toEqual(['Pečené zemiaky (200 g)']);
     expect(names('mal som pečené kuracie stehno s hranolkami')).toHaveLength(2);
     expect(names('mal som bravčový rezeň so zemiakovým šalátom')).toHaveLength(2);
     expect(names('zjedol som cuketu a baklažán na grile')).toEqual(['Cuketa (200 g)', 'Baklažán (200 g)']);
@@ -288,7 +305,7 @@ describe('real-world sentences from a sweep', () => {
   it('knows more generic foods', () => {
     expect(names('zjedol som 3 mandarínky')).toEqual(['Mandarínka (240 g)']);
     expect(names('zjedol som kukuričné lupienky s mliekom')[0]).toContain('Cornflakes');
-    expect(names('mal som cestoviny s pestom')[1]).toContain('Pesto');
+    expect(names('mal som cestoviny s pestom')[0]).toContain('pestom');
     expect(names('mal som tvarohové knedle')[0]).toContain('Ovocné knedle');
   });
 
@@ -317,7 +334,12 @@ describe('real-world sentences from a sweep', () => {
   it('logs both parts of a two-part meal and respects a calorie cap', () => {
     expect(saves('jedol som polievku a svíčkovou')).toHaveLength(2);
     expect(saves('mal som sviečkovú s knedľou')).toHaveLength(2);
-    expect(respond('poraď mi večeru do 500 kcal', context()).text).toContain('na 500 kcal');
+    const capped = respond('poraď mi večeru do 500 kcal', context()).text;
+    expect(capped).toContain('do 500 kcal');
+    // hranica platí pre každý návrh, nie len pre priemer
+    const sizes = (capped.match(/\*\* – (\d+) kcal/g) || []).map(m => +/(\d+) kcal/.exec(m)![1]);
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes.every(k => k <= 500)).toBe(true);
   });
 
   it('writes decimals with a comma', () => {

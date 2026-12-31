@@ -1,0 +1,320 @@
+# jedno jedlo na riadok v rôznych pádoch, prvý tvar je základ
+kura kuraťa kuraťom
+kurča kurčaťa kurčaťom
+kuracie kuracieho kuracím
+morka morky morkou morku
+hovädzie hovädzieho hovädzím
+bravčové bravčového bravčovým
+teľacie teľacieho teľacím
+ryba ryby rybou rybu
+losos lososa lososom
+tuniak tuniaka tuniakom
+treska tresky treskou tresku
+pstruh pstruha pstruhom
+kapor kapra kaprom
+sardinky sardiniek sardinkami
+krevety kreviet krevetami
+slanina slaniny slaninou slaninu
+šunka šunky šunkou šunku
+klobása klobásy klobásou klobásu
+párok párky párkov párkami
+saláma salámy salámou salámu
+vajce vajcia vajec vajíčko vajíčka vajíčok vajcom vajíčkom vajcami
+tvaroh tvarohu tvarohom
+jogurt jogurtu jogurtom
+syr syra syru syrom
+mozzarella mozzarelly mozzarellou mozzarellu
+bryndza bryndze bryndzou bryndzu
+mlieko mlieka mliekom
+smotana smotany smotanou smotanu
+maslo masla maslom
+ryža ryže ryžou ryžu
+zemiaky zemiakov zemiakmi zemiak
+cestoviny cestovín cestovinami
+špagety špagiet špagetami
+knedľa knedle knedlí knedľou knedľami
+halušky halušiek haluškami
+chlieb chleba chlebom
+rožok rožka rožky rožkov rožkom
+žemľa žemle žemľou žemľu
+bageta bagety bagetou bagetu
+vločky vločiek vločkami
+kaša kaše kašou kašu
+pohánka pohánky pohánkou pohánku
+kuskus kuskusu kuskusom
+šošovica šošovice šošovicou šošovicu
+fazuľa fazule fazuľou fazuľu
+cícer cíceru cícerom
+hranolky hranoliek hranolkami
+banán banánu banánom banány banánov
+jablko jablka jablkom jablká jabĺk
+hruška hrušky hruškou hrušku
+pomaranč pomaranča pomarančom
+mandarínka mandarínky mandarínku mandarínok
+hrozno hrozna hroznom
+jahody jahôd jahodami
+čučoriedky čučoriedok
+maliny malín malinami
+čerešne čerešní čerešňami
+slivky sliviek slivkami
+broskyňa broskyne broskyňu
+marhuľa marhule marhúľ
+melón melónu melónom
+avokádo avokáda avokádom
+paradajka paradajky paradajkou paradajok paradajkami
+uhorka uhorky uhorkou uhoriek
+paprika papriky paprikou papriku
+mrkva mrkvy mrkvou mrkvu
+cibuľa cibule cibuľou cibuľu
+brokolica brokolice brokolicou
+špenát špenátu špenátom
+kapusta kapusty kapustou
+šalát šalátu šalátom
+kukurica kukurice kukuricou
+cuketa cukety cuketou
+huby húb hubami
+orechy orechov orechmi
+mandle mandlí mandľami
+arašidy arašidov arašidmi
+med medu medom
+džem džemu džemom
+čokoláda čokolády čokoládou čokoládu
+koláč koláča koláčom koláče koláčov
+torta torty tortou tortu
+zmrzlina zmrzliny zmrzlinou zmrzlinu
+sušienky sušienok sušienkami sušienku
+keksy keksov keksík
+čipsy čipsov čipsami
+pizza pizze pizzou pizzu
+hamburger hamburgera hamburgerom
+kebab kebabu kebabom kebaby
+polievka polievky polievkou polievku
+vývar vývaru vývarom
+guláš guláša gulášu gulášom
+rezeň rezňa rezne rezňom
+sviečková sviečkovú sviečkovej
+káva kávy kávou kávu
+čaj čaju čajom
+pivo piva pivom
+víno vína vínom
+kola kolu koly kolou
+džús džúsu džúsom
+proteín proteínu proteínom
+kečup kečupu kečupom
+majonéza majonézy majonézou
+olej oleja olejom
+cukor cukru cukrom
+tortilla tortilly tortillou tortillu
+palacinky palaciniek palacinka palacinku palacinkami
+buchta buchty buchtu
+šiška šišky šišku šišiek
+puding pudingu pudingom
+quinoa quinoy quinou
+kačka kačky kačkou kačacie
+bôčik bôčika bôčikom
+jaternica jaternice jaternicu
+parenica parenice parenicu
+skyr skyru skyrom
+kefír kefíru kefírom
+encián enciánu
+eidam eidamu eidamom
+langoš langoša langošom
+kivi
+cesnak cesnaku cesnakom
+zeler zeleru zelerom
+petržlen petržlenu
+pór póru pórom
+kaleráb kalerábu kalerábom
+reďkovky reďkoviek reďkovkami
+cvikla cvikly cviklou cviklu
+baklažán baklažánu baklažánom
+tekvica tekvice tekvicou tekvicu
+špargľa špargle špargľou
+fazuľka fazuľky fazuľkou fazuľku
+rukola rukoly rukolou
+kel kelu kelom
+citrón citróna citrónom
+grep grepu
+mango manga mangom
+figy fíg figami
+ďatle datlí ďatlami datle
+hrozienka hrozienok hrozienkami
+sušené slivky
+sušené marhule
+granola granoly granolu granolou
+cornflakes
+musli müsli
+piškóty piškót piškótami
+horalky horalku horalka
+kinder bueno
+snickers snickersu
+mars marsu
+twix twixu
+milka milky milku
+kitkat
+tyčinka tyčinky tyčinku tyčiniek
+proteínová tyčinka proteínovú tyčinku proteínovej tyčinky
+cukríky cukríkov cukríkmi
+žuvačka
+donut donutu donuty
+muffin muffinu muffiny
+štrúdľa štrúdle štrúdľu štrúdľou
+perník perníka
+medovník medovníka
+makovník makovníka
+orechovník
+bábovka bábovky bábovku
+tiramisu
+cheesecake cheesecaku
+brownie brownies
+vafle vaflí vafľami vafľa
+wafle
+pirohy pirohov pirohmi
+šúľance šúľancov
+gnocchi
+rizoto rizota rizotom
+lasagne lazane lazaní
+gulášová polievka gulášovej polievky
+fazuľová polievka
+kapustnica kapustnice kapustnicu
+slepačí vývar
+cesnaková polievka cesnakovú polievku cesnačka cesnačku
+paradajková polievka paradajkovú polievku
+šošovicová polievka
+zemiaková kaša zemiakovej kaše zemiakovú kašu zemiakovou kašou
+pečené zemiaky pečených zemiakov pečenými zemiakmi
+opekané zemiaky
+americké zemiaky
+zemiakový šalát zemiakového šalátu zemiakovým šalátom
+vyprážaný syr vyprážaného syra vyprážaným syrom
+vyprážaný rezeň vyprážaného rezňa
+kurací rezeň kuracieho rezňa kuracím rezňom
+kuracie stehno kuracieho stehna kuracie stehná
+kuracie krídla kuracích krídel krídelká krídelok
+bravčová panenka bravčovej panenky
+karé krkovička krkovičky krkovičku
+rebrá rebier rebierka rebierok
+mleté mäso mletého mäsa mletým mäsom
+fašírka fašírky fašírku fašírok fašírky
+sekaná sekanej sekanú
+plnená paprika plnenú papriku plnenej papriky
+čína čínu číny
+sushi
+kuracie soté
+rizoto s hubami
+wok
+ramen ramenu
+tacos
+nachos
+burrito burrita
+falafel falafelu
+gyros gyrosu
+hotdog hotdogu hotdogy
+sendvič sendviča sendviče
+obložený chlieb obloženého chleba
+chlebíček chlebíčky chlebíčkov
+nátierka nátierky nátierku nátierkou
+paštéta paštéty paštétu paštétou
+treska v majonéze
+rybacie prsty rybích prstov rybie prsty
+makrela makrely makrelu makrelou
+zavináč zavináče zavináčov
+pagáč pagáče pagáčov pagáčiky
+lokša lokše lokší lokšou
+slivkové knedle slivkových knedlí
+parené buchty
+žemľovka žemľovku žemľovky
+krupicová kaša krupicovej kaše krupicovú kašu
+ryžový nákyp
+cukrová vata
+popcorn popcornu
+tyčinky slané
+slané tyčinky slaných tyčiniek
+krekry krekrov
+oriešky orieškov
+pistácie pistácií
+vlašské orechy vlašských orechov
+lieskové orechy
+slnečnicové semienka slnečnicových semienok
+chia semienka
+ľanové semienka
+arašidové maslo arašidového masla arašidovým maslom
+kokosové mlieko
+sójové mlieko sójového mlieka
+mandľové mlieko mandľového mlieka
+ovsené mlieko ovseného mlieka
+latte
+cappuccino cappuccina
+espresso espressa
+kakao kakaa kakaom
+horúca čokoláda horúcu čokoládu
+kofola kofoly kofolu kofolou
+minerálka minerálky minerálku
+voda vody vodou vodu
+energeťák energeťáku
+red bull red bullu
+monster
+smoothie
+radler radlera
+prosecco
+vodka vodky vodku
+rum rumu
+borovička borovičky borovičku
+slivovica slivovice slivovicu
+whisky
+gin s tonikom ginu s tonikom
+aperol
+aperol spritz
+mojito
+gainer
+želé
+marmeláda marmelády marmeládu marmeládou
+sirup sirupu sirupom
+stévia
+agávový sirup
+javorový sirup
+horčica horčice horčicou horčicu
+sójová omáčka sójovou omáčkou
+prosciutto
+niva
+cottage cheese
+ricotta ricotty
+mascarpone
+acidko acidka
+zakysanka
+actimel
+monte
+termix
+pribináčik pribináčika
+kinder čokoláda
+merci
+raffaello
+ferrero rocher
+tatranka tatranky tatranku
+mila
+kávenky
+venčeky venček
+veterník veterníka veterníky
+krémeš krémeša krémeše
+laskonka laskonky
+punčový rez
+vianočka vianočky vianočku
+mazanec
+osie hniezda
+závin závinu
+makové rezance
+bryndzové pirohy bryndzových pirohov
+granadír
+strapačky strapačiek
+živánska živánsku
+pečené kura pečeného kuraťa
+čevapčiči
+ražniči
+špíz špízy
+steak steaku steakom
+hovädzí vývar
+hubová omáčka
+kôprová omáčka
+paradajková omáčka paradajkovej omáčky
+kuracie prsia kuracích pŕs kuracími prsiami
+morčacie prsia morčacích pŕs

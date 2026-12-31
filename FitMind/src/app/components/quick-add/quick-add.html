@@ -21,7 +21,7 @@
     </div>
 
     <app-stepper [(value)]="amount" [step]="food.unit === 'porcia' ? 0.5 : 10" [min]="0" [max]="food.unit === 'porcia' ? 20 : 3000"
-      [unit]="food.unit" label="Množstvo"></app-stepper>
+      [unit]="food.unit === 'porcia' ? portionWord(amount()) : food.unit" label="Množstvo"></app-stepper>
     @if (food.unit !== 'porcia') {
     <div class="chips">
       @if (food.piece) {
@@ -154,7 +154,7 @@
 
 @case ('sleep') {
 <form class="pane" (ngSubmit)="addSleep()">
-  <app-stepper [(value)]="hours" [step]="0.5" [max]="24" unit="h" label="Hodiny spánku"></app-stepper>
+  <app-stepper [(value)]="hours" [step]="0.5" [min]="0.5" [max]="16" unit="h" label="Hodiny spánku"></app-stepper>
   <fieldset class="seg">
     <legend class="visually-hidden">Kvalita spánku</legend>
     @for (q of qualities; track q.id) {

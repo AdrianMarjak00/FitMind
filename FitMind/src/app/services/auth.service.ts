@@ -17,9 +17,20 @@ import {
   reauthenticateWithCredential,
   reauthenticateWithPopup
 } from '@angular/fire/auth';
-import { Firestore, doc, getDoc, collection, query, where, getDocs } from '@angular/fire/firestore';
-import { from, map, Observable, switchMap, of, EMPTY, defer } from 'rxjs';
+import { Firestore, clearIndexedDbPersistence, doc, getDoc, terminate, waitForPendingWrites } from '@angular/fire/firestore';
+import { from, map, NEVER, Observable, switchMap, of, EMPTY, defer } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { Router } from '@angular/router';
+import { unsentWrites } from './queued';
+
+/** Účty, ktoré sa na tomto zariadení odhlásili skôr, než sa ich zápisy odoslali. */
+const UNSENT = 'fm-unsent';
+const unsentOwners = (): string[] => {
+  try { return JSON.parse(localStorage.getItem(UNSENT) || '[]'); } catch { return []; }
+};
+const saveUnsent = (ids: string[]): void => {
+  try { localStorage.setItem(UNSENT, JSON.stringify(ids)); } catch { /* bez úložiska niet čo označiť, odhlásenie to nesmie zastaviť */ }
+};
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -27,6 +38,9 @@ export class AuthService {
   private firestore = inject(Firestore);
   private ngZone = inject(NgZone);
   private injector = inject(Injector);
+  private router = inject(Router);
+  /** Odchod z účtu práve beží v tejto karte, na konci sa appka načíta odznova sama. */
+  leaving = false;
   private currentUser$ = authState(this.auth);
 
   private googleProvider = new GoogleAuthProvider();
@@ -55,8 +69,45 @@ export class AuthService {
     );
   }
 
+  /** Odhlási, zmaže kópiu denníka zo zariadenia a načíta appku odznova, aby po človeku nič nezostalo ani v pamäti. */
   logout(): Observable<void> {
-    return defer(() => this.ngZone.run(() => signOut(this.auth)));
+    return defer(async () => {
+      this.leaving = true;
+      try {
+        await this.forgetDevice(() => signOut(this.auth));
+      } catch (err) {
+        this.leaving = false;
+        throw err;
+      }
+      if (navigator.onLine === false && !navigator.serviceWorker?.controller) {
+        // stránku teraz niet odkiaľ načítať, prehliadač by ukázal len chybu
+        window.addEventListener('online', () => location.assign('/login'), { once: true });
+        await this.ngZone.run(() => this.router.navigateByUrl('/login'));
+      } else location.assign('/login');
+    }).pipe(switchMap(() => NEVER));
+  }
+
+  /**
+   * Čo sa ešte neodoslalo na server, sa nemaže: odošle sa, keď sa ten istý človek znova prihlási.
+   * Kópia je spoločná pre všetky účty, preto ostáva, kým čaká hoci len jeden z nich.
+   */
+  async forgetDevice(before: () => Promise<unknown> = async () => undefined): Promise<void> {
+    const uid = this.auth.currentUser?.uid || '';
+    const others = unsentOwners().filter(id => id !== uid);
+    let sent = await Promise.race([
+      waitForPendingWrites(this.firestore).then(() => true, () => false),
+      new Promise<boolean>(ok => setTimeout(() => ok(false), 3000))
+    ]);
+    // Firestore čaká aj na cudzie zápisy, ktoré sa teraz odoslať nedajú; vtedy rozhodujú zápisy z tohto okna
+    if (!sent && others.length && navigator.onLine) sent = unsentWrites() === 0;
+    await before();
+    const keep = sent || !uid ? others : [...others, uid];
+    saveUnsent(keep);
+    if (keep.length) return;
+    try {
+      await terminate(this.firestore);
+      await clearIndexedDbPersistence(this.firestore);
+    } catch { /* kópiu drží iná karta, tá sa pri odhlásení načíta odznova */ }
   }
 
   getCurrentUser(): Observable<User | null> {
@@ -113,21 +164,12 @@ export class AuthService {
     return this.auth.currentUser?.emailVerified ?? false;
   }
 
-  checkEmailExists(email: string): Observable<boolean> {
-    return runInInjectionContext(this.injector, () => {
-      const usersRef = collection(this.firestore, 'users');
-      const q = query(usersRef, where('email', '==', email.toLowerCase()));
-      return from(getDocs(q)).pipe(
-        map(snapshot => !snapshot.empty)
-      );
-    });
-  }
-
+  /** Profil bez výšky, veku alebo váhy je len útržok (napríklad diéta od trénera), appka z neho nič nevyráta. */
   checkUserHasProfile(uid: string): Observable<boolean> {
     return runInInjectionContext(this.injector, () => {
       const userRef = doc(this.firestore, 'users', uid);
       return from(getDoc(userRef)).pipe(
-        map(docSnap => docSnap.exists())
+        map(docSnap => ['height', 'age', 'currentWeight'].every(key => Number(docSnap.data()?.[key]) > 0))
       );
     });
   }
@@ -151,6 +193,19 @@ export class AuthService {
       await reauthenticateWithPopup(user, apple ? this.appleProvider : this.googleProvider);
     }
     await deleteData(user.uid);
-    await deleteUser(user);
+    // údaje sú preč, krátky výpadok siete by nechal prázdny účet, preto to skúsi viackrát
+    for (let attempt = 1; ; attempt++) {
+      try {
+        this.leaving = true;
+        await deleteUser(user);
+        // na zrušený účet už nemá kópia v zariadení prečo čakať
+        saveUnsent(unsentOwners().filter(id => id !== user.uid));
+        return;
+      } catch (err: any) {
+        this.leaving = false;
+        if (attempt === 3 || err?.code !== 'auth/network-request-failed') throw err;
+        await new Promise(done => setTimeout(done, attempt * 1500));
+      }
+    }
   }
 }

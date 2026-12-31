@@ -12,7 +12,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideFirebaseApp, initializeApp, getApp } from '@angular/fire/app';
 import { provideAuth, getAuth, initializeAuth, indexedDBLocalPersistence } from '@angular/fire/auth';
 import { isNativeApp } from './services/native';
-import { provideFirestore, getFirestore } from '@angular/fire/firestore';
+import { provideFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from '@angular/fire/firestore';
 
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 
@@ -52,7 +52,8 @@ export const appConfig: ApplicationConfig = {
     provideAuth(() => isNativeApp
       ? initializeAuth(getApp(), { persistence: indexedDBLocalPersistence })
       : getAuth()),
-    provideFirestore(() => getFirestore()),
+    // denník je aj v zariadení: bez siete sa dá čítať aj zapisovať a odošle sa po pripojení
+    provideFirestore(() => initializeFirestore(getApp(), { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })),
 
     // PWA: appka sa dá nainštalovať a škrupina funguje aj offline
     provideServiceWorker('ngsw-worker.js', {
