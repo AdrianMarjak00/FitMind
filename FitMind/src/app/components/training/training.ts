@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,8 +12,15 @@ import { PaymentService, SubscriptionStatus } from '../../services/payment.servi
 import { AuthService } from '../../services/auth.service';
 import { NotifyService } from '../../services/notify.service';
 import { AiService } from '../../services/ai.service';
-import { CoachContext, EMPTY_ENTRIES } from '../../ai/context';
-import { WorkoutPlan, buildWorkoutPlan } from '../../ai/planner';
+import { FitDataService } from '../../services/fit-data.service';
+import { GameService } from '../../services/game.service';
+import { PlansService } from '../../services/plans.service';
+import { Stepper } from '../../Shared/stepper/stepper';
+import { CoachContext, EMPTY_ENTRIES, currentWeight } from '../../ai/context';
+import { ACTIVITIES } from '../../ai/exercise-db';
+import { mondayOf } from '../../ai/meal-planner';
+import { buildWorkoutPlan } from '../../ai/planner';
+import { dateKey, workoutEntry } from '../../plans/plans';
 
 @Component({
   selector: 'app-training',
@@ -25,7 +32,8 @@ import { WorkoutPlan, buildWorkoutPlan } from '../../ai/planner';
     MatIconModule,
     MatDividerModule,
     MatButtonModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    Stepper
   ],
   templateUrl: './training.html',
   styleUrl: './training.scss',
@@ -39,10 +47,28 @@ export class Training implements OnInit, OnDestroy {
 
   /** Pri vypnutých platbách stránka ukazuje osobný tréningový plán. */
   readonly paymentsEnabled: boolean;
-  plan: WorkoutPlan | null = null;
-  planDays = 0;
   readonly dayOptions = [3, 4, 5];
-  private context: CoachContext = { profile: null, entries: { ...EMPTY_ENTRIES }, now: new Date() };
+  private plans = inject(PlansService);
+  private data = inject(FitDataService);
+  private game = inject(GameService);
+  private context = signal<CoachContext>({ profile: null, entries: { ...EMPTY_ENTRIES }, now: new Date() });
+  private now = signal(new Date());
+  readonly plan = computed(() => buildWorkoutPlan(this.context(), this.plans.state().train.days || undefined));
+
+  /** Tréningy tohto týždňa aj s tým, čo je v nich hotové. */
+  readonly sessions = computed(() => {
+    const { done, logged } = this.plans.state().train, now = this.now(), week = dateKey(mondayOf(now));
+    const today = now.toLocaleDateString('sk-SK', { weekday: 'long' });
+    return this.plan().days.map(day => {
+      const key = `${week} ${day.day}`, ticks = done[key] || {};
+      const items = day.items.map(item => ({ ...item, done: !!ticks[item.name] }));
+      return { ...day, items, key, today: day.day.toLowerCase() === today, count: items.filter(i => i.done).length, minutes: logged[key] || 0 };
+    });
+  });
+  /** Tréning, pri ktorom sa práve zadáva dĺžka. */
+  readonly finishing = signal('');
+  readonly minutes = signal(45);
+  readonly saving = signal(false);
 
   private authSubscription?: Subscription;
 
@@ -57,15 +83,16 @@ export class Training implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.rebuildPlan();
     this.authSubscription = this.authService.getCurrentUser().subscribe(user => {
       this.isLoggedIn = !!user;
       this.userId = user?.uid || null;
 
+      this.now.set(new Date());
+      void this.plans.load(this.userId || '');
       if (this.userId) {
         this.loadSubscriptionStatus();
         this.aiService.getCoachContext(this.userId).subscribe({
-          next: ctx => { this.context = ctx; this.rebuildPlan(); },
+          next: ctx => this.context.set(ctx),
           error: () => { /* ostane všeobecný plán */ }
         });
       }
@@ -78,9 +105,35 @@ export class Training implements OnInit, OnDestroy {
 
   // === TRÉNINGOVÝ PLÁN ===
 
-  rebuildPlan(days?: number): void {
-    this.plan = buildWorkoutPlan(this.context, days);
-    this.planDays = this.plan.daysPerWeek;
+  setDays(days: number): void { this.plans.change({ train: { days } }); }
+
+  tick(key: string, name: string, on: boolean): void { this.plans.tick('done', key, name, on); }
+
+  /** Opýta sa na dĺžku, predvyplní bežnú. */
+  finish(key: string, name: string): void {
+    this.minutes.set(workoutEntry(name).minutes);
+    this.finishing.set(key);
+  }
+
+  /** Odcvičené zapíše do dnešného denníka, kalórie ráta rovnako ako tréner a panel Pridať záznam. */
+  async log(key: string, name: string): Promise<void> {
+    const uid = this.userId, minutes = this.minutes();
+    if (!uid || this.saving()) return;
+    if (!(minutes > 0)) return this.notify.error('Zadaj, koľko minút si cvičil.');
+    this.saving.set(true);
+    const { type } = workoutEntry(name), met = ACTIVITIES.find(a => a.name === type)?.met || 5;
+    try {
+      await this.data.addEntry(uid, 'exercise', {
+        type, duration: minutes, intensity: 'medium', caloriesBurned: Math.round(met * (currentWeight(this.context()) || 75) * minutes / 60)
+      });
+      this.plans.change({ train: { logged: { [key]: minutes } } });
+      this.finishing.set('');
+      this.notify.ok(this.game.withNews(`Zapísané: ${name}, ${minutes} min.`));
+    } catch {
+      this.notify.error('Tréning sa nepodarilo zapísať. Skontroluj pripojenie a skús to znova.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   // === PLATBY (aktívne len pri paymentsEnabled) ===

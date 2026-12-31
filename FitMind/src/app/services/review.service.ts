@@ -6,7 +6,8 @@ import {
   addDoc, 
   serverTimestamp, 
   query, 
-  orderBy 
+  orderBy,
+  limit
 } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
 import { Review } from '../models/review.interface';
@@ -24,7 +25,7 @@ export class ReviewsService {
   getReviews(): Observable<Review[]> {
     const reviewsRef = collection(this.firestore, 'reviews');
     // Vytvoríme dopyt, ktorý zoradí recenzie podľa poľa 'date' zostupne
-    const reviewsQuery = query(reviewsRef, orderBy('date', 'desc'));
+    const reviewsQuery = query(reviewsRef, orderBy('date', 'desc'), limit(200));
     
     return collectionData(reviewsQuery, { idField: 'id' }) as Observable<Review[]>;
   }

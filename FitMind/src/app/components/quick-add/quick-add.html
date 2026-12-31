@@ -129,9 +129,14 @@
   </div>
   <label class="field"><span>Aktivita</span>
     <select name="activity" [ngModel]="activity()" (ngModelChange)="activity.set($event)">
+      <option [value]="STEPS">{{ STEPS }}</option>
       @for (a of activities; track a) { <option [value]="a">{{ a }}</option> }
     </select>
   </label>
+  @if (activity() === STEPS) {
+  <app-stepper [(value)]="steps" [step]="500" [min]="0" [max]="90000" unit="krokov" label="Počet krokov"></app-stepper>
+  <p class="hint">Približne <strong>{{ burned() | number:'1.0-0' }} kcal</strong>. Kroky za deň sa sčítajú, pridaj len tie, ktoré ešte zapísané nemáš.</p>
+  } @else {
   <app-stepper [(value)]="minutes" [step]="5" [max]="600" unit="min" label="Trvanie"></app-stepper>
   <fieldset class="seg">
     <legend class="visually-hidden">Ako veľmi si sa snažil</legend>
@@ -140,6 +145,7 @@
     }
   </fieldset>
   <p class="hint">Približne <strong>{{ burned() | number:'1.0-0' }} kcal</strong> pri tvojej váhe.</p>
+  }
   <button type="submit" class="submit" [disabled]="busy()">{{ busy() ? 'Ukladám…' : 'Zapísať cvičenie' }}</button>
 </form>
 }

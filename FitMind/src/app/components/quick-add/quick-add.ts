@@ -22,6 +22,9 @@ const MEALS = [
   { id: 'dinner', label: 'Večera' }, { id: 'snack', label: 'Desiata' }
 ];
 
+/** Kroky sa zapíšu ako chôdza, len namiesto minút sa zadáva ich počet. */
+const STEPS = 'Kroky';
+
 const emptyManual = () => ({ name: '', kcal: null as number | null, protein: null as number | null, carbs: null as number | null, fats: null as number | null, drink: false, barcode: '' });
 
 /** Panel „Pridať záznam“: jedlo cez hľadanie, skener alebo ručne, ostatné na pár ťuknutí. */
@@ -77,12 +80,16 @@ export class QuickAdd {
 
   // --- Cvičenie ---
   readonly activities = ACTIVITIES.map(a => a.name).sort((a, b) => a.localeCompare(b, 'sk'));
-  readonly favourites = ['Beh', 'Chôdza', 'Silový tréning', 'Bicykel'];
+  readonly favourites = ['Beh', 'Chôdza', 'Silový tréning', 'Bicykel', STEPS];
+  readonly STEPS = STEPS;
   readonly efforts = [{ id: 'low', label: 'Zľahka', k: 0.8 }, { id: 'medium', label: 'Stredne', k: 1 }, { id: 'high', label: 'Naplno', k: 1.25 }];
   activity = signal('Beh');
   minutes = signal(30);
   effort = signal('medium');
+  steps = signal(5000);
   burned = computed(() => {
+    // rovnaký prepočet ako u trénera: 100 krokov za minútu chôdze
+    if (this.activity() === STEPS) return Math.round((ACTIVITIES.find(a => a.name === 'Chôdza')?.met || 3.5) * (this.weight() || 75) * this.steps() / 6000);
     const met = ACTIVITIES.find(a => a.name === this.activity())?.met || 5;
     const k = this.efforts.find(e => e.id === this.effort())?.k || 1;
     return Math.round(met * k * (this.weight() || 75) * this.minutes() / 60);
@@ -178,6 +185,12 @@ export class QuickAdd {
   }
 
   addExercise(): Promise<unknown> {
+    if (this.activity() === STEPS) {
+      const steps = Math.round(this.steps());
+      if (steps < 100) return Promise.resolve(this.notify.error('Zadaj aspoň 100 krokov.'));
+      return this.save('exercise', { type: 'Chôdza', steps, duration: Math.round(steps / 100), intensity: 'medium', caloriesBurned: this.burned() },
+        `Zapísané: ${steps.toLocaleString('sk-SK')} krokov.`);
+    }
     if (this.minutes() <= 0) return Promise.resolve(this.notify.error('Zadaj, koľko minút si cvičil.'));
     return this.save('exercise', { type: this.activity(), duration: this.minutes(), intensity: this.effort(), caloriesBurned: this.burned() },
       `Zapísané: ${this.activity()}, ${this.minutes()} min.`);

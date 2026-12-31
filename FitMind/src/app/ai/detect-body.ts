@@ -411,7 +411,7 @@ export function detectExercise(p: Parse, ctx: CoachContext): void {
     if (watch !== null && found.length === 1 && burnedAt) { burned = Math.round(watch); p.work = blank(p.work, burnedAt.index, burnedAt[0].length); }
     p.actions.push({
       kind: 'save', type: 'exercise', label: `${f.item.name} ${minutes} min`,
-      data: { type: f.item.name, duration: minutes, intensity, caloriesBurned: burned, date: entryDate(ctx, p.when) }
+      data: { type: f.item.name, duration: minutes, intensity, caloriesBurned: burned, ...(walked ? { steps: Math.round(walked.minutes * 100) } : {}), date: entryDate(ctx, p.when) }
     });
     note(p, `🏃 ${f.item.name}: ${minutes} min, ${watch !== null && found.length === 1 ? '' : 'približne '}${burned} kcal` +
       (hit ? '' : ' (trvanie som odhadol – ak to bolo inak, napíš mi koľko minút)'));

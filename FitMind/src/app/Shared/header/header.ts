@@ -7,6 +7,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
+import { wasSignedIn } from '../../services/signed-hint';
 import { User } from '@angular/fire/auth';
 
 @Component({
@@ -25,6 +26,8 @@ import { User } from '@angular/fire/auth';
 })
 export class Header implements OnInit {
   currentUser = signal<User | null>(null);
+  /** Kým Firebase overí prihlásenie, rozhoduje značka z minula, aby ani rýchle ťuknutie na logo neodviedlo z appky. */
+  inApp = signal(wasSignedIn());
   isMobileMenuOpen = signal<boolean>(false);
 
   constructor(
@@ -35,6 +38,7 @@ export class Header implements OnInit {
   ngOnInit(): void {
     this.authService.getCurrentUser().subscribe(user => {
       this.currentUser.set(user);
+      this.inApp.set(!!user);
     });
   }
 

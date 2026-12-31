@@ -1,6 +1,7 @@
 <section class="page training-page">
 
-  @if (!paymentsEnabled && plan) {
+  @if (!paymentsEnabled) {
+  @let plan = this.plan();
   <div class="container">
     <header class="page-header">
 
@@ -13,15 +14,15 @@
       <div class="days-switch">
         <span>Tréningov týždenne:</span>
         @for (option of dayOptions; track option) {
-        <button [class.active]="planDays === option" (click)="rebuildPlan(option)">{{ option }}×</button>
+        <button type="button" [class.active]="plan.daysPerWeek === option" [attr.aria-pressed]="plan.daysPerWeek === option" (click)="setDays(option)">{{ option }}×</button>
         }
       </div>
     </header>
 
     <div class="training-grid plan-grid" [class.is-four]="plan.days.length === 4">
-      @for (day of plan.days; track day.day) {
-      <mat-card class="training-card plan-card">
-        <div class="card-tag">{{ day.day }}</div>
+      @for (day of sessions(); track day.key) {
+      <mat-card class="training-card plan-card" [class.is-today]="day.today">
+        <div class="card-tag">{{ day.day }}@if (day.today) {, dnes}<span class="plan-count">{{ day.count }} z {{ day.items.length }}</span></div>
         <mat-card-header>
           <div mat-card-avatar class="icon-wrapper">
             <mat-icon>bolt</mat-icon>
@@ -33,13 +34,26 @@
         <mat-card-content>
           <div class="benefits-list">
             @for (item of day.items; track item.name) {
-            <div class="benefit-item plan-item">
-              <mat-icon>check_circle</mat-icon>
+            <label class="benefit-item plan-item" [class.is-done]="item.done">
+              <input type="checkbox" [checked]="item.done" (change)="tick(day.key, item.name, $any($event.target).checked)">
               <span>{{ item.name }}</span>
               <em>{{ item.detail }}</em>
-            </div>
+            </label>
             }
           </div>
+
+          @if (isLoggedIn) {
+          @if (finishing() === day.key) {
+          <form class="plan-log" (submit)="$event.preventDefault(); log(day.key, day.name)">
+            <app-stepper [(value)]="minutes" [step]="5" [max]="600" unit="min" label="Koľko minút si cvičil"></app-stepper>
+            <button type="submit" class="buy-btn primary" [disabled]="saving()">{{ saving() ? 'Ukladám…' : 'Zapísať na dnes' }}</button>
+          </form>
+          } @else if (day.minutes) {
+          <p class="plan-logged">V denníku, {{ day.minutes }} min. <button type="button" (click)="finish(day.key, day.name)">Zapísať znova</button></p>
+          } @else if (day.count) {
+          <button type="button" class="buy-btn plan-finish" [class.primary]="day.count === day.items.length" (click)="finish(day.key, day.name)">Zapísať tréning</button>
+          }
+          }
         </mat-card-content>
       </mat-card>
       }
@@ -51,7 +65,7 @@
         @for (tip of plan.tips; track tip) { <li>{{ tip }}</li> }
       </ul>
       <a mat-raised-button class="buy-btn primary" [routerLink]="isLoggedIn ? '/ai-chat' : '/register'">
-        {{ isLoggedIn ? 'Zapísať tréning trénerovi' : 'Vytvoriť účet zadarmo' }}
+        {{ isLoggedIn ? 'Cvičil si niečo iné? Napíš to trénerovi' : 'Vytvoriť účet zadarmo' }}
       </a>
     </div>
   </div>

@@ -192,11 +192,13 @@ function rng(seed: number): () => number {
   };
 }
 
-/** Číslo týždňa – jedálniček "na tento týždeň" ostáva celý týždeň rovnaký. */
+/** Pondelok týždňa, do ktorého deň patrí. */
+export const mondayOf = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+
+/** Číslo týždňa od pondelka – jedálniček "na tento týždeň" ostáva celý týždeň rovnaký, aj cez Nový rok. */
 export function weekSeed(now: Date): number {
-  const start = new Date(now.getFullYear(), 0, 1);
-  const week = Math.floor((now.getTime() - start.getTime()) / (7 * 86400000));
-  return now.getFullYear() * 100 + week;
+  const start = mondayOf(now);
+  return start.getFullYear() * 10000 + (start.getMonth() + 1) * 100 + start.getDate();
 }
 
 function recipeKcal(rec: Recipe): number {
@@ -449,7 +451,7 @@ export function cookFrom(ctx: CoachContext, have: string[], budget: number): Arr
 
 export interface ShoppingItem { name: string; amount: number; unit: 'g' | 'ml'; pieces?: number; }
 
-export function shoppingList(week: WeekPlan): ShoppingItem[] {
+export function shoppingList(week: { days: DayPlan[] }): ShoppingItem[] {
   const totals = new Map<string, ShoppingItem>();
   week.days.forEach(day => day.meals.forEach(meal => meal.ingredients.forEach(ing => {
     const item = totals.get(ing.name) || { name: ing.name, amount: 0, unit: ing.unit };
@@ -470,7 +472,7 @@ export function ingredientText(ing: PlannedIngredient): string {
   return `${name} ${ing.amount} ${ing.unit}`;
 }
 
-function amountText(item: ShoppingItem): string {
+export function amountText(item: ShoppingItem): string {
   if (item.pieces) return `${item.pieces} ks (${item.amount} ${item.unit})`;
   if (item.amount >= 1000) return `${(item.amount / 1000).toFixed(1).replace('.', ',')} ${item.unit === 'ml' ? 'l' : 'kg'}`;
   return `${item.amount} ${item.unit}`;

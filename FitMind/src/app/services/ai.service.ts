@@ -6,7 +6,7 @@ import { goalProgress, recommendations, weeklyReport } from '../ai/coach';
 import { EngineResult, respond } from '../ai/engine';
 import { historyDays } from '../ai/history';
 import { IntentFile, intentsReady, loadIntents } from '../ai/intent-model';
-import { toDate } from '../ai/text';
+import { toDate, preview } from '../ai/text';
 import { FoodLookupService } from './food-lookup.service';
 import { FitDataService } from './fit-data.service';
 import { GameService } from './game.service';
@@ -299,7 +299,7 @@ export class AiService {
       }
     }
     await this.data.saveExchange(userId, convId, message, answer, title);
-    if (this.owner === userId) await this.refreshConversations(userId);
+    if (this.owner === userId) await this.touchConversation(userId, convId, answer, title);
   }
 
   private titleFrom(message: string): string {
@@ -334,6 +334,16 @@ export class AiService {
         }))
       }))
     );
+  }
+
+  /** Zoznam rozhovorov po novej správe: posunie ho hore bez toho, aby sa celý čítal znova. */
+  private async touchConversation(userId: string, id: string, answer: string, title?: string): Promise<void> {
+    const list = this.conversationsSubject.value, old = list.find(c => c.id === id), now = new Date();
+    if (!old && !title) return void await this.refreshConversations(userId);
+    this.conversationsSubject.next([
+      { id, title: title || old!.title, lastMessage: preview(answer), createdAt: old?.createdAt || now, updatedAt: now },
+      ...list.filter(c => c !== old)
+    ]);
   }
 
   private async refreshConversations(userId: string): Promise<Conversation[]> {

@@ -142,15 +142,33 @@
 }
 
 .plan-card {
-  &:hover { transform: translateY(-2px); }
+  &:hover { transform: none; background: $surface !important; }
+  &.is-today { border-color: rgba($primary, 0.5) !important; }
+  .card-tag { align-self: stretch; display: flex; justify-content: space-between; margin-right: 16px; }
+  .plan-count { font-variant-numeric: tabular-nums; }
+  mat-card-content { display: flex; flex-direction: column; flex: 1; }
+
+  .plan-finish { min-height: 48px; font: inherit; cursor: pointer; }
+  .plan-log { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; .buy-btn { min-height: 48px; font: inherit; cursor: pointer; } }
+  .plan-logged {
+    margin: 0;
+    color: $ink-soft;
+    font-size: 0.9375rem;
+    button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: $primary; font: inherit; font-weight: 600; cursor: pointer; }
+  }
 
   // ikona | cvik | séria – dlhý popis série sa zalomí, cvik ostane čitateľný
   .plan-item {
     display: grid;
-    grid-template-columns: 18px minmax(0, 1fr) auto;
-    align-items: start;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: 0;
+    padding: 4px 0;
+    cursor: pointer;
 
-    mat-icon { margin-top: 2px; }
+    input { width: 22px; height: 22px; margin: 0; accent-color: $primary; cursor: pointer; }
+    &.is-done span { color: $muted; text-decoration: line-through; }
     em {
       font-style: normal;
       color: $ink;

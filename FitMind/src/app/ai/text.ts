@@ -162,3 +162,6 @@ export function toDate(ts: any): Date | null {
     return null;
   }
 }
+
+/** Začiatok odpovede do zoznamu rozhovorov. */
+export const preview = (text: string): string => text.replace(/\s+/g, ' ').slice(0, 60) + (text.length > 60 ? '...' : '');

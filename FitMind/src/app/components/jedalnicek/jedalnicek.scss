@@ -309,3 +309,78 @@
     a { color: $primary; }
   }
 }
+
+// === Na kedy: dnes, zajtra, týždeň ===
+.plan-views, .plan-days {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: $radius-pill;
+    background: none;
+    color: $ink-soft;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background $dur-quick $ease-out, color $dur-quick $ease-out;
+    &:hover { color: $ink; }
+    &:focus-visible { outline: 2px solid $primary; outline-offset: -2px; }
+    &[aria-pressed='true'] { background: $surface-2; color: $ink; }
+  }
+}
+.plan-views {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 24px;
+  padding: 4px;
+  border: 1px solid $line;
+  border-radius: $radius-pill;
+  button[aria-pressed='true'] { background: $primary; color: $primary-ink; }
+}
+.plan-days { margin: -8px 0 24px; }
+.my-plan .my-plan-note--top { margin: -6px 0 20px; }
+.my-plan .pill-group button:disabled { cursor: default; opacity: 0.75; }
+
+// === Nákupný zoznam ===
+.shopping {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid $line;
+
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+  h2 { margin: 0; color: $ink; font-size: 1.375rem; font-weight: 600; }
+  header span { flex: none; color: $ink-soft; font-variant-numeric: tabular-nums; }
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 0 32px; margin: 0; padding: 0; list-style: none; }
+  label {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    border-bottom: 1px solid $line;
+    color: $ink;
+    cursor: pointer;
+    b { color: $ink-soft; font-weight: 500; font-variant-numeric: tabular-nums; }
+    &.is-done { color: $muted; span { text-decoration: line-through; } b { color: $muted; } }
+  }
+  input { width: 22px; height: 22px; margin: 0; accent-color: $primary; cursor: pointer; }
+}
+
+@media (max-width: 600px) {
+  .my-plan { padding: 16px; }
+  // na mobile je vidno všetky možnosti naraz, nič sa neposúva do strany
+  .plan-views { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: 16px; button { padding: 0 8px; border-radius: 12px; } }
+  .plan-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    button { min-height: 52px; padding: 0; border-radius: 12px; font-size: 0.75rem; span { display: block; font-size: 0.9375rem; } }
+  }
+}

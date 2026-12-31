@@ -13,6 +13,16 @@
   </div>
   }
 
+  @if (failed) {
+  <div class="email-verification-banner" role="alert">
+    <div class="banner-content">
+      <mat-icon aria-hidden="true">cloud_off</mat-icon>
+      <span>Denník sa nepodarilo načítať, čísla nižšie preto nie sú úplné.</span>
+      <button type="button" class="resend-btn" (click)="reload()">Skúsiť znova</button>
+    </div>
+  </div>
+  }
+
   <!-- 🔥 HERO SEKCIA - Denné ciele -->
   <section class="hero-section">
     <div class="container">
@@ -61,6 +71,9 @@
             </div>
             <dl class="facts">
               <div><dt>Spálené</dt><dd>{{ todayStats.exercise.burned | number:'1.0-0' }} kcal</dd></div>
+              @if (todayStats.exercise.steps) {
+              <div><dt>Kroky</dt><dd>{{ todayStats.exercise.steps | number:'1.0-0' }}</dd></div>
+              }
             </dl>
           </div>
 
@@ -145,7 +158,7 @@
       <div class="charts-grid" [attr.aria-busy]="loading">
         @for (card of chartCards; track card.key) {
         @if (card.key === 'meals' && body.weight && userProfile?.height) {
-        <app-body-card class="full-width" [weight]="body.weight" [goal]="userProfile!.targetWeight || 0" [height]="userProfile!.height" [sex]="userProfile!.gender"></app-body-card>
+        <app-body-card class="full-width" [weight]="body.weight" [goal]="userProfile!.targetWeight || 0" [height]="userProfile!.height" [sex]="userProfile!.gender" [healthy]="body.healthy"></app-body-card>
         }
         <section class="chart-card" [class.full-width]="card.wide">
           <header class="chart-header">
@@ -165,6 +178,10 @@
             <strong>{{ card.average.value | number:'1.0-0' }} kcal</strong>
             <span>priemer na deň, {{ card.average.diff > 0 ? card.average.diff : -card.average.diff }} {{ card.average.diff > 0 ? 'nad cieľom' : 'pod cieľom' }}</span>
           </p>
+          }
+
+          @if (card.note && !loading && card.count) {
+          <p class="chart-average"><strong>{{ card.note.value }}</strong> <span>{{ card.note.text }}</span></p>
           }
 
           @if (loading) {
@@ -263,6 +280,12 @@
             <span class="stat-label">Trvanie</span>
             <span class="stat-value">{{ entry.duration }} min</span>
           </div>
+          @if (entry.steps) {
+          <div class="stat-box">
+            <span class="stat-label">Kroky</span>
+            <span class="stat-value">{{ entry.steps | number:'1.0-0' }}</span>
+          </div>
+          }
           @if (entry.caloriesBurned) {
           <div class="stat-box">
             <span class="stat-label">Spálené</span>

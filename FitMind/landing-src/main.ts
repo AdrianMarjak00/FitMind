@@ -1,3 +1,7 @@
+import { greetSignedIn } from './signed';
+
+greetSignedIn();
+
 // Úvodná stránka: malý zavádzač. Ťažšie časti (tréner, postava, scéna) sa stiahnu,
 // až keď sa k nim návštevník blíži. Zostavenie: npm run build:landing
 const near = (id: string, margin: string, load: () => void) => {
