@@ -42,8 +42,10 @@
       font-size: inherit;
       padding: 0;
 
-      &:hover {
-        color: $primary;
+      @media (hover: hover) {
+        &:hover {
+          color: $primary;
+        }
       }
     }
   }
@@ -63,9 +65,11 @@
     border-radius: 4px;
     transition: all 0.2s;
 
-    &:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: $ink;
+    @media (hover: hover) {
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: $ink;
+      }
     }
 
     mat-icon {
@@ -104,7 +108,7 @@
     padding: 24px;
     transition: border-color $dur-fast $ease-out;
 
-    &:hover { border-color: $line-strong; }
+    @media (hover: hover) { &:hover { border-color: $line-strong; } }
 
     .card-header {
       display: flex;
@@ -239,9 +243,11 @@
     color: $bg; // Čierny text pre lepší kontrast na zelenej
     transition: all 0.3s ease;
 
-    &:hover {
-      background-color: $primary-strong;
-      transform: translateY(-1px);
+    @media (hover: hover) {
+      &:hover {
+        background-color: $primary-strong;
+        transform: translateY(-1px);
+      }
     }
 
     &:active {
@@ -296,7 +302,7 @@
 
       mat-icon { font-size: 18px; width: 18px; height: 18px; color: inherit; }
 
-      &:hover { color: $ink; border-color: rgba($primary, 0.5); background: rgba($primary, 0.06); }
+      @media (hover: hover) { &:hover { color: $ink; border-color: rgba($primary, 0.5); background: rgba($primary, 0.06); } }
       &:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
 
       .premium-badge {
@@ -334,21 +340,7 @@
       &::-webkit-scrollbar { display: none; }
     }
 
-    .period-pill {
-      position: absolute;
-      top: 3px;
-      bottom: 3px;
-      left: 0;
-      width: 0;
-      background: $primary;
-      border-radius: $radius-pill;
-      transition: transform $dur-fast $ease-out, width $dur-fast $ease-out;
-      pointer-events: none;
-    }
-
     .period-tab {
-      position: relative;
-      z-index: 1;
       flex: none;
       height: 32px;
       padding: 0 14px;
@@ -359,10 +351,11 @@
       font: 600 0.85rem $font;
       white-space: nowrap;
       cursor: pointer;
-      transition: color $dur-fast $ease-out;
+      transition: color $dur-fast $ease-out, background-color $dur-fast $ease-out;
 
-      &:hover { color: $ink; }
-      &[aria-selected='true'] { color: $primary-ink; }
+      @media (hover: hover) { &:hover { color: $ink; } }
+      // text aj podklad patria jednému prvku, takže sa nemôžu rozísť
+      &[aria-selected='true'] { background: $primary; color: $primary-ink; }
       &:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
     }
 
@@ -471,7 +464,7 @@
         font-variant-numeric: tabular-nums;
       }
 
-      &:hover { color: $ink; border-color: rgba($primary, 0.5); }
+      @media (hover: hover) { &:hover { color: $ink; border-color: rgba($primary, 0.5); } }
       &:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
     }
   }
@@ -533,7 +526,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .main-content .chart-skeleton { animation: none; }
-  .main-content .period-selector .period-pill { transition: none; }
 }
 
 // --- DETAIL PANEL (Slide-in) ---
@@ -577,7 +569,7 @@
     background: $surface;
     h2 { font-size: 1.5rem; min-width: 0; overflow-wrap: anywhere; }
     .close-btn { flex-shrink: 0; }
-    .close-btn { display: grid; place-items: center; width: 40px; height: 40px; background: none; border: 1px solid $line; border-radius: $radius-sm; color: $ink; cursor: pointer; mat-icon { color: inherit; } &:hover { border-color: $line-strong; } }
+    .close-btn { display: grid; place-items: center; width: 40px; height: 40px; background: none; border: 1px solid $line; border-radius: $radius-sm; color: $ink; cursor: pointer; mat-icon { color: inherit; } @media (hover: hover) { &:hover { border-color: $line-strong; } } }
   }
 
   .detail-item {
@@ -623,7 +615,7 @@
     }
 
     .timestamp { font-size: 0.75rem; color: $muted; }
-    .delete-btn { display: grid; place-items: center; width: 32px; height: 32px; background: none; border: none; border-radius: $radius-sm; cursor: pointer; color: $muted; mat-icon { color: inherit; font-size: 20px; width: 20px; height: 20px; } &:hover { color: $danger; background: rgba($danger, 0.1); } }
+    .delete-btn { display: grid; place-items: center; width: 32px; height: 32px; background: none; border: none; border-radius: $radius-sm; cursor: pointer; color: $muted; mat-icon { color: inherit; font-size: 20px; width: 20px; height: 20px; } @media (hover: hover) { &:hover { color: $danger; background: rgba($danger, 0.1); } } }
     .header-actions { display: flex; align-items: center; gap: 8px; }
   }
 }
@@ -637,7 +629,7 @@
   color: $ink;
   font: 600 0.9375rem $font;
   cursor: pointer;
-  &:hover { background: $surface-2; }
+  @media (hover: hover) { &:hover { background: $surface-2; } }
 }
 
 // Prázdny panel záznamov
@@ -685,7 +677,7 @@
   mat-icon { flex: none; font-size: 20px; width: 20px; height: 20px; color: $primary; }
   span { flex: 1; }
   .arrow { font-size: 18px; width: 18px; height: 18px; }
-  &:hover { background: rgba($primary, 0.14); color: $ink; text-shadow: none; }
+  @media (hover: hover) { &:hover { background: rgba($primary, 0.14); color: $ink; text-shadow: none; } }
 }
 
 // === Tablet a telefón: väčšie plochy na prst ===

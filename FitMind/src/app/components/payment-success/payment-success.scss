@@ -111,9 +111,11 @@ h1 {
     color: $bg !important;
     border: none !important;
 
-    &:hover {
-      transform: translateY(-2px);
-      background-color: $primary-strong !important;
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-2px);
+        background-color: $primary-strong !important;
+      }
     }
   }
 
@@ -123,10 +125,12 @@ h1 {
     border: 1px solid rgba(255, 255, 255, 0.15) !important;
     background: rgba(255, 255, 255, 0.03) !important;
 
-    &:hover {
-      background: rgba(255, 255, 255, 0.08) !important;
-      border-color: $primary !important;
-      color: $primary !important;
+    @media (hover: hover) {
+      &:hover {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border-color: $primary !important;
+        color: $primary !important;
+      }
     }
   }
 }

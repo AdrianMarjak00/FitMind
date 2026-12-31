@@ -22,7 +22,7 @@ import { parseNumber } from './parse-number';
     :host { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px; border: 1px solid var(--fm-border); border-radius: var(--fm-radius-md); background: var(--fm-surface-2); }
     :host:focus-within { border-color: var(--fm-border-strong); }
     button { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: var(--fm-radius-sm); background: transparent; color: var(--fm-text); cursor: pointer; transition: background 150ms, transform 150ms; }
-    button:hover { background: var(--fm-border); }
+    @media (hover: hover) { button:hover { background: var(--fm-border); } }
     button:active { transform: scale(.94); }
     button:disabled { color: var(--fm-faint); cursor: default; transform: none; }
     label { display: flex; align-items: baseline; justify-content: center; gap: 6px; min-width: 0; flex: 1; cursor: text; }

@@ -1,6 +1,6 @@
 import { Router, RouterModule } from '@angular/router';
 import { A11yModule } from '@angular/cdk/a11y';
-import { AfterViewChecked, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -66,7 +66,7 @@ const PANEL_STEP = 100;
     ])
   ]
 })
-export class DashboardComponent implements OnInit, AfterViewChecked {
+export class DashboardComponent implements OnInit {
   currentUser: User | null = null;
   userId = '';
   userProfile: UserProfile | null = null;
@@ -335,7 +335,6 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   // Zmena obdobia
   onPeriodChange(period: string): void {
     this.selectedPeriod = period as PeriodId;
-    setTimeout(() => this.movePeriodPill(true));
 
     if (period === 'custom') {
       this.draftFrom = this.customDateFrom;
@@ -406,31 +405,6 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   }
 
   // ===== PREPÍNAČ OBDOBIA (posuvná pilulka, transitions.dev „Tabs sliding“) =====
-  @ViewChild('periodBar') periodBar?: ElementRef<HTMLElement>;
-  private pillReady = false;
-
-  ngAfterViewChecked(): void {
-    // Prvé umiestnenie bez animácie, potom už len pri zmene
-    if (!this.pillReady && this.periodBar) {
-      this.pillReady = this.movePeriodPill(false);
-    }
-  }
-
-  @HostListener('window:resize')
-  onResize(): void { this.movePeriodPill(false); }
-
-  movePeriodPill(animate = true): boolean {
-    const bar = this.periodBar?.nativeElement;
-    const pill = bar?.querySelector<HTMLElement>('.period-pill');
-    const tab = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!bar || !pill || !tab || !tab.offsetWidth) return false;
-    if (!animate) pill.style.transition = 'none';
-    pill.style.transform = `translateX(${tab.offsetLeft}px)`;
-    pill.style.width = `${tab.offsetWidth}px`;
-    if (!animate) { void pill.offsetWidth; pill.style.transition = ''; }
-    return true;
-  }
-
   refreshAllData(quiet = false): void {
     if (!this.userId) return;
     this.loading = !quiet;

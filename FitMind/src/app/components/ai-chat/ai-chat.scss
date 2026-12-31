@@ -72,8 +72,10 @@
       justify-content: center;
       transition: 0.2s;
 
-      &:hover {
-        transform: scale(1.1);
+      @media (hover: hover) {
+        &:hover {
+          transform: scale(1.1);
+        }
       }
     }
 
@@ -112,8 +114,10 @@
         font-weight: 600;
         cursor: pointer;
 
-        &:hover {
-          opacity: 0.9;
+        @media (hover: hover) {
+          &:hover {
+            opacity: 0.9;
+          }
         }
       }
     }
@@ -147,11 +151,13 @@
 
       &:focus-within .delete-conv-btn { opacity: 1; }
 
-      &:hover:not(.disabled) {
-        background: rgba(255, 255, 255, 0.05);
+      @media (hover: hover) {
+        &:hover:not(.disabled) {
+          background: rgba(255, 255, 255, 0.05);
 
-        .delete-conv-btn {
-          opacity: 1;
+          .delete-conv-btn {
+            opacity: 1;
+          }
         }
       }
 
@@ -218,8 +224,10 @@
         padding: 2px;
         flex-shrink: 0;
 
-        &:hover {
-          transform: scale(1.2);
+        @media (hover: hover) {
+          &:hover {
+            transform: scale(1.2);
+          }
         }
       }
     }
@@ -508,9 +516,11 @@
     white-space: nowrap;
     transition: transform 0.2s, box-shadow 0.2s;
 
-    &:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+      }
     }
   }
 }
@@ -542,8 +552,10 @@
     font-weight: 600;
     font-size: 0.8rem;
 
-    &:hover {
-      text-decoration: underline;
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+      }
     }
   }
 }
@@ -582,7 +594,7 @@
     transition: 0.2s;
 
     span { font-size: 0.7rem; font-weight: 600; }
-    &:hover { border-color: $primary; }
+    @media (hover: hover) { &:hover { border-color: $primary; } }
     &.on { border-color: $primary; color: $primary; }
     &.loading { border-color: #f5a623; color: #f5a623; }
   }
@@ -662,7 +674,7 @@
       cursor: pointer;
       transition: 0.2s;
 
-      &:hover { border-color: $primary; color: $primary; }
+      @media (hover: hover) { &:hover { border-color: $primary; color: $primary; } }
     }
   }
 }

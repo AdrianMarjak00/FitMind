@@ -118,10 +118,9 @@
           </button>
         </div>
 
-        <!-- Výber obdobia: posuvná pilulka (transitions.dev „Tabs sliding“) -->
+        <!-- Výber obdobia -->
         <div class="period-selector">
-          <div class="period-tabs" role="tablist" aria-label="Obdobie štatistík" #periodBar>
-            <span class="period-pill" aria-hidden="true"></span>
+          <div class="period-tabs" role="tablist" aria-label="Obdobie štatistík">
             @for (option of periodOptions; track option.id) {
             <button type="button" role="tab" class="period-tab" [attr.aria-selected]="selectedPeriod === option.id"
               (click)="onPeriodChange(option.id)">

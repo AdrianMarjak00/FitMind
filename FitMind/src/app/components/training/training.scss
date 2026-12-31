@@ -24,10 +24,12 @@
   display: flex;
   flex-direction: column;
 
-  &:hover {
-    transform: translateY(-4px);
-    border-color: rgba($primary, 0.5) !important;
-    background: $surface-2 !important;
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-4px);
+      border-color: rgba($primary, 0.5) !important;
+      background: $surface-2 !important;
+    }
   }
 
   &.highlight-card {
@@ -35,7 +37,7 @@
     background: rgba($primary, 0.02) !important;
     box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
     @media (min-width: 992px) { transform: scale(1.05); }
-    &:hover { transform: scale(1.07) translateY(-12px); }
+    @media (hover: hover) { &:hover { transform: scale(1.07) translateY(-12px); } }
   }
 
   .card-tag {
@@ -123,7 +125,7 @@
     cursor: pointer;
     transition: 0.2s;
 
-    &:hover { border-color: $primary; }
+    @media (hover: hover) { &:hover { border-color: $primary; } }
     &.active { background: $primary; border-color: $primary; color: $bg; }
   }
 }
@@ -142,7 +144,7 @@
 }
 
 .plan-card {
-  &:hover { transform: none; background: $surface !important; }
+  @media (hover: hover) { &:hover { transform: none; background: $surface !important; } }
   &.is-today { border-color: rgba($primary, 0.5) !important; }
   .card-tag { align-self: stretch; display: flex; justify-content: space-between; margin-right: 16px; }
   .plan-count { font-variant-numeric: tabular-nums; }

@@ -44,8 +44,10 @@
   box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
   transition: $transition;
 
-  &:hover {
-    border-color: rgba(61, 220, 132, 0.35);
+  @media (hover: hover) {
+    &:hover {
+      border-color: rgba(61, 220, 132, 0.35);
+    }
   }
 }
 
@@ -194,8 +196,10 @@
       color: $primary;
       text-decoration: underline;
 
-      &:hover {
-        opacity: 0.8;
+      @media (hover: hover) {
+        &:hover {
+          opacity: 0.8;
+        }
       }
     }
   }
@@ -239,8 +243,10 @@
     background-color: $primary !important;
     color: $bg !important;
 
-    &:hover:not(:disabled) {
-      transform: translateY(-3px);
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        transform: translateY(-3px);
+      }
     }
 
     &:active {
@@ -257,9 +263,11 @@
     color: $ink !important;
     border-color: rgba(255,255,255,0.25) !important;
 
-    &:hover {
-      border-color: $primary !important;
-      color: $primary !important;
+    @media (hover: hover) {
+      &:hover {
+        border-color: $primary !important;
+        color: $primary !important;
+      }
     }
   }
 }
@@ -277,8 +285,10 @@
     color: $primary;
     font-weight: 600;
 
-    &:hover {
-      opacity: 0.85;
+    @media (hover: hover) {
+      &:hover {
+        opacity: 0.85;
+      }
     }
   }
 }

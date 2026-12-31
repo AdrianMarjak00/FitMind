@@ -86,9 +86,11 @@
           font-weight: 500;
           transition: $transition;
           display: inline-block;
-          &:hover {
-            color: $primary;
-            transform: translateX(8px);
+          @media (hover: hover) {
+            &:hover {
+              color: $primary;
+              transform: translateX(8px);
+            }
           }
         }
       }
@@ -119,8 +121,10 @@
         margin: 0 auto 30px;
       }
 
-      &:hover {
-        transform: translateY(-3px);
+      @media (hover: hover) {
+        &:hover {
+          transform: translateY(-3px);
+        }
       }
     }
 
@@ -150,9 +154,11 @@
           height: 20px;
         }
 
-        &:hover {
-          color: $ink;
-          span { color: $primary; }
+        @media (hover: hover) {
+          &:hover {
+            color: $ink;
+            span { color: $primary; }
+          }
         }
       }
     }
