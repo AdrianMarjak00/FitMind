@@ -1,5 +1,6 @@
 import { CoachContext, GOAL_SK, careful } from './context';
 import { healthOf } from './health';
+import { Limit, isPain, limitNames, limitsOf } from './limits';
 
 // ============================================================
 // TRÉNINGOVÝ PLÁN
@@ -13,6 +14,8 @@ export interface WorkoutPlan {
   daysPerWeek: number;
   days: PlanDay[];
   tips: string[];
+  /** na čo plán berie ohľad, z toho, čo človek povedal trénerovi */
+  limits?: Limit[];
 }
 
 const ex = (name: string, detail: string): PlanExercise => ({ name, detail });
@@ -131,6 +134,43 @@ const GENTLE_FOR: Record<string, { title: string; note: string }> = {
   heart: { title: 'šetrný k srdcu', note: 'Koľko môžeš cvičiť, ti musí povedať tvoj lekár. Pri bolesti na hrudi, závrate alebo dýchavičnosti prestaň a volaj 155.' }
 };
 
+// Čím sa cvik nahradí, keď ho boľavé miesto nemá robiť. Prvý voľný náhradník, inak cvik vypadne.
+const SWAPS: Partial<Record<Limit, Array<[RegExp, PlanExercise[]]>>> = {
+  'koleno': [
+    [/drep|leg press|výpad|zakopáv/i, [ex('Mostík na zadok', '3 × 12'), ex('Zdvihy vystretej nohy v ľahu', '3 × 12 na nohu'), ex('Bočný plank', '2 × 20 s na stranu')]],
+    [/beh alebo/i, [ex('Plávanie, chôdza po rovine alebo ľahký bicykel', '20–40 min, len čo nebolí')]]
+  ],
+  'chrbát': [
+    [/mŕtvy ťah|predklone|drep|zdvihy nôh/i, [ex('Mostík na zadok', '3 × 12'), ex('Bird-dog', '3 × 8 na stranu'), ex('Príťahy gumy v sede, chrbát rovný', '3 × 12')]],
+    [/beh alebo/i, [ex('Chôdza alebo plávanie', '20–40 min, len čo nebolí')]]
+  ],
+  'rameno': [
+    [/bench|kliky|nad hlavu|šikmej|zhyb|sťahovanie|upažovanie|tricepsové|face pull/i, [ex('Príťahy gumy v sede, lakte pri tele', '3 × 12'), ex('Vytáčanie predlaktia von s gumou', '3 × 15 ľahko'), ex('Mostík na zadok', '3 × 12'), ex('Dead bug bez rúk', '3 × 10 na nohu')]]
+  ],
+  'ruka': [
+    [/bench|kliky|nad hlavu|šikmej|zhyb|príťahy|sťahovanie|mŕtvy|biceps|triceps|face pull|^plank/i, [ex('Mostík na zadok', '3 × 12'), ex('Dead bug', '3 × 10 na stranu'), ex('Bočný plank na predlaktí', '2 × 20 s na stranu'), ex('Drep bez váhy', '3 × 12')]]
+  ],
+  'členok': [
+    [/výpad|výpony|leg press/i, [ex('Mostík na zadok', '3 × 12'), ex('Zdvihy vystretej nohy v ľahu', '3 × 12 na nohu')]],
+    [/beh alebo/i, [ex('Plávanie alebo ľahký bicykel', '20–40 min, len čo nebolí')]],
+    [/prechádzka/i, [ex('Rozhýbanie členka v sede', '5 min')]]
+  ]
+};
+/** Pri tlaku ľahšie váhy, viac opakovaní a krátke výdrže. */
+const softer = (i: PlanExercise): PlanExercise => /^\d × (?:3|4|5|6|8)–/.test(i.detail) ? ex(i.name, '3 × 12–15 s ľahkou váhou') : /plank/i.test(i.name) && / s$/.test(i.detail) ? ex(i.name, '3 × 15–20 s, plynulo dýchaj') : i;
+
+/** Cviky dňa bez toho, čo by boľavému miestu škodilo. Náhradník nesmie prekážať inému obmedzeniu. */
+function spare(items: PlanExercise[], limits: Limit[]): PlanExercise[] {
+  const bad = (name: string) => limits.flatMap(l => SWAPS[l] || []).filter(([re]) => re.test(name));
+  const out: PlanExercise[] = [];
+  for (const item of items) {
+    const hit = bad(item.name);
+    const next = hit.length ? hit.flatMap(([, list]) => list).find(e => !bad(e.name).length && !out.some(o => o.name === e.name) && !items.some(o => o.name === e.name)) : item;
+    if (next) out.push(limits.includes('tlak') ? softer(next) : next);
+  }
+  return out;
+}
+
 const WEEK = ['Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota', 'Nedeľa'];
 
 const SCHEDULES: Record<string, Record<number, Array<[number, string]>>> = {
@@ -178,6 +218,8 @@ export function buildWorkoutPlan(ctx: CoachContext, daysOverride?: number): Work
       tips: ['Tempo je správne vtedy, keď pri pohybe vieš hovoriť celými vetami.', 'Pri cvičení nezadržiavaj dych a pi po dúškoch.', 'V deň, keď sa necítiš dobre, vynechaj. Nič tým nepokazíš.']
     };
   }
+  const limits = limitsOf(ctx.profile);
+  if (ill.has('pressure') && !limits.includes('tlak')) limits.push('tlak');
   // do 18 rokov a pri podváhe sa nechudne, pri vysokom tlaku nie sú vhodné intervaly naplno
   if (goal === 'lose_weight' && (why || ill.has('pressure'))) goal = why ? 'maintain' : 'improve_health';
 
@@ -205,10 +247,16 @@ export function buildWorkoutPlan(ctx: CoachContext, daysOverride?: number): Work
 
   return {
     title: `Tréningový plán: ${GOAL_SK[goal]}`,
-    summary: often,
+    summary: limits.length ? `${often} Plán berie ohľad na: ${limitNames(limits)}.` : often,
     daysPerWeek: days,
-    days: schedule.map(([dayIndex, key]) => ({ day: WEEK[dayIndex], ...BLOCKS[key] })),
-    tips: [...tips[goal], 'Pred tréningom sa 5–10 minút rozcvič a techniku uprednostni pred váhou.']
+    // intervaly naplno nie sú pre boľavý kĺb ani pre vysoký tlak či cukor
+    days: schedule.map(([dayIndex, key]) => { const block = BLOCKS[limits.length && key === 'hiit' ? 'cardio' : key]; return { day: WEEK[dayIndex], ...block, items: limits.length ? spare(block.items, limits) : block.items }; }),
+    ...(limits.length ? { limits } : {}),
+    tips: [
+      ...(limits.some(isPain) ? ['Cvik, pri ktorom to bolí, vynechaj. Ak bolesť trvá viac než týždeň, ukáž ju lekárovi alebo fyzioterapeutovi.'] : []),
+      ...(limits.includes('tlak') ? ['Pri vysokom tlaku si záťaž nechaj povoliť lekárom, nezadržiavaj dych a pri závrate alebo bolesti na hrudi prestaň a volaj 155.'] : []),
+      ...(limits.includes('cukor') ? ['Pri cukrovke si pred tréningom zmeraj cukor a maj pri sebe niečo sladké. Ak berieš inzulín alebo tabletky, dohodni si pohyb s lekárom.'] : []),
+      ...tips[goal].filter(t => !limits.length || !/preťaženie|majú byť ťažké/.test(t)), 'Pred tréningom sa 5–10 minút rozcvič a techniku uprednostni pred váhou.']
   };
 }
 

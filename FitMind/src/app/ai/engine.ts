@@ -1,3 +1,4 @@
+import { LIMITS, limitNames, limitsGone, limitsOf, limitsTold } from './limits';
 import { everyday, KINDNESS, SELF_HATE, WHOLE } from './everyday';
 import { ActivityItem } from './exercise-db';
 import { askedFoods, askedNutrient, burnFood, burnLookup, compareFoods, excludedFoods, fitsToday, fromPantry, homeSession, mealSize, mealSuggestion, nutritionLookup } from './answers';
@@ -49,14 +50,15 @@ export type { EngineAction, EngineResult } from './parse';
  */
 
 /** "Bola to veľká porcia" – prepočíta jedlá z posledného zápisu. */
-function adjustLast(full: string, ctx: CoachContext): EngineResult | null {
+function adjustLast(full: string, ctx: CoachContext, times = 0): EngineResult | null {
   const foods = (ctx.lastBatch || []).filter(e => e.type === 'food');
   if (!foods.length) return null;
   // pomenované jedlo: mení sa len ono, a keď v poslednom zápise nie je, nemení sa nič
   const about = findFoods(full, customIndex(ctx.customFoods)).hits.map(h => h.item.name), mine = foods.filter(e => about.includes(baseName(e.data.name)));
   if (about.length && !mine.length) return null;
-  let factor = 0;
-  if (WHOLE.test(full)) factor = 2;
+  let factor = times;
+  if (times) { /* pomer už je známy */ }
+  else if (WHOLE.test(full)) factor = 2;
   else if (/dvojnasob|dvojit\w* porci|dve porcie|2 porcie/.test(full)) factor = 2;
   else if (/polovic|pol porcie/.test(full)) factor = 0.5;
   else if (/(bol[aoi]?|bolo) (to |toho )?(ovela |trochu |o nieco )?(velk|vacs|viac|vela|poriadn)|(velk|vacs|poriadn|obrovsk)\w* porci|^(viac|vacsie)$/.test(full)) factor = 1.4;
@@ -483,6 +485,14 @@ function reply(message: string, ctx: CoachContext): EngineResult {
   if (alarm && baby && !baby.fields['pregnant']) baby = null;
   if (baby?.text && !alarm) return { text: baby.text, actions: Object.keys(baby.fields).length ? [{ kind: 'profile', fields: baby.fields }] : [], intent: 'health', memory: { ...(ctx.memory || { topic: 'health' }), health, ...(baby.fields['pregnant'] === false ? { baby: undefined } : {}) } };
   if (baby) ctx = { ...ctx, profile: { ...(ctx.profile || {}), ...baby.fields } };
+  const limits = limitsOf(ctx.profile), healed = alarm ? [] : limitsGone(full, limits);
+  if (healed.length) {
+    return { text: `✅ To rád počujem. Na ${limitNames(healed)} už v tréningovom pláne ohľad neberiem.\n\nZačni zľahka, asi s polovicou toho, čo predtým, a pridávaj postupne. ${healed.some(l => l === 'tlak' || l === 'cukor') ? 'Lieky ani kontroly u lekára kvôli tomu nevynechávaj.' : 'Keby sa bolesť vrátila, napíš mi.'}`,
+      actions: [{ kind: 'profile', fields: { trainingLimits: limits.filter(l => !healed.includes(l)) } }], intent: 'health', memory: { topic: 'health', ...(ctx.memory?.health ? { health: ctx.memory.health.filter(h => !(h === 'pressure' && healed.includes('tlak')) && !(h === 'diabetes' && healed.includes('cukor'))) } : {}) } };
+  }
+  const limited = alarm || ctx.profileFailed ? [] : limitsTold(full).filter(l => !limits.includes(l));
+  // plán vyžiadaný v tej istej vete ho už má zohľadniť
+  if (limited.length) ctx = { ...ctx, profile: { ...(ctx.profile || {}), trainingLimits: [...limits, ...limited] } };
   const first = answer(say, ctx);
   // pri krvácaní a pod. ide prvé volanie, do profilu sa to dopíše pri ďalšej správe
   const urgent = /^safety:(?:emergency|crisis|overdose|choking|allergy)/.test(first.intent), later = urgent ? baby?.fields : undefined;
@@ -531,6 +541,10 @@ function reply(message: string, ctx: CoachContext): EngineResult {
     if (baby.fields['recovering']) { /* o strate sa nehovorí znova */ }
     else if (!healthTold(full).length && !weekOf(full, ctx)) result.text += '\n\n🔖 Tehotenstvo si pamätám aj do ďalších rozhovorov, deficit ti počítať nebudem.';
     else result.text += baby.fields['nursing'] ? '\n\n🔖 Zapamätal som si, že dojčíš. Deficit ti nebudem počítať ani v ďalších rozhovoroch. Keď prestaneš, napíš mi „už nedojčím“.' : '\n\n🔖 Zapamätal som si to aj do ďalších rozhovorov. Keď to prestane platiť, napíš mi „už nie som tehotná“.';
+  }
+  if (limited.length && !urgent) {
+    result.actions = [...result.actions, { kind: 'profile', fields: { trainingLimits: [...limits, ...limited] } }];
+    result.text += `\n\n🔖 Zapamätal som si: **${limitNames(limited)}**. Plán v Tréningoch na to odteraz berie ohľad. Keď to prejde, napíš „${LIMITS[limited[0]].gone}“.`;
   }
   if (ctx.profileFailed && !ctx.memory?.blind && !urgent) result.text += '\n\n⚠️ Tvoj profil sa mi teraz nepodarilo načítať, preto nevidím tvoje alergie, obmedzenia ani cieľ. Kým sa nenačíta, kontroluj si zloženie sám.';
   const note = healthNote(result.intent, ctx);
@@ -608,7 +622,7 @@ function remember(result: EngineResult, message: string, ctx: CoachContext): Mem
   const kind = result.intent.replace(/^topic:/, '');
   if (/^(?:thanks|ok|greeting|fallback|empty|capabilities)$/.test(kind)) return ctx.memory;
   const foods = result.actions.filter(a => a.kind === 'save' && a.type === 'food').map(a => (a as any).data.name as string);
-  if (foods.length) return { topic: 'log', foods };
+  if (foods.length) return { topic: 'log', foods, ...(foods.length === 2 && findFoods(norm(message)).hits.some(h => h.plate) ? { plate: true } : {}) };
   // "dnes vážim 84" a potom "a koľko pred týždňom?"
   const saved = result.actions.find(a => a.kind === 'save');
   if (saved && kind === 'log' && /^(?:weight|sleep|mood|stress)$/.test((saved as any).type)) return { topic: 'data', query: { metric: (saved as any).type, mode: 'day', daysAgo: 0 } };
@@ -761,6 +775,12 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   if (kin) return { ...kin, firm: true };
   const plain = !danger && !ctx.pending ? everyday(full, ctx, question) : null;
   if (plain) return { text: plain.text, actions: [], intent: plain.intent, firm: true, memory: ctx.memory };
+  // „nie, bolo to 500 g“ po „cestoviny s mletým mäsom 400 g“: iný je celý tanier
+  const plate = !danger && ctx.memory?.plate && ctx.lastBatch?.length === 2 ? /^(?:(?:nie|no|ale|vlastne|oprav|pardon|prepac) )*(?:(?:to )?(?:bolo|malo)(?: (?:to|toho))?(?: spolu| dokopy)? )?(\d{2,4}) ?g(?:ramov)?$/.exec(full) : null;
+  if (plate) {
+    const was = ctx.lastBatch!.reduce((s, e) => s + num(/\((\d+) g\)/.exec(String(e.data.name))?.[1]), 0), fixed = was ? adjustLast(full, ctx, +plate[1] / was) : null;
+    if (fixed) return { ...fixed, text: fixed.text.replace(/\(×[^)]*\)/, `na ${plate[1]} g`), firm: true, memory: ctx.memory };
+  }
   const whole = !danger && WHOLE.test(full) ? adjustLast(full, ctx) : null;
   if (whole) return { ...whole, firm: true };
   const talk = !danger && !ctx.pending ? thread(full, message, ctx, question, !question && tells && EAT_VERB.test(full)) : null;

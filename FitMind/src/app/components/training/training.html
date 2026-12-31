@@ -11,6 +11,17 @@
         @if (!isLoggedIn) { Po prihlásení ho prispôsobím tvojmu cieľu a úrovni aktivity. }
       </p>
 
+      @if (plan.limits?.length) {
+      <div class="plan-limits">
+        <p>Tréner si to zapísal z rozhovoru. Keď to prešlo, zruš to:</p>
+        @for (limit of plan.limits; track limit) {
+        @if (canDrop(limit)) {
+        <button type="button" (click)="dropLimit(limit)" [disabled]="saving()" [attr.aria-label]="'Už neplatí: ' + limitName(limit)">{{ limitName(limit) }} <mat-icon aria-hidden="true">close</mat-icon></button>
+        }
+        }
+      </div>
+      }
+
       <div class="days-switch">
         <span>Tréningov týždenne:</span>
         @for (option of dayOptions; track option) {

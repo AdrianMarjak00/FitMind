@@ -129,6 +129,8 @@ export interface FoodHit {
   grams: number;
   /** množstvo povedal v gramoch či mililitroch, nie v kusoch */
   weighed?: boolean;
+  /** hmotnosť patrila celému tanieru, nie len tomuto jedlu */
+  plate?: boolean;
   /** Násobok kalórií kvôli úprave (vyprážané ×1,3, light ×0,75). */
   factor: number;
   tag: string;
@@ -499,6 +501,14 @@ export function findFoods(input: string, custom: FoodIndex | null = null): FoodS
     if (wide.explicit && !exact.explicit) { exact.grams = wide.weighed || !wide.count ? wide.grams : Math.round(wide.count * (wide.item.name === 'Vajce' ? 60 : exact.item.piece && exact.item.piece > 20 ? exact.item.piece : exact.item.portion)); exact.count = wide.count; exact.explicit = true; exact.weighed = wide.weighed; }
     exact.at = a.at; exact.end = b.end;
     hits.splice(hits.indexOf(wide), 1);
+  }
+
+  // "cestoviny s mletým mäsom 400 g": pri priveľkom čísle ide o celý tanier, nie o 400 g samotného mäsa
+  for (let k = 1; k < hits.length; k++) {
+    const [a, b] = [hits[k - 1], hits[k]];
+    if (a.explicit || a.sized || !b.explicit || !b.weighed || a.item.drink || b.item.drink || a.item.custom || b.item.custom || !a.end || !/^ (?:s|so) (?:\w+ )?$/.test(work.slice(a.end, b.at)) || b.grams < b.item.portion * 1.5) continue;
+    const side = b.item.side || b.item.portion, whole = b.grams, mine = Math.round(whole * a.item.portion / (a.item.portion + side) / 5) * 5;
+    a.grams = mine; b.grams = whole - mine; a.explicit = true; b.plate = true;
   }
 
   // veľkosť porcie povedaná mimo jedla: "guláš, veľká porcia", "trochu ryže", "dve porcie"

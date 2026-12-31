@@ -19,6 +19,7 @@ import { Stepper } from '../../Shared/stepper/stepper';
 import { CoachContext, EMPTY_ENTRIES, currentWeight } from '../../ai/context';
 import { ACTIVITIES } from '../../ai/exercise-db';
 import { mondayOf } from '../../ai/meal-planner';
+import { LIMITS, Limit, limitsOf } from '../../ai/limits';
 import { buildWorkoutPlan } from '../../ai/planner';
 import { dateKey, workoutEntry } from '../../plans/plans';
 
@@ -106,6 +107,27 @@ export class Training implements OnInit, OnDestroy {
   // === TRÉNINGOVÝ PLÁN ===
 
   setDays(days: number): void { this.plans.change({ train: { days } }); }
+
+  limitName(limit: Limit): string { return LIMITS[limit].on; }
+
+  /** Zrušiť sa dá len to, čo si uložil tréner; tlak zapísaný v profile medzi chorobami tu nezmizne. */
+  canDrop(limit: Limit): boolean { return limitsOf(this.context().profile).includes(limit); }
+
+  async dropLimit(limit: Limit): Promise<void> {
+    const uid = this.userId, ctx = this.context();
+    if (!uid || this.saving()) return;
+    const trainingLimits = limitsOf(ctx.profile).filter(l => l !== limit);
+    this.saving.set(true);
+    try {
+      await this.data.saveProfileFields(uid, { trainingLimits });
+      this.context.set({ ...ctx, profile: { ...ctx.profile, trainingLimits } });
+      this.notify.ok('Zrušené. Začni zľahka a pridávaj postupne.');
+    } catch {
+      this.notify.error('Nepodarilo sa to uložiť. Skontroluj pripojenie a skús to znova.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
 
   tick(key: string, name: string, on: boolean): void { this.plans.tick('done', key, name, on); }
 

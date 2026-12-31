@@ -1,4 +1,5 @@
 import { CoachContext, bmi, num, targetCalories, thinGoal, careful } from './context';
+import { compareWeeks } from './history';
 import { round } from './text';
 
 /**
@@ -34,6 +35,9 @@ export function everyday(t: string, ctx: CoachContext, question: boolean): Plain
     const meal = MUCH.test(t) ? lastMeal(ctx, true) : HOW_MUCH.test(t) ? lastMeal(ctx, false) : null;
     if (meal) return meal;
   }
+
+  // --- celý týždeň proti minulému; keď pomenuje jednu vec (kalórie, spánok), odpovie history.ts
+  if (/\btyzd\w*/.test(t) && /\b(?:porovna\w*|lepsi\w*|horsi\w*|rozdiel\w*|oproti)\b/.test(t) && /\b(?:minul\w*|predosl\w*|predchadzajuc\w*|predtym)\b/.test(t) && !/\b(?:kcal|kalor\w*|bielkov\w*|sachar\w*|tuk\w*|spa\w*|vah\w*|vaz\w*|nalad\w*|stres\w*|cvic\w*|trening\w*|pohyb\w*|krok\w*|beh\w*|jedol|jedla|jedlo)\b/.test(t)) return say('weekly', compareWeeks(ctx));
 
   // --- váha: pomaly, alebo cez noc hore
   const lose = !careful(ctx) && !thinGoal(ctx);
