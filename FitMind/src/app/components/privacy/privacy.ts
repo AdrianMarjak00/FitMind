@@ -34,7 +34,7 @@ import { RouterLink } from '@angular/router';
         <p>Obraz z kamery ostáva v zariadení, nikam ho neposielame ani neukladáme. Ak výrobok nie je v našej databáze, pošleme číslo kódu službe <a href="https://world.openfoodfacts.org/privacy" rel="noopener">Open Food Facts</a>. Tá pritom vidí tvoju IP adresu, ale nie to, kto si.</p>
 
         <h2>Odkaz na hrniec</h2>
-        <p>Keď rozdelíš hrniec, jeho názov, suroviny a dátum varenia sú zapísané priamo v odkaze, za znakom #. Túto časť prehliadač na náš server neposiela a my ju neukladáme. Prečíta ju každý, komu odkaz pošleš. Koľko si kto nabral, nevidíme my ani kuchár.</p>
+        <p>Keď rozdelíš hrniec, jeho názov, suroviny a dátum varenia sú zapísané priamo v odkaze, za znakom #. Túto časť prehliadač na náš server neposiela a my ju neukladáme. Prečíta ju každý, komu odkaz pošleš. Koľko si kto nabral, nevidíme my ani kuchár. Rozpísaný hrniec a zoznam tvojich posledných hrncov ostávajú len v prehliadači, v ktorom varíš, a zo zoznamu ich vieš odstrániť.</p>
 
         <h2>Reklama a sledovanie</h2>
         <p>Nemáme reklamy, neposielame údaje na marketing a nepoužívame sledovacie cookies. V zariadení si ukladáme len to, čo treba na prihlásenie, prácu bez internetu a tvoje nastavenia. Kópia denníka v zariadení sa zmaže, keď sa odhlásiš. Ak sa odhlásiš bez internetu, ostane v ňom, kým sa znova neprihlásiš a tvoje zápisy sa neodošlú.</p>

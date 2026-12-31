@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { readBarcodes, prepareZXingModule } from 'zxing-wasm/reader';
 import { cookedGrams, dayDate, dayNumber, fatMissing, firstShare, hands, plate, Pot, suggestParts, totals } from '../src/app/pot/core';
 import { INGREDIENTS } from '../src/app/pot/foods';
 import { decodePot, encodePot } from '../src/app/pot/link';
 import { Lang, parsePot, readAs } from '../src/app/pot/parse';
 import { qrMatrix } from '../src/app/pot/qr';
+import { forget, loadRecent, RECENT_MAX, remember } from '../src/app/pot/recent';
 import { TEXT } from '../src/app/pot/text';
 
 const names = (text: string, lang: Lang = 'sk') => Object.fromEntries(parsePot(text, lang).items.map(i => [INGREDIENTS[i.id][lang], i.grams]));
@@ -223,6 +224,32 @@ describe('odkaz', () => {
   test('názov od cudzieho človeka je len krátky text', () => {
     const d = decodePot(encodePot(pot({ title: 'Guláš\u202e\u0000\n' + 'x'.repeat(200) })));
     expect('pot' in d && d.pot.title).toBe(('Guláš ' + 'x'.repeat(200)).slice(0, 60));
+  });
+});
+
+describe('posledné hrnce', () => {
+  const saved = (n: number, over = {}) => ({ hash: 'h' + n, title: 'Hrniec ' + n, cooked: n, kcal: 1000, draft: { text: 'kilo zemiakov' }, ...over });
+  beforeEach(() => {
+    const data = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); } });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('najnovší je prvý, starých ostane len pár a jazyky sa nemiešajú', () => {
+    for (let n = 1; n <= RECENT_MAX + 2; n++) remember('sk', saved(n));
+    expect(loadRecent('sk').map(p => p.hash)).toEqual(['h8', 'h7', 'h6', 'h5', 'h4', 'h3']);
+    expect(loadRecent('en')).toEqual([]);
+  });
+
+  test('upravený hrniec z toho istého dňa nahradí starý, iný deň je nový hrniec', () => {
+    remember('sk', saved(1)); remember('sk', saved(1, { hash: 'oprava' })); remember('sk', saved(1, { hash: 'zajtra', cooked: 2 }));
+    expect(loadRecent('sk').map(p => p.hash)).toEqual(['zajtra', 'oprava']);
+    forget('sk', 'oprava');
+    expect(loadRecent('sk').map(p => p.hash)).toEqual(['zajtra']);
+  });
+
+  test('pokazené úložisko nič nerozbije', () => {
+    for (const junk of ['{', '{}', 'null', '[null, 1, {"hash":"x"}]']) { localStorage.setItem('fm-pot-recent', junk); expect(loadRecent('sk'), junk).toEqual([]); }
   });
 });
 

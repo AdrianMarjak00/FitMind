@@ -6,6 +6,7 @@ import { INGREDIENTS, OIL } from './foods';
 import { cleanTitle, decodePot, encodePot } from './link';
 import { Lang, parsePot, PotItem, readAs } from './parse';
 import { qrMatrix } from './qr';
+import { forget, loadRecent, remember } from './recent';
 import { PotText, TEXT } from './text';
 
 export interface PotEntry { name: string; amount: string; /** Človek si vypol čísla: ani potvrdenie zápisu ich neukáže. */ quiet: boolean; grams: number; kcal: number; protein: number; carbs: number; fats: number; }
@@ -204,14 +205,15 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
       type: 'button', class: 'pt-btn pt-btn--main', onclick: async () => {
         const p = current(), data = { title: p.title || t.noName, text: t.shareText(p.title), url: link() };
         if (canShare) {
-          try { await navigator.share(data); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
+          try { await navigator.share(data); keep(); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
         }
         await say(copyText(link()));
+        keep();
       }
     }, canShare ? t.send : t.copy);
-    const take = h('button', { type: 'button', class: 'pt-btn', onclick: () => go(encodePot(current())) }, t.take);
+    const take = h('button', { type: 'button', class: 'pt-btn', onclick: () => { keep(); go(encodePot(current())); } }, t.take);
     const labelBox = h('div', { class: 'pt-label', hidden: true });
-    const labelBtn = h('button', { type: 'button', class: 'pt-btn', 'aria-expanded': 'false', onclick: () => { labelBox.hidden = !labelBox.hidden; labelBtn.setAttribute('aria-expanded', String(!labelBox.hidden)); update(); if (!labelBox.hidden) labelBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, t.label);
+    const labelBtn = h('button', { type: 'button', class: 'pt-btn', 'aria-expanded': 'false', onclick: () => { labelBox.hidden = !labelBox.hidden; labelBtn.setAttribute('aria-expanded', String(!labelBox.hidden)); if (!labelBox.hidden) keep(); update(); if (!labelBox.hidden) labelBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, t.label);
     const actions = h('div', { class: 'pt-actions' }, send, take, labelBtn);
 
     const side = h('div', { class: 'pt-side' },
@@ -220,6 +222,34 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
         h('label', { class: 'pt-when', htmlFor: 'pt-when' }, h('span', {}, t.when), when),
         h('label', { class: 'pt-switch', htmlFor: 'pt-quiet' }, quiet, h('span', { class: 'pt-switch__track', 'aria-hidden': 'true' }), h('span', {}, h('b', {}, t.quiet), h('span', { class: 'pt-small' }, t.quietHint))),
         actions, status, url, labelBox, h('p', { class: 'pt-small' }, t.private)));
+
+    // posledné hrnce: otvoriť, čo sa už delilo, alebo to isté uvariť znova
+    const recentList = h('ul', { class: 'pt-rows' });
+    const recent = h('section', { class: 'pt-block pt-recents', 'aria-labelledby': 'pt-recent' }, h('h2', { id: 'pt-recent' }, t.recent), recentList, h('p', { class: 'pt-small pt-recent__note' }, t.recentNote));
+    const keep = () => {
+      const p = current();
+      remember(options.lang, { hash: encodePot(p), title: p.title, cooked: p.cooked, kcal: Math.round(totals(p.items).kcal), draft: JSON.parse(JSON.stringify(draft)) });
+      drawRecent();
+    };
+    const cookAgain = (saved: Draft) => {
+      Object.assign(draft, emptyDraft(), saved, { cooked: dayNumber(new Date()) });
+      text.value = draft.text; quiet.checked = draft.quiet; parts.value = ''; title.value = draft.title ?? '';
+      update();
+      text.focus({ preventScroll: true });
+      text.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    function drawRecent(): void {
+      const pots = loadRecent<Draft>(options.lang);
+      recent.hidden = !pots.length;
+      recentList.replaceChildren(...pots.map(p => {
+        const name = p.title || t.noName;
+        return h('li', { class: 'pt-row pt-recent' },
+          h('button', { type: 'button', class: 'pt-recent__open', onclick: () => go(p.hash) }, h('b', {}, name),
+            h('span', {}, dateText(p.cooked), draft.quiet || p.draft.quiet ? '' : ` · ${t.num(round10(p.kcal))} ${t.kcal}`)),
+          h('button', { type: 'button', class: 'pt-chip', 'aria-label': t.againName(name), onclick: () => cookAgain(p.draft) }, t.again),
+          h('button', { type: 'button', class: 'pt-x', 'aria-label': t.remove(name), onclick: () => { forget(options.lang, p.hash); drawRecent(); (recentList.querySelector('button') ?? text).focus(); } }, icon(CROSS)));
+      }));
+    }
 
     /** Suroviny z vety + odpovede používateľa. */
     function items(): { list: PotItem[]; unknown: string[]; out: string[]; partial: boolean; title: string } {
@@ -326,6 +356,7 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
       if (!typingParts || document.activeElement !== parts) parts.value = String(inOunces(pot.unit) ? Math.round(pot.parts / 28.35) : pot.parts);
       split.hidden = !any;
       side.classList.toggle('is-empty', !any);
+      recent.classList.toggle('is-first', !any);
       for (const b of [send, take, labelBtn]) b.disabled = !any;
       setText(status, !any ? t.empty : unknown.length ? t.unknown(unknown[0]) : '');
       url.hidden = true;
@@ -343,8 +374,9 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
       h('div', { class: 'pt-head' }, h('h1', { tabIndex: -1 }, t.title), h('p', { class: 'pt-lead' }, t.lead)),
       h('div', { class: 'pt-main' },
         h('section', { class: 'pt-block' }, h('label', { class: 'pt-h2', htmlFor: 'pt-text' }, t.inPot), text, h('p', { class: 'pt-small', id: 'pt-hint' }, t.hint), h('div', { class: 'pt-under' }, examples, fresh)),
-        read, split),
+        read, split, recent),
       side);
+    drawRecent();
     update();
     return view;
   }
