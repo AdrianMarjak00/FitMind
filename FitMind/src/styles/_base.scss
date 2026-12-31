@@ -34,7 +34,7 @@ a {
   text-decoration: none;
   transition: color 0.2s $ease;
 
-  &:hover { color: $primary-strong; }
+  @media (hover: hover) { &:hover { color: $primary-strong; } }
 }
 
 // Tlačidlá a polia formulárov v prehliadači nededia písmo (Arial, systémové písmo) –
@@ -87,7 +87,7 @@ body.is-demo { --fm-demo-h: 56px; }
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: $bg; }
 ::-webkit-scrollbar-thumb { background: $surface-2; border-radius: $radius-sm; }
-::-webkit-scrollbar-thumb:hover { background: $primary; }
+@media (hover: hover) { ::-webkit-scrollbar-thumb:hover { background: $primary; } }
 
 // Pomocné triedy
 .text-accent { color: $primary; }

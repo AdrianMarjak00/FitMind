@@ -4,6 +4,7 @@ import { CoachEntries, CustomFood, EntryType } from '../ai/context';
 import { AuthService } from '../services/auth.service';
 import { DiaryChange, FitDataService, StoredConversation, StoredMessage } from '../services/fit-data.service';
 import { UserFitnessService } from '../services/user-fitness.service';
+import { PlansPatch, mergePlans } from '../plans/plans';
 import { DEMO_PROFILE, DEMO_UID, buildDemoEntries } from './demo-data';
 import { leaveDemo } from './demo-mode';
 
@@ -17,6 +18,7 @@ class DemoDataService {
   profile: any = { ...DEMO_PROFILE };
   readonly changes = new Subject<DiaryChange>();
   private all = buildDemoEntries();
+  private plans: any = null;
   private foods: CustomFood[] = [];
   private conversations: StoredConversation[] = [];
   private messages = new Map<string, StoredMessage[]>();
@@ -67,6 +69,10 @@ class DemoDataService {
   // GameService si stav drží sám, ukážka ho po obnovení stránky zráta nanovo
   async getGame() { return null; }
   async saveGame() { /* v ukážke sa nič neukladá */ }
+  async getPlans() { return this.plans; }
+  async savePlans(_uid: string, patch: PlansPatch) { this.plans = mergePlans(this.plans, patch); }
+  refresh() { /* všetko je v pamäti */ }
+  async changeProfile(write: () => Promise<void>) { await write(); }
 
   async getConversations() { return [...this.conversations]; }
 

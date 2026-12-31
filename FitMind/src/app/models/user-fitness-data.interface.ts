@@ -18,6 +18,8 @@ export interface WorkoutEntry {
   duration: number; // minúty
   intensity?: 'low' | 'medium' | 'high';
   caloriesBurned?: number;
+  /** kroky, z ktorých je chôdza prepočítaná */
+  steps?: number;
   notes?: string;
   timestamp: Date | any;
 }

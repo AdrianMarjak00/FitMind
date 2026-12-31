@@ -98,6 +98,8 @@ export function rescueFor(id: string, message: string, ctx: CoachContext): Rescu
     case 'compare_food': return foods.length > 1 ? { ask: `čo je lepšie, ${choices(foods, message).map(f => f.item.name.toLowerCase()).join(' alebo ')}?` } : null;
     case 'burn': { const km = /\b\d+(?:\.\d+)? ?(?:km|kilomet\w*)/.exec(full)?.[0], min = durations(full)[0]?.minutes; return act ? { ask: `koľko spálim: ${act.name.toLowerCase()} ${km || (min ? `${Math.round(min)} min` : '')}?` } : null; }
     case 'too-low': { if (/\b(?:na|do) (?:ranajk\w*|obed\w*|vecer\w*|desiat\w*|olovrant\w*)|\bjedno jedlo|\b(?:1[2-9]|[2-9]\d)\d\d\b|\bspal(?:it|im)\b|\bpod (?:udrz|svoj|ciel)/.test(full)) return null;
+      // samotné "350 kcal" je oprava posledného jedla alebo jedno jedlo, o celom dni v tom nie je nič
+      if (/^(?:(?:asi|cca|zhruba|okolo) )*\d+ ?(?:kcal|kal|kalori\w*)$/.test(full.trim())) return null;
       // "dám si jablko" je jedno jedlo, nie celý deň
       if (foods.length && /^(?:(?:a|no|tak|asi|este|potom|teraz|vecer) )*dam si\b/.test(full) && !/\b(?:cely|dnes|denne|den|kazdy)\b/.test(full)) return { ask: `môžem si dnes ešte dať ${food}?` };
       const n = /\b([2-9]\d\d|1[01]\d\d)\b/.exec(full); return n ? { ask: `chcem jesť ${n[1]} kcal denne` } : {

@@ -62,9 +62,11 @@
   padding: 25px;
   transition: all 0.3s ease;
 
-  &:hover {
-    transform: translateY(-8px);
-    border-color: rgba($primary, 0.3) !important;
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-8px);
+      border-color: rgba($primary, 0.3) !important;
+    }
   }
 }
 
@@ -155,9 +157,11 @@
   font-weight: 600;
   transition: all 0.3s ease;
 
-  &:hover {
-    background: $primary;
-    color: $bg;
+  @media (hover: hover) {
+    &:hover {
+      background: $primary;
+      color: $bg;
+    }
   }
 
   &.active {
@@ -272,8 +276,10 @@
         color: $primary;
       }
 
-      &:hover {
-        transform: scale(1.1);
+      @media (hover: hover) {
+        &:hover {
+          transform: scale(1.1);
+        }
       }
     }
   }

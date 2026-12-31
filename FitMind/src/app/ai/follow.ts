@@ -117,7 +117,7 @@ export function followUp(message: string, full: string, ctx: CoachContext, quest
   }
 
   // --- "a môžem zajtra behať?" po bolesti ---
-  if (memory?.topic === 'injury' && count <= 14 && /\b(?:mozem|smiem|mam|mozno|kedy|zajtra|dnes|vadi|skusit|pojdem|cvicit|behat|trenovat|chodit|bicykl\w*|plavat)\b/.test(full) && !EAT_VERB.test(full) && (question || /\bmozem\b|\bzajtra\b/.test(full))) {
+  if (memory?.topic === 'injury' && count <= 14 && !/\b(?:kcal|kalor\w*|bielkovin\w*|priemer\w*|vah[auy]|vazim|spal\w*|spank\w*|jest|jedl\w*|jedol|obed|veceru|ranajky)\b/.test(full) && /\b(?:mozem|smiem|mam|mozno|kedy|zajtra|dnes|vadi|skusit|pojdem|cvicit|behat|trenovat|chodit|bicykl\w*|plavat)\b/.test(full) && !EAT_VERB.test(full) && (question || /\bmozem\b|\bzajtra\b/.test(full))) {
     return { text: '🩺 Kým to bolí, radšej nie. Pri bolesti v kĺbe alebo pri došľape daj behu aj skokom pauzu a boľavé miesto nezaťažuj.\n\n  • ak to pri chôdzi nebolí, skús chôdzu, plávanie alebo bicykel s ľahkým prevodom\n  • vráť sa, keď je pár dní bez bolesti, a začni polovicou toho, čo predtým\n  • ak to trvá viac než týždeň, opuchlo to alebo sa to zhoršuje, choď k **lekárovi alebo fyzioterapeutovi**, ten ti povie, kedy znova môžeš', actions: [], intent: 'topic:injury', memory };
   }
 

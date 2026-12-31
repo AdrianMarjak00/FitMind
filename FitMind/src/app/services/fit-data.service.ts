@@ -6,9 +6,11 @@ import {
 import { Subject } from 'rxjs';
 import { GamePatch } from '../game/game';
 import { CoachEntries, CustomFood, EntryType } from '../ai/context';
-import { norm } from '../ai/text';
+import { norm, preview } from '../ai/text';
 import { toDate } from '../ai/text';
-import { queued } from './queued';
+import { EntryCache, FRESH_MS, periodStart } from './entry-cache';
+import { PlansPatch } from '../plans/plans';
+import { lostWrites, queued } from './queued';
 
 export interface StoredMessage { role: 'user' | 'assistant'; content: string; timestamp: string | null; }
 /** Zápis alebo zmazanie v denníku; počúva ho zbierka (GameService). */
@@ -27,6 +29,19 @@ export class FitDataService {
   private firestore = inject(Firestore);
   readonly changes = new Subject<DiaryChange>();
   private injector = inject(Injector);
+  private cache = new EntryCache((uid, type, days, max, until) => this.readEntries(uid, type, days, max, until));
+  private profile: { uid: string; at: number; data: Promise<any | null> } | null = null;
+
+  constructor() {
+    // server zápis dodatočne odmietol: v pamäti by ďalej vyzeral ako uložený
+    lostWrites.subscribe(() => this.refresh());
+  }
+
+  /** Zabudne, čo má v pamäti; ďalšie čítanie sa opýta servera (návrat do appky, iné zariadenie). */
+  refresh(): void {
+    this.cache.clear();
+    this.profile = null;
+  }
 
   static readonly COLLECTIONS: Record<EntryType, string> = {
     food: 'foodEntries',
@@ -53,10 +68,22 @@ export class FitDataService {
   // ---------------- Profil ----------------
 
   getProfile(userId: string): Promise<any | null> {
-    return this.run(async () => {
-      const snap = await getDoc(doc(this.firestore, 'users', userId));
-      return snap.exists() ? snap.data() : null;
-    });
+    let kept = this.profile;
+    if (!kept || kept.uid !== userId || Date.now() - kept.at > FRESH_MS) {
+      const data = this.run(async () => {
+        const snap = await getDoc(doc(this.firestore, 'users', userId));
+        return snap.exists() ? snap.data() : null;
+      });
+      const mine = this.profile = kept = { uid: userId, at: Date.now(), data };
+      data.catch(() => { if (this.profile === mine) this.profile = null; });
+    }
+    return kept.data.then(p => p && { ...p });
+  }
+
+  /** Zápis do profilu, po ktorom už nikto nedostane jeho starú podobu z pamäte. */
+  async changeProfile(write: () => Promise<void>): Promise<void> {
+    this.profile = null;
+    try { await write(); } finally { this.profile = null; }
   }
 
   /** Čo človek nesmie alebo nechce jesť; tréner podľa toho vyberá jedlá. */
@@ -66,17 +93,19 @@ export class FitDataService {
 
   /** Doplní do profilu len vymenované polia. */
   saveProfileFields(userId: string, fields: Record<string, unknown>): Promise<void> {
-    return this.run(() => queued(setDoc(doc(this.firestore, 'users', userId), fields, { merge: true })));
+    return this.changeProfile(() => this.run(() => queued(setDoc(doc(this.firestore, 'users', userId), fields, { merge: true }))));
   }
 
   // ---------------- Záznamy ----------------
 
   /** Záznamy za posledných N kalendárnych dní (1 = dnes), od najnovšieho; `until` = najneskôr dokedy. */
   getEntries(userId: string, type: EntryType, days = 30, max = 100, until: Date | null = null): Promise<any[]> {
+    return this.cache.get(userId, type, days, max, until);
+  }
+
+  private readEntries(userId: string, type: EntryType, days: number, max: number, until: Date | null): Promise<any[]> {
     return this.run(async () => {
-      const from = new Date();
-      from.setHours(0, 0, 0, 0);
-      from.setDate(from.getDate() - (Math.max(1, days) - 1));
+      const from = periodStart(days);
       const q = query(
         this.entries(userId, type),
         where('timestamp', '>=', Timestamp.fromDate(from)),
@@ -100,6 +129,7 @@ export class FitDataService {
       clean.timestamp = Timestamp.fromDate(when);
       const ref = doc(this.entries(userId, type));
       await queued(setDoc(ref, clean));
+      this.cache.put(userId, type, { ...clean, id: ref.id, timestamp: when.toISOString() });
       this.changes.next({ userId, type, id: ref.id, data: clean });
       return ref.id;
     });
@@ -108,6 +138,7 @@ export class FitDataService {
   deleteEntry(userId: string, type: EntryType, entryId: string): Promise<void> {
     return this.run(async () => {
       await queued(deleteDoc(doc(this.entries(userId, type), entryId)));
+      this.cache.drop(userId, type, entryId);
       this.changes.next({ userId, type, id: entryId });
     });
   }
@@ -163,8 +194,26 @@ export class FitDataService {
 
   /** Zapíše len zmenené polia, aby si dva telefóny zbierku neprepísali; null pole zmaže. */
   saveGame(userId: string, patch: GamePatch): Promise<void> {
+    return this.patchState(userId, 'game', patch);
+  }
+
+  // ---------------- Jedálniček, nákup a tréning (src/app/plans) ----------------
+
+  getPlans(userId: string): Promise<any | null> {
+    return this.run(async () => {
+      const snap = await getDoc(doc(this.firestore, 'users', userId, 'plans', 'state'));
+      return snap.exists() ? snap.data() : null;
+    });
+  }
+
+  /** Každé odškrtnutie zapíše len svoje pole, takže nákup sa dá odškrtávať z dvoch telefónov naraz. */
+  savePlans(userId: string, patch: PlansPatch): Promise<void> {
+    return this.patchState(userId, 'plans', patch);
+  }
+
+  private patchState(userId: string, name: string, patch: object): Promise<void> {
     const clean = (v: any): any => v === null ? deleteField() : typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)])) : v;
-    return this.run(() => queued(setDoc(doc(this.firestore, 'users', userId, 'game', 'state'), clean(patch), { merge: true })));
+    return this.run(() => queued(setDoc(doc(this.firestore, 'users', userId, name, 'state'), clean(patch), { merge: true })));
   }
 
   // ---------------- Konverzácie ----------------
@@ -238,10 +287,10 @@ export class FitDataService {
       const batch = writeBatch(this.firestore);
       batch.set(doc(messages), { role: 'user', content: userText, timestamp: Timestamp.fromMillis(now) });
       batch.set(doc(messages), { role: 'assistant', content: aiText, timestamp: Timestamp.fromMillis(now + 1) });
-      const preview = aiText.replace(/\s+/g, ' ').slice(0, 60) + (aiText.length > 60 ? '...' : '');
-      const update: any = { updatedAt: Timestamp.fromMillis(now + 1), lastMessage: preview };
+      const update: any = { updatedAt: Timestamp.fromMillis(now + 1), lastMessage: preview(aiText) };
       if (title) update.title = title;
-      batch.update(convRef, update);
+      // merge: rozhovor medzitým zmazaný v inom zariadení by inak zhodil aj túto správu
+      batch.set(convRef, update, { merge: true });
       await queued(batch.commit());
     });
   }
@@ -264,6 +313,7 @@ export class FitDataService {
       for (const [type, name] of Object.entries(FitDataService.COLLECTIONS)) out[type] = await read(name);
       out['customFoods'] = await read('customFoods');
       out['game'] = await read('game');
+      out['plans'] = await read('plans');
       out['conversations'] = await read('conversations');
       for (const chat of out['conversations']) chat.messages = await read('conversations', chat.id, 'messages');
       return out;
@@ -275,7 +325,7 @@ export class FitDataService {
     return this.run(async () => {
       const chats = await getDocsFromServer(this.conversations(userId));
       for (const chat of chats.docs) await this.wipeConversation(userId, chat.id, true);
-      for (const name of [...Object.values(FitDataService.COLLECTIONS), 'customFoods', 'game']) {
+      for (const name of [...Object.values(FitDataService.COLLECTIONS), 'customFoods', 'game', 'plans']) {
         const snap = await getDocsFromServer(collection(this.firestore, 'users', userId, name));
         for (let i = 0; i < snap.docs.length; i += 400) {
           const batch = writeBatch(this.firestore);

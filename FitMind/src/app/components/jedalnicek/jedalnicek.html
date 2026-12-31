@@ -5,17 +5,31 @@
       
       <h1 class="title-lg">Jedálničky na mieru</h1>
       <p class="subtitle">
-        {{ personal ? 'Dnešné menu poskladané podľa tvojho cieľa.' : 'Návrh menu na dnes.' }} Nižšie sú tri vzorové plány na inšpiráciu.
+        {{ personal() ? 'Menu a nákup poskladané podľa tvojho cieľa.' : 'Návrh menu aj s nákupným zoznamom.' }} Nižšie sú tri vzorové plány na inšpiráciu.
       </p>
     </header>
 
-    @if (plan) {
+    @if (ready()) {
+    @let plan = this.plan();
     <div class="my-plan">
+      <div class="plan-views" role="group" aria-label="Na kedy">
+        @for (v of views; track v.id) {
+        <button type="button" [attr.aria-pressed]="view() === v.id" (click)="view.set(v.id)">{{ v.label }}</button>
+        }
+      </div>
+      @if (wide()) {
+      <div class="plan-days" role="group" aria-label="Deň v týždni">
+        @for (d of days(); track d.key; let i = $index) {
+        <button type="button" [attr.aria-pressed]="weekday() === i" (click)="weekday.set(i)"><span>{{ d.weekday }}</span> {{ d.day }}</button>
+        }
+      </div>
+      }
+
       <div class="my-plan-head">
         <div>
-          <h2>{{ personal ? 'Tvoj jedálniček na dnes' : 'Všeobecný jedálniček na dnes' }}</h2>
+          <h2>{{ title() }}</h2>
           <p>
-            @if (personal) {
+            @if (personal()) {
             Vypočítaný na <strong>{{ plan.target }} kcal</strong> podľa tvojho profilu.
             } @else {
             Vypočítaný na <strong>{{ plan.target }} kcal</strong>, nie podľa tvojho profilu.
@@ -28,32 +42,41 @@
         </button>
       </div>
 
-      @if (profileFailed) {
+      @if (profileFailed()) {
       <div class="my-plan-warning" role="alert">
         <mat-icon aria-hidden="true">warning_amber</mat-icon>
         <p><strong>Profil sa nepodarilo načítať.</strong> Tento návrh nepozná tvoje alergie, diétu ani cieľ. Ak niečo nesmieš, neriaď sa ním.</p>
-        <button type="button" (click)="load()" [disabled]="loading">{{ loading ? 'Načítavam…' : 'Skúsiť znova' }}</button>
+        <button type="button" (click)="load()" [disabled]="loading()">{{ loading() ? 'Načítavam…' : 'Skúsiť znova' }}</button>
       </div>
-      } @else if (!personal) {
+      } @else if (!personal()) {
       <p class="my-plan-note">Doplň si v <a routerLink="/settings">nastaveniach</a> vek, výšku a váhu a poskladám ti ho podľa teba.</p>
       }
 
       <div class="my-plan-filters">
-        <div class="pill-group">
+        <div class="pill-group" role="group" aria-label="Jedál denne">
           <span>Jedál denne</span>
           @for (count of mealOptions; track count) {
-          <button [class.active]="mealsPerDay === count" (click)="setMeals(count)">{{ count }}</button>
+          <button type="button" [class.active]="meals() === count" [attr.aria-pressed]="meals() === count" (click)="setMeals(count)">{{ count }}</button>
           }
         </div>
-        <div class="pill-group">
+        <div class="pill-group" role="group" aria-label="Strava">
           @for (option of dietOptions; track option.value) {
-          <button [class.active]="diet === option.value" (click)="setDiet(option.value)">{{ option.label }}</button>
+          <button type="button" [class.active]="menu().diet === option.value" [attr.aria-pressed]="menu().diet === option.value" (click)="setDiet(option.value)">{{ option.label }}</button>
+          }
+        </div>
+        <div class="pill-group" role="group" aria-label="Obmedzenia">
+          @for (t of toggles; track t.key) {
+          @let fixed = !!t.diet && fromProfile().includes(t.diet);
+          <button type="button" [class.active]="fixed || menu()[t.key]" [attr.aria-pressed]="fixed || menu()[t.key]" [disabled]="fixed" (click)="toggle(t.key)">{{ t.label }}</button>
           }
         </div>
       </div>
+      @if (fromProfile().length) {
+      <p class="my-plan-note my-plan-note--top">Z profilu dodržiavam: {{ fromProfile().join(', ') }}.</p>
+      }
 
       <div class="my-plan-meals">
-        @for (meal of plan.meals; track meal.label) {
+        @for (meal of plan.meals; track $index) {
         <div class="my-meal">
           <div class="my-meal-top">
             <span class="my-meal-label">{{ meal.label }}</span>
@@ -63,17 +86,35 @@
           <p class="my-meal-ingredients">{{ ingredients(meal.ingredients) }}</p>
           <p class="my-meal-macros">B {{ meal.protein }} g · S {{ meal.carbs }} g · T {{ meal.fats }} g</p>
         </div>
+        } @empty {
+        <p class="my-plan-note">Na túto kombináciu nemám recept. Skús niektoré obmedzenie vypnúť.</p>
         }
       </div>
-      @if (gap > 0) {
-      <p class="my-plan-note">Do cieľa ešte chýba {{ gap }} kcal. Pridaj si väčšiu prílohu alebo ďalšie malé jedlo.</p>
-      } @else if (gap < 0) {
-      <p class="my-plan-note">Je to {{ -gap }} kcal nad cieľom, niektorú prílohu si môžeš ubrať.</p>
+      @if (gap() > 0) {
+      <p class="my-plan-note">Do cieľa ešte chýba {{ gap() }} kcal. Pridaj si väčšiu prílohu alebo ďalšie malé jedlo.</p>
+      } @else if (gap() < 0) {
+      <p class="my-plan-note">Je to {{ -gap() }} kcal nad cieľom, niektorú prílohu si môžeš ubrať.</p>
       }
-      <p class="my-plan-note">
-        Ryža, cestoviny a zemiaky sú vo varenom stave. Týždenný plán a nákupný zoznam ti zostaví
-        <a routerLink="/ai-chat">AI tréner</a> – napíš mu „jedálniček na týždeň“.
-      </p>
+
+      @if (shopping().length) {
+      <section class="shopping" aria-labelledby="nakup">
+        <header>
+          <h2 id="nakup">Nákupný zoznam {{ shopFor() }}</h2>
+          <span aria-live="polite">{{ boughtCount() }} z {{ shopping().length }}</span>
+        </header>
+        <ul>
+          @for (item of shopping(); track item.name) {
+          <li>
+            <label [class.is-done]="item.done">
+              <input type="checkbox" [checked]="item.done" (change)="buy(item.name, $any($event.target).checked)">
+              <span>{{ item.name }}</span><b>{{ item.amount }}</b>
+            </label>
+          </li>
+          }
+        </ul>
+        <p class="my-plan-note">Ryža, cestoviny, pohánka, quinoa, bulgur, zemiaky a strukoviny sú rátané uvarené. Okrem zemiakov ich v suchom stave kúp približne tretinu tejto hmotnosti.</p>
+      </section>
+      }
     </div>
     }
 

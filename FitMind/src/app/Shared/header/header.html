@@ -1,9 +1,16 @@
 <header class="main-header">
   <div class="header-container">
-    <a class="logo-wrapper" href="/" aria-label="FitMind – domov">
+    <!-- prihlásený ostáva v appke, úvodná stránka je pre hostí -->
+    @if (inApp()) {
+    <a class="logo-wrapper" routerLink="/dashboard" aria-label="FitMind – Prehľad"><ng-container [ngTemplateOutlet]="logo" /></a>
+    } @else {
+    <a class="logo-wrapper" href="/" aria-label="FitMind – domov"><ng-container [ngTemplateOutlet]="logo" /></a>
+    }
+    <ng-template #logo>
       <svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2.5" width="20" height="5.5" rx="2.75"/><rect x="2" y="9.25" width="14" height="5.5" rx="2.75"/><rect x="2" y="16" width="8" height="5.5" rx="2.75"/></svg>
       <span class="logo">FitMind</span>
-    </a>
+    
+    </ng-template>
 
     <nav class="desktop-nav" aria-label="Hlavná navigácia">
       @if (currentUser()) {
@@ -48,9 +55,11 @@
       </div>
       
       <div class="mobile-links">
+        @if (!inApp()) {
         <a href="/">
           <mat-icon>home</mat-icon> Domov
         </a>
+        }
         <a routerLink="/jedalnicek" routerLinkActive="active-link" (click)="toggleMobileMenu()">
           <mat-icon>restaurant</mat-icon> Jedálničky
         </a>

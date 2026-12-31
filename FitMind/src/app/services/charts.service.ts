@@ -3,6 +3,7 @@ import { Observable, from } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { EntryType, num, sortByTime } from '../ai/context';
 import { dayKey, toDate } from '../ai/text';
+import { ENTRY_LIMIT } from './entry-cache';
 import { FitDataService } from './fit-data.service';
 
 export interface ChartData {
@@ -20,8 +21,7 @@ export interface StatsData {
   weight_trend?: any[];
 }
 
-/** Koľko záznamov sa číta naraz: aj 90 dní po dvadsať jedál, aby grafy, počty aj export sedeli. */
-export const ENTRY_LIMIT = 2000;
+export { ENTRY_LIMIT };
 
 const r1 = (value: number) => Math.round(value * 10) / 10;
 

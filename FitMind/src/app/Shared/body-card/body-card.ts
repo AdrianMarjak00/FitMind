@@ -14,6 +14,8 @@ import { BodyFigure, Sex } from '../../figure/body';
       <h3>Postava</h3>
       <p class="now"><strong>{{ shown() | number:'1.0-1' }} kg</strong> <span>BMI {{ bmi() | number:'1.1-1' }}, {{ label() }}</span></p>
 
+      @if (healthy()) { <p class="healthy">Zdravé pásmo pre tvoju výšku je {{ range() }}.</p> }
+
       @if (hasGoal()) {
       <label>
         <span class="visually-hidden">Váha na postave, od dnešnej po cieľovú</span>
@@ -35,14 +37,19 @@ export class BodyCard implements AfterViewInit, OnDestroy {
   readonly height = input.required<number>();
   readonly sex = input<Sex>('other');
 
+  /** Zdravé pásmo platí pre dospelých; v tehotenstve či pri poruche príjmu potravy sa neukazuje. */
+  readonly healthy = input(true);
+
   private canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private figure: BodyFigure | null = null;
 
   /** 0 = dnešná váha, 100 = cieľ. Po novom zápise váhy sa vráti na dnešok. */
   progress = linkedSignal({ source: this.weight, computation: () => 0 });
-  hasGoal = computed(() => this.goal() > 0 && Math.abs(this.goal() - this.weight()) >= 0.5);
+  /** Cesta do podváhy sa neukazuje. */
+  hasGoal = computed(() => this.goal() > 0 && (this.goal() > this.weight() || this.goal() / (this.height() / 100) ** 2 >= 18.5) && Math.abs(this.goal() - this.weight()) >= 0.5);
   shown = computed(() => this.weight() + (this.hasGoal() ? (this.goal() - this.weight()) * this.progress() / 100 : 0));
   bmi = computed(() => this.shown() / (this.height() / 100) ** 2);
+  range = computed(() => { const m2 = (this.height() / 100) ** 2; return `${Math.ceil(18.5 * m2)} až ${Math.floor(24.9 * m2)} kg`; });
   label = computed(() => bmiLabel(this.bmi()));
 
   constructor() {

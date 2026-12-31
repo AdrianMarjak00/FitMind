@@ -14,7 +14,10 @@
     <div class="footer-section links">
       <h3>Rýchle odkazy</h3>
       <ul>
-        <li><a href="/">Domov</a></li>
+        @if (signedIn()) {
+        <li><a routerLink="/dashboard">Prehľad</a></li>
+        }
+        <li><a href="/">{{ signedIn() ? 'O FitMind' : 'Domov' }}</a></li>
         <li><a routerLink="/jedalnicek">Jedálničky</a></li>
         <li><a routerLink="/training">Tréningy</a></li>
         <li><a routerLink="/review">Recenzie</a></li>

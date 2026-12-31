@@ -20,6 +20,9 @@ export function checkBody(p: ProfileDraft): string {
   if (!between(p.currentWeight, 30, 300)) return 'Aktuálna váha musí byť medzi 30 a 300 kg.';
   if (!between(p.targetWeight, 30, 300)) return 'Cieľová váha musí byť medzi 30 a 300 kg.';
   if (Math.abs(Number(p.currentWeight) - Number(p.targetWeight)) > 100) return 'Rozdiel medzi aktuálnou a cieľovou váhou je príliš veľký.';
+  // cieľ v podváhe appka neponúkne ani neuloží; kto už podváhu má a chce pribrať, prejde
+  const least = Math.ceil(18.5 * (Number(p.height) / 100) ** 2);
+  if (Number(p.targetWeight) < Number(p.currentWeight) && Number(p.targetWeight) < least) return `Cieľová váha ${Number(p.targetWeight)} kg by bola pri tvojej výške podváha. Zdravé pásmo sa začína pri ${least} kg.`;
   return '';
 }
 

@@ -1,6 +1,6 @@
 import { Router, RouterModule } from '@angular/router';
 import { A11yModule } from '@angular/cdk/a11y';
-import { AfterViewChecked, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -28,9 +28,12 @@ import { ChartsService, ENTRY_LIMIT } from '../../services/charts.service';
 import { PaymentService, SubscriptionStatus } from '../../services/payment.service';
 import { UserProfile } from '../../models/user-profile.interface';
 import { FoodEntry, WorkoutEntry, WeightEntry, MoodEntry, SleepEntry, StressEntry } from '../../models/user-fitness-data.interface';
-import { CoachContext, EMPTY_ENTRIES, bmi, bmiLabel, currentWeight, proteinTarget, targetCalories } from '../../ai/context';
+import { CoachContext, EMPTY_ENTRIES, bmi, bmiLabel, careful, currentWeight, proteinTarget, targetCalories } from '../../ai/context';
 import { AiService } from '../../services/ai.service';
-import { dayKey } from '../../ai/text';
+import { dayKey, toDate } from '../../ai/text';
+import { Insight, moodInsight, sleepInsight, stepsOn, weightInsight } from './insights';
+import { FitDataService } from '../../services/fit-data.service';
+import { FRESH_MS } from '../../services/entry-cache';
 import { isEmptyChart, chartLabel, dayBarChart, lineChart, pieChart } from './dashboard-charts';
 import { User } from '@angular/fire/auth';
 
@@ -63,16 +66,18 @@ const PANEL_STEP = 100;
     ])
   ]
 })
-export class DashboardComponent implements OnInit, AfterViewChecked {
+export class DashboardComponent implements OnInit {
   currentUser: User | null = null;
   userId = '';
   userProfile: UserProfile | null = null;
+  /** Dnes založený účet sa ešte nemá kam vracať. */
+  isNew = false;
   loading = true;
   showEmailVerificationBanner = false;
 
   // Grafy
   daysChart: any = {};
-  dayAverage: { value: number; diff: number } | null = null;
+  dayAverage: { value: number; diff: number; partial: boolean } | null = null;
   private caloriesByDay: Record<string, number> = {};
   caloriesChart: any = {};
   calorieCategoryChart: any = {};
@@ -107,11 +112,14 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   todayStats = {
     calories: { consumed: 0, target: 2000, remaining: 2000 },
     protein: { eaten: 0, target: 0 },
-    exercise: { minutes: 0, target: 30, burned: 0 }
+    exercise: { minutes: 0, target: 30, burned: 0, steps: 0 }
   };
 
   /** Posledná zapísaná váha (nie tá z registrácie) a BMI z nej. */
-  body = { weight: 0, bmi: 0, label: '' };
+  body = { weight: 0, bmi: 0, label: '', healthy: true };
+  /** Denník sa nenačítal: nuly na obrazovke by vyzerali ako prázdny deň. */
+  failed = false;
+  private loadedAt = 0;
 
   // 🗓️ FILTROVANIE OBDOBIA
   /** Označená záložka. Pri „Vlastné“ platí až po tlačidle Použiť, dovtedy karty ukazujú `applied`. */
@@ -143,7 +151,8 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     private aiService: AiService,
     private notify: NotifyService,
     private dialog: MatDialog,
-    private router: Router
+    private router: Router,
+    private data: FitDataService
   ) { }
 
   ngOnInit(): void {
@@ -222,6 +231,8 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     this.userFitnessService.getUserProfile(this.userId).subscribe({
       next: profile => {
         this.userProfile = profile;
+        const since = toDate(profile?.createdAt);
+        this.isNew = !!since && dayKey(since) === dayKey(new Date());
         if (profile) {
           // first from the profile alone, then from the coach's full context (latest logged weight included),
           // so the dashboard shows the same daily target as the coach and the meal plan
@@ -252,18 +263,29 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     if (this.userProfile) this.loadContext();
   }
 
-  /** Appka otvorená cez polnoc by ďalej ukazovala včerajšok ako dnešok. */
+  /** Appka otvorená cez polnoc by ďalej ukazovala včerajšok ako dnešok, a na počítači by chýbalo, čo sa zapísalo v mobile. */
   @HostListener('document:visibilitychange')
   @HostListener('window:focus')
   onReturn(): void {
-    if (this.userId && document.visibilityState === 'visible' && this.loadedDay !== dayKey(new Date())) this.onDiaryChange();
+    if (!this.userId || document.visibilityState !== 'visible') return;
+    // po chvíli preč mohlo niečo pribudnúť z iného zariadenia; pri krátkom prepnutí okna sa nečíta nič
+    if (this.loadedDay === dayKey(new Date()) && Date.now() - this.loadedAt < FRESH_MS) return;
+    this.reload();
+  }
+
+  /** Načíta denník zo servera znova, bez blikania kostry. */
+  reload(): void {
+    this.data.refresh();
+    this.refreshAllData(true);
+    this.loadUserProfile();
   }
 
   private applyContext(ctx: CoachContext): void {
     this.todayStats.calories.target = targetCalories(ctx) || 2000;
     this.todayStats.protein.target = proteinTarget(ctx);
     const value = bmi(ctx);
-    this.body = { weight: currentWeight(ctx), bmi: value, label: bmiLabel(value) };
+    const care = careful(ctx);
+    this.body = { weight: currentWeight(ctx), bmi: value, label: bmiLabel(value), healthy: !care || care === 'thin' };
     this.updateRemaining();
     this.buildDaysChart();
   }
@@ -286,7 +308,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
     const logged = (until ? days : days.slice(0, -1)).filter(d => d.value > 0);
     const average = logged.reduce((sum, d) => sum + d.value, 0) / (logged.length || 1);
     this.dayAverage = logged.length
-      ? { value: Math.round(average), diff: Math.round(average - this.todayStats.calories.target) }
+      ? { value: Math.round(average), diff: Math.round(average - this.todayStats.calories.target), partial: average < this.todayStats.calories.target * 0.6 }
       : null;
   }
 
@@ -317,7 +339,6 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   // Zmena obdobia
   onPeriodChange(period: string): void {
     this.selectedPeriod = period as PeriodId;
-    setTimeout(() => this.movePeriodPill(true));
 
     if (period === 'custom') {
       this.draftFrom = this.customDateFrom;
@@ -371,6 +392,8 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   // Všetky grafy majú rovnakú kartu: ikona, názov, obdobie, počet záznamov, graf alebo prázdny stav.
   private get daysFood(): FoodEntry[] { return this.applied === 'today' ? this.weekFood : this.recentFoodEntries; }
 
+  private notes: { sleep: Insight | null; mood: Insight | null } = { sleep: null, mood: null };
+
   get chartCards() {
     const period = this.getPeriodLabel();
     return [
@@ -378,43 +401,20 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
       { key: 'meals', icon: 'restaurant', title: 'Kalórie podľa jedla', period, option: this.caloriesChart, detail: 'food' as const, count: this.recentFoodEntries.length, empty: 'Zapíš prvé jedlo a uvidíš, ako sa kalórie delia medzi raňajky, obed a večeru.' },
       { key: 'category', icon: 'local_drink', title: 'Jedlo a nápoje', period, option: this.calorieCategoryChart, detail: 'food' as const, count: this.recentFoodEntries.length, empty: 'Pomer kalórií z jedla a z nápojov sa ukáže po prvom zázname.' },
       { key: 'exercise', icon: 'fitness_center', title: 'Cvičenie podľa typu', period, option: this.exerciseChart, detail: 'exercise' as const, count: this.recentWorkoutEntries.length, empty: 'Zapíš tréning a uvidíš, koľko minút dávaš kardiu, sile či strečingu.' },
-      { key: 'sleep', icon: 'bedtime', title: 'Spánok', period, option: this.sleepChart, detail: 'sleep' as const, count: this.recentSleepEntries.length, empty: 'Zapisuj hodiny spánku a uvidíš, ako sa menia.' },
-      { key: 'weight', icon: 'monitor_weight', title: 'Vývoj váhy', period: 'Posledných 90 dní', option: this.weightChart, detail: 'weight' as const, count: this.recentWeightEntries.length, wide: true, empty: 'Zaznamenaj váhu aspoň raz týždenne a tu uvidíš svoj trend.' },
-      { key: 'mood', icon: 'mood', title: 'Nálada', period: 'Posledných 30 dní', option: this.moodChart, detail: 'mood' as const, count: this.recentMoodEntries.length, empty: 'Ohodnoť náladu od 1 do 10 a uvidíš jej priebeh.' },
+      { key: 'sleep', icon: 'bedtime', title: 'Spánok', period, option: this.sleepChart, detail: 'sleep' as const, note: this.notes.sleep, count: this.recentSleepEntries.length, empty: 'Zapisuj hodiny spánku a uvidíš, ako sa menia.' },
+      { key: 'weight', icon: 'monitor_weight', title: 'Vývoj váhy', period: 'Posledných 90 dní', option: this.weightChart, detail: 'weight' as const, note: weightInsight(this.body.weight, this.userProfile?.targetWeight || 0), count: this.recentWeightEntries.length, wide: true, empty: 'Zaznamenaj váhu aspoň raz týždenne a tu uvidíš svoj trend.' },
+      { key: 'mood', icon: 'mood', title: 'Nálada', period: 'Posledných 30 dní', option: this.moodChart, detail: 'mood' as const, note: this.notes.mood, count: this.recentMoodEntries.length, empty: 'Ohodnoť náladu od 1 do 10 a uvidíš jej priebeh.' },
       { key: 'stress', icon: 'psychology', title: 'Úroveň stresu', period: 'Posledných 30 dní', option: this.stressChart, detail: 'stress' as const, count: this.recentStressEntries.length, empty: 'Zapisuj stres od 1 do 10 a uvidíš, kedy je ho najviac.' }
     ];
   }
 
   // ===== PREPÍNAČ OBDOBIA (posuvná pilulka, transitions.dev „Tabs sliding“) =====
-  @ViewChild('periodBar') periodBar?: ElementRef<HTMLElement>;
-  private pillReady = false;
-
-  ngAfterViewChecked(): void {
-    // Prvé umiestnenie bez animácie, potom už len pri zmene
-    if (!this.pillReady && this.periodBar) {
-      this.pillReady = this.movePeriodPill(false);
-    }
-  }
-
-  @HostListener('window:resize')
-  onResize(): void { this.movePeriodPill(false); }
-
-  movePeriodPill(animate = true): boolean {
-    const bar = this.periodBar?.nativeElement;
-    const pill = bar?.querySelector<HTMLElement>('.period-pill');
-    const tab = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!bar || !pill || !tab || !tab.offsetWidth) return false;
-    if (!animate) pill.style.transition = 'none';
-    pill.style.transform = `translateX(${tab.offsetLeft}px)`;
-    pill.style.width = `${tab.offsetWidth}px`;
-    if (!animate) { void pill.offsetWidth; pill.style.transition = ''; }
-    return true;
-  }
-
-  refreshAllData(): void {
+  refreshAllData(quiet = false): void {
     if (!this.userId) return;
-    this.loading = true;
+    this.loading = !quiet;
+    this.failed = false;
     this.loadedDay = dayKey(new Date());
+    this.loadedAt = Date.now();
     const { days, until } = this.period;
     let completed = 0;
     const total = 6; // dnešok, dni, graf jedla, graf cvičenia, záznamy jedla, záznamy cvičenia
@@ -436,7 +436,7 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
         this.updateRemaining();
         checkDone();
       },
-      error: () => checkDone()
+      error: () => { this.failed = true; checkDone(); }
     });
 
     // 2. Kalórie po dňoch (aspoň týždeň, aj keď je zvolený len dnešok)
@@ -495,8 +495,10 @@ export class DashboardComponent implements OnInit, AfterViewChecked {
   loadRemainingEntries(): void {
     const { days, until } = this.period;
     this.chartsService.getEntries(this.userId, 'weight', 90, ENTRY_LIMIT).subscribe((res: any) => this.recentWeightEntries = res);
-    this.chartsService.getEntries(this.userId, 'mood', 30, ENTRY_LIMIT).subscribe((res: any) => this.recentMoodEntries = res);
+    this.chartsService.getEntries(this.userId, 'mood', 30, ENTRY_LIMIT).subscribe((res: any) => { this.recentMoodEntries = res; this.notes.mood = moodInsight(res); });
     this.chartsService.getEntries(this.userId, 'sleep', days, ENTRY_LIMIT, until).subscribe((res: any) => this.recentSleepEntries = res);
+    this.chartsService.getEntries(this.userId, 'sleep', 30, ENTRY_LIMIT).subscribe((res: any) => this.notes.sleep = sleepInsight(res));
+    this.chartsService.getEntries(this.userId, 'exercise', 1, ENTRY_LIMIT).subscribe((res: any) => this.todayStats.exercise.steps = stepsOn(res));
     this.chartsService.getEntries(this.userId, 'stress', 30, ENTRY_LIMIT).subscribe((res: any) => this.recentStressEntries = res);
     this.chartsService.getEntries(this.userId, 'food', 30, 60).subscribe((res: any) => this.latestFood = res);
     if (this.applied === 'today') this.chartsService.getEntries(this.userId, 'food', 7, ENTRY_LIMIT).subscribe((res: any) => this.weekFood = res);

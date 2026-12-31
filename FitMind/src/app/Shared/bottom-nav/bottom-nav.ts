@@ -68,7 +68,7 @@ import { MatIconModule } from '@angular/material/icon';
       mat-icon { color: inherit; font-size: 24px; width: 24px; height: 24px; transition: transform 0.2s ease; }
       &.active { color: var(--fm-primary); }
       &.active mat-icon { transform: translateY(-1px); }
-      &:hover { text-shadow: none; }
+      @media (hover: hover) { &:hover { text-shadow: none; } }
     }
 
     .coach .coach-bubble {

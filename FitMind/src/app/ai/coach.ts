@@ -1,6 +1,6 @@
 import { proteinIdeas } from './diet';
 import {
-  CoachContext, average, dayTotals, lastDays, num, proteinTarget, sortByTime, targetCalories
+  CoachContext, average, dayTotals, lastDays, num, proteinTarget, sortByTime, targetCalories, toEntryDay
 } from './context';
 import { dayKey, round, toDate } from './text';
 
@@ -53,8 +53,10 @@ export function weeklyReport(ctx: CoachContext): WeeklyReportData {
 
   // Kalórie
   if (food.length) {
-    const total = food.reduce((s, e) => s + num(e.calories), 0);
-    const tracked = daysTracked(food);
+    // dnešok ešte neskončil, do priemeru ide len vtedy, keď iný deň nie je
+    const past = food.filter(e => toEntryDay({ timestamp: e.timestamp }, ctx.now) !== 0), counted = past.length ? past : food;
+    const total = counted.reduce((s, e) => s + num(e.calories), 0);
+    const tracked = daysTracked(counted);
     const avg = total / Math.max(tracked, 1);
     report.summary.calories = { total: round(total), daily_average: round(avg), days_tracked: tracked };
 
@@ -69,8 +71,12 @@ export function weeklyReport(ctx: CoachContext): WeeklyReportData {
       } else if (diffPct > 10) {
         report.areas_to_improve.push(`⚠️ Priemerný príjem ${Math.round(avg)} kcal je nad cieľom (${target} kcal)`);
         report.recommendations.push('Zmenši porcie príloh a sladené nápoje vymeň za vodu');
+      } else if (avg < target * 0.6) {
+        // tak málo býva skôr nedopísaný denník než skutočné jedlo
+        report.areas_to_improve.push(`📝 Zapísaných je v priemere len ${Math.round(avg)} kcal na deň, asi tam nie je všetko jedlo`);
+        report.recommendations.push('Doplň, čo chýba, stačí jedna veta za celý deň. Ak naozaj ješ takto málo, je to primálo a treba pridať');
       } else {
-        report.areas_to_improve.push(`⚠️ Priemerný príjem ${Math.round(avg)} kcal je výrazne pod cieľom (${target} kcal)`);
+        report.areas_to_improve.push(`⚠️ Priemerný príjem ${Math.round(avg)} kcal je pod cieľom (${target} kcal)`);
         report.recommendations.push('Jedz pravidelnejšie – príliš nízky príjem spomaľuje regeneráciu');
       }
     }

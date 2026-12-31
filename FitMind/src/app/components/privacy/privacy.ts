@@ -1,6 +1,8 @@
 import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 
 /** Ochrana súkromia. Musí sedieť s tým, čo appka naozaj robí: pri zmene dát uprav aj text a dátum. */
 @Component({
@@ -22,6 +24,7 @@ import { RouterLink } from '@angular/router';
           <li><strong>Profil:</strong> vek, pohlavie, výška, váha, cieľ, úroveň aktivity a, ak ich doplníš, zdravotné obmedzenia, spôsob stravovania a fotku. Keď trénerovi napíšeš o tehotenstve, dojčení alebo strate tehotenstva, zapamätá si to, aby ti neznižoval príjem jedla.</li>
           <li><strong>Denník:</strong> jedlo, pohyb, spánok, váha, nálada a stres, ktoré si zapíšeš.</li>
           <li><strong>Zbierka:</strong> ktoré jedlá si už mal, v ktorých dňoch si niečo zapísal a splnené týždenné úlohy. Vzniká z denníka a vidíš ju len ty.</li>
+          <li><strong>Jedálniček a tréning:</strong> ako si si ich nastavil, čo máš v nákupnom zozname kúpené a ktoré cviky máš hotové.</li>
           <li><strong>Rozhovory s trénerom</strong> a jedlá, ktoré si ho naučil.</li>
           <li><strong>Recenzie:</strong> ak nejakú napíšeš, je verejná aj s menom, ktoré k nej uvedieš.</li>
         </ul>
@@ -41,7 +44,7 @@ import { RouterLink } from '@angular/router';
         <p>Nemáme reklamy, neposielame údaje na marketing a nepoužívame sledovacie cookies. V zariadení si ukladáme len to, čo treba na prihlásenie, prácu bez internetu a tvoje nastavenia. Kópia denníka v zariadení sa zmaže, keď sa odhlásiš. Ak sa odhlásiš bez internetu, ostane v ňom, kým sa znova neprihlásiš a tvoje zápisy sa neodošlú.</p>
 
         <h2>Ako dlho</h2>
-        <p>Kým máš účet. Keď ho zmažeš, zmaže sa profil, denník, zbierka, rozhovory aj naučené jedlá. Zo záloh Googlu zmiznú najneskôr do 180 dní.</p>
+        <p>Kým máš účet. Keď ho zmažeš, zmaže sa profil, denník, zbierka, jedálniček, rozhovory aj naučené jedlá. Zo záloh Googlu zmiznú najneskôr do 180 dní.</p>
 
         <h2>Tvoje práva</h2>
         <ul>
@@ -55,7 +58,9 @@ import { RouterLink } from '@angular/router';
         <h2>Vek</h2>
         <p>Účet si môžeš založiť od 16 rokov. Nie je to zdravotnícka pomôcka a nenahrádza lekára.</p>
 
-        <p class="back"><a href="/">Späť na úvod</a></p>
+        <p class="back">
+          @if (signedIn()) { <a routerLink="/dashboard">Späť do appky</a> } @else { <a href="/">Späť na úvod</a> }
+        </p>
       </article>
     </section>
   `,
@@ -73,5 +78,6 @@ import { RouterLink } from '@angular/router';
   `]
 })
 export class PrivacyComponent {
+  readonly signedIn = toSignal(inject(AuthService).getCurrentUser());
   constructor() { inject(Title).setTitle('Ochrana súkromia | FitMind'); }
 }

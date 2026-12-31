@@ -32,6 +32,9 @@ const saveUnsent = (ids: string[]): void => {
   try { localStorage.setItem(UNSENT, JSON.stringify(ids)); } catch { /* bez úložiska niet čo označiť, odhlásenie to nesmie zastaviť */ }
 };
 
+/** Profil bez výšky, veku alebo váhy je len útržok (napríklad diéta od trénera), appka z neho nič nevyráta. */
+export const hasBody = (profile: any): boolean => ['height', 'age', 'currentWeight'].every(key => Number(profile?.[key]) > 0);
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private auth = inject(Auth);
@@ -164,12 +167,11 @@ export class AuthService {
     return this.auth.currentUser?.emailVerified ?? false;
   }
 
-  /** Profil bez výšky, veku alebo váhy je len útržok (napríklad diéta od trénera), appka z neho nič nevyráta. */
   checkUserHasProfile(uid: string): Observable<boolean> {
     return runInInjectionContext(this.injector, () => {
       const userRef = doc(this.firestore, 'users', uid);
       return from(getDoc(userRef)).pipe(
-        map(docSnap => ['height', 'age', 'currentWeight'].every(key => Number(docSnap.data()?.[key]) > 0))
+        map(docSnap => hasBody(docSnap.data()))
       );
     });
   }

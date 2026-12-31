@@ -23,7 +23,7 @@ h2 { margin: 0 0 12px; font-size: 1.125rem; font-weight: 600; letter-spacing: -0
   color: $ink;
   text-decoration: none;
   transition: background $dur-quick $ease-out;
-  &:hover { background: $surface-2; }
+  @media (hover: hover) { &:hover { background: $surface-2; } }
   &:focus-visible { outline: 2px solid $primary; outline-offset: -4px; border-radius: $radius-lg; }
 }
 .top { display: flex; align-items: center; gap: 8px; b { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; } }

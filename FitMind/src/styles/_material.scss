@@ -33,7 +33,7 @@ html {
   border-radius: $radius-sm !important;
   transition: transform 0.2s $ease !important;
 
-  &:hover { transform: translateY(-2px); }
+  @media (hover: hover) { &:hover { transform: translateY(-2px); } }
 }
 
 .mat-mdc-unelevated-button.mat-primary {
@@ -42,7 +42,7 @@ html {
   font-weight: 600;
   border-radius: $radius-sm !important;
 
-  &:hover { background-color: $primary-strong !important; }
+  @media (hover: hover) { &:hover { background-color: $primary-strong !important; } }
 }
 
 .mat-mdc-card {
@@ -54,7 +54,7 @@ html {
   padding: 1rem;
   transition: border-color 0.3s $ease;
 
-  &:hover { border-color: rgba($primary, 0.3); }
+  @media (hover: hover) { &:hover { border-color: rgba($primary, 0.3); } }
 
   @media (max-width: 600px) {
     border-radius: $radius-md !important;
