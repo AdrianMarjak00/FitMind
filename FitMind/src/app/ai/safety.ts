@@ -242,6 +242,7 @@ export function safety(text: string, ctx: CoachContext, logging: boolean): Safet
       id: 'faint', text:
         '🩺 Odpadnutie ani opakované točenie hlavy nie je bežná súčasť chudnutia. **Objednaj sa k lekárovi čo najskôr**, a ak sa to stalo viackrát, choď ešte dnes.\n\n' +
         '  • teraz si sadni alebo ľahni, napi sa a niečo zjedz\n' +
+        '  • ak máš **cukrovku** alebo sa aj potíš a trasieš, daj si hneď niečo sladké (pohár džúsu alebo 3 až 4 kocky cukru) a zmeraj si cukor; ak ti do 15 minút nie je lepšie, volaj **155**\n' +
         '  • netrénuj a nešoféruj, kým to lekár neprezrie\n' +
         '  • deficit zruš a jedz normálne; malý príjem je častá, ale nie jediná príčina\n\n' +
         'Ak odpadneš znova, máš bolesť na hrudi alebo úder do hlavy, volaj **155**.'

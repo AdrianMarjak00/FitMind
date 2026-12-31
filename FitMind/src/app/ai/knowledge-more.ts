@@ -23,7 +23,9 @@ const SWAPS: Array<[RegExp, string, string[]]> = [
   [/\bchl(?:ieb|eb)|\bpeciv|\broz(?:ok|k)/, 'chlieb', ['celozrnný alebo žitný chlieb zasýti dlhšie', 'knäckebrot či ryžové chlebíky, keď chceš menej kalórií', 'k polievke zemiak, k vajíčkam veľa zeleniny']],
   [/\bmas[oau]\b/, 'mäso', ['strukoviny, tofu, tempeh alebo seitan', 'vajcia, tvaroh a cottage', 'v omáčke a chilli polovicu mletého mäsa nahraď šošovicou']],
   [/\bsol\b|\bsoli\b|\bsolen/, 'soľ', ['citrón, ocot, cesnak, bylinky a korenie', 'sójová omáčka so zníženým obsahom soli', 'najviac soli je v pečive, údeninách a syroch, nie v soľničke']],
-  [/\bkol[auy]\b|\bcol[auy]\b|\bmalinovk|\bsladen\w* napoj|\bdzus/, 'sladené nápoje', ['voda s citrónom, mätou alebo ovocím', 'verzia zero, keď ti chýba chuť', 'džús napoly s perlivou vodou']]
+  [/\bkol[auy]\b|\bcol[auy]\b|\bmalinovk|\bsladen\w* napoj|\bdzus/, 'sladené nápoje', ['voda s citrónom, mätou alebo ovocím', 'verzia zero, keď ti chýba chuť', 'džús napoly s perlivou vodou']],
+  [/\bpiv[oaeu]\b|\balkohol/, 'pivo', ['nealko pivo má asi 130 kcal na pol litra, bežné okolo 215', 'každé druhé pivo vymeň za veľkú vodu alebo sódu s citrónom', 'malé namiesto veľkého, alebo len v jeden večer v týždni']],
+  [/\btof[ua]\b|\btempeh/, 'tofu', ['šošovica, fazuľa alebo cícer: v prívarku, kari či na plechu so zeleninou', 'hummus, arašidové maslo a semienka do studených jedál', 'ak ješ vajcia a mliečne: vajcia, tvaroh alebo cottage']]
 ];
 
 /** Technika cvikov: [vzor, názov, body, časté chyby]. */

@@ -29,11 +29,13 @@ export function habitsTold(t: string, age: number): string[] {
 }
 
 const OTHER = /\b(?:mama|mamka|otec|oco|ocko|manzel\w*|muz|zena|frajer\w*|priatel\w*|brat|sestra|syn|dcera|babka|dedo|kamarat\w*|kolega|kolegyna|svokr\w*|sef\w*)\b(?! som\b)(?: \w+){0,4}? (?:ma|je|mal|mala|trpi|dojci|berie)\b/;
+/** „kamarátka vracia po jedle“: reč je o niekom inom. */
+export const aboutOther = (t: string): boolean => /\b(?:mama|mamka|otec|manzel\w*|frajer\w*|priatel\w*|brat\w*|sestr\w*|syn\w*|dcer\w*|kamarat\w*|kamos\w*|koleg\w*|spoluziac\w*)\b/.test(t);
 const NURSING = /\b(?:dojcim|kojim|po porode|sestonedel\w*|dojcen\w*|kojen\w*)\b/;
 const RULES: Array<[Health, RegExp]> = [
   ['pressure', /\b(?:mam|mavam|trpim na|beriem lieky na|liecim sa na|diagnostikoval\w* mi|zistili mi|mi zistili|mi potvrdili) (?:\w+ )?(?:vysok\w* |zvysen\w* )?(?:krvn\w* )?(?:tlak\b(?! \d)|hypertenz\w*)/],
   ['kidney', /\b(?:mam|trpim na|po|liecim sa na) (?:\w+ ){0,2}?(?:chor|poskoden|slab|zl|jedn)\w* oblick\w*|\b(?:ochoreni\w*|chorob\w*|zlyhan\w*|zlyhav\w*|zapal\w*|kamen\w*) (?:\w+ )?oblic\w*|\boblickov\w* (?:kamen|nedostatoc|choro)\w*|\bdialyz\w*|\bproblem\w* s oblick\w*/],
-  ['diabetes', /\b(?:mam|trpim na|zistili mi|mi zistili|potvrdili mi|mi potvrdili|diagnostikovali mi) (?:\w+ ){0,2}?(?:cukrovk\w*|diabet\w*)|\bsom (?:\w+ )?(?:diabeti\w*|cukrovkar\w*)|\b(?:pich\w* si|beriem|davam si) (?:\w+ )?(?:inzulin\w*|metformin\w*)/]
+  ['diabetes', /\b(?:mam|trpim na|zistili mi|mi zistili|potvrdili mi|mi potvrdili|diagnostikovali mi) (?:\w+ ){0,2}?(?:cukrovk\w*|diabet\w*)|\bsom (?:\w+ )?(?:diabeti\w*|cukrovkar\w*)|\b(?:mam|zistili mi|mi zistili) (?:\w+ )?(?:vysok|zvysen)\w* cukor\b|\b(?:pich\w* si|beriem|davam si) (?:\w+ )?(?:inzulin\w*|metformin\w*)/]
 ];
 /** Vysoký tlak sa musí povedať ako vysoký, „mám tlak v práci“ ním nie je. */
 const HIGH = /\b(?:vysok|zvysen)\w*|\bhypertenz|\blieky? na (?:\w+ )?tlak/;

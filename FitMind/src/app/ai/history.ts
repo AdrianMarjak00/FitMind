@@ -334,12 +334,12 @@ function weightTrend(ctx: CoachContext, days = 30, eta = false, doubt = false): 
   const now = currentWeight(ctx), target = num(ctx.profile?.targetWeight);
   if (!now) return '⚖️ Zatiaľ nemám tvoju váhu. Napíš napríklad „vážim 80 kg“ a začnem ju sledovať.';
   const lines: string[] = [];
-  let perWeek = 0;
+  let perWeek = 0, shortSpan = list.length < 2;
   if (list.length >= 2) {
     const first = list[0], last = list[list.length - 1];
     const span = Math.max(1, Math.round(((toDate(last.timestamp)?.getTime() || 0) - (toDate(first.timestamp)?.getTime() || 0)) / 86400000));
     const diff = round(num(last.weight) - num(first.weight), 1);
-    perWeek = span >= 5 ? diff / span * 7 : 0;
+    perWeek = span >= 5 ? diff / span * 7 : 0; shortSpan = span < 5;
     const word = diff < 0 ? `klesla o ${kg(-diff)} kg` : diff > 0 ? `stúpla o ${kg(diff)} kg` : 'sa nezmenila';
     if (doubt) lines.push(diff <= -0.3 ? '⚖️ Čísla hovoria niečo iné: **chudneš.**' : diff >= 0.3 ? '⚖️ Podľa denníka váha naozaj neklesá.' : '⚖️ Podľa denníka váha naozaj stojí.');
     lines.push(`${doubt ? '' : '⚖️ '}Za ${plural(span, 'deň', 'dni', 'dní')} tvoja váha ${word}: z ${kg(num(first.weight))} na **${kg(num(last.weight))} kg**` + (perWeek ? `, teda približne ${kg(Math.abs(perWeek))} kg týždenne.` : '.'));
@@ -357,7 +357,8 @@ function weightTrend(ctx: CoachContext, days = 30, eta = false, doubt = false): 
         const weeks = Math.ceil(Math.abs(left / perWeek)), then = dateOf(-weeks * 7, ctx.now);
         const months = ['januári', 'februári', 'marci', 'apríli', 'máji', 'júni', 'júli', 'auguste', 'septembri', 'októbri', 'novembri', 'decembri'];
         lines.push(`Pri doterajšom tempe to zaberie približne **${plural(weeks, 'týždeň', 'týždne', 'týždňov')}**, teda niekedy v ${months[then.getMonth()]} ${then.getFullYear()}. Je to odhad, tempo sa časom zvykne spomaliť.`);
-      } else if (eta) lines.push('Pri terajšom vývoji sa to spočítať nedá, lebo sa váha nehýbe tým smerom. Zdravé tempo je 0,5 až 1 kg týždenne.');
+      } else if (eta && !perWeek && shortSpan) lines.push('Na odhad mi treba vážiť sa aspoň týždeň, za pár dní ukazuje váha hlavne vodu. Zdravé tempo je 0,5 až 1 kg týždenne.');
+      else if (eta) lines.push('Pri terajšom vývoji sa to spočítať nedá, lebo sa váha nehýbe tým smerom. Zdravé tempo je 0,5 až 1 kg týždenne.');
     }
   }
   return lines.join('\n');

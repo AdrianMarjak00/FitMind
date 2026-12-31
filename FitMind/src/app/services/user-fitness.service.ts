@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Firestore, doc, setDoc, Timestamp } from '@angular/fire/firestore';
-import { Observable, from, map } from 'rxjs';
+import { Observable, from, map, catchError, of, switchMap } from 'rxjs';
 import { UserProfile } from '../models/user-profile.interface';
 import { FitDataService } from './fit-data.service';
 import { queued } from './queued';
@@ -15,7 +15,11 @@ export class UserFitnessService {
   createUserProfile(profile: UserProfile): Observable<void> {
     if (!profile.userId) throw new Error('User ID is required');
     // merge: polia, ktoré už profil má (napríklad diéta od trénera), ostanú
-    return this.write(profile.userId, { ...profile, createdAt: profile.createdAt || Timestamp.now() });
+    // váha zadaná na začiatku je prvé váženie, od nej sa meria celý pokrok; keby sa neuložila, profil platí aj tak
+    return this.write(profile.userId, { ...profile, createdAt: profile.createdAt || Timestamp.now() }).pipe(
+      switchMap(() => from(this.data.addEntry(profile.userId, 'weight', { weight: profile.currentWeight })).pipe(catchError(() => of('')))),
+      map(() => undefined)
+    );
   }
 
   getUserProfile(userId: string): Observable<UserProfile | null> {

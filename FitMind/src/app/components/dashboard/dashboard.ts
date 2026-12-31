@@ -30,7 +30,7 @@ import { UserProfile } from '../../models/user-profile.interface';
 import { FoodEntry, WorkoutEntry, WeightEntry, MoodEntry, SleepEntry, StressEntry } from '../../models/user-fitness-data.interface';
 import { CoachContext, EMPTY_ENTRIES, bmi, bmiLabel, careful, currentWeight, proteinTarget, targetCalories } from '../../ai/context';
 import { AiService } from '../../services/ai.service';
-import { dayKey } from '../../ai/text';
+import { dayKey, toDate } from '../../ai/text';
 import { Insight, moodInsight, sleepInsight, stepsOn, weightInsight } from './insights';
 import { FitDataService } from '../../services/fit-data.service';
 import { FRESH_MS } from '../../services/entry-cache';
@@ -70,12 +70,14 @@ export class DashboardComponent implements OnInit {
   currentUser: User | null = null;
   userId = '';
   userProfile: UserProfile | null = null;
+  /** Dnes založený účet sa ešte nemá kam vracať. */
+  isNew = false;
   loading = true;
   showEmailVerificationBanner = false;
 
   // Grafy
   daysChart: any = {};
-  dayAverage: { value: number; diff: number } | null = null;
+  dayAverage: { value: number; diff: number; partial: boolean } | null = null;
   private caloriesByDay: Record<string, number> = {};
   caloriesChart: any = {};
   calorieCategoryChart: any = {};
@@ -229,6 +231,8 @@ export class DashboardComponent implements OnInit {
     this.userFitnessService.getUserProfile(this.userId).subscribe({
       next: profile => {
         this.userProfile = profile;
+        const since = toDate(profile?.createdAt);
+        this.isNew = !!since && dayKey(since) === dayKey(new Date());
         if (profile) {
           // first from the profile alone, then from the coach's full context (latest logged weight included),
           // so the dashboard shows the same daily target as the coach and the meal plan
@@ -304,7 +308,7 @@ export class DashboardComponent implements OnInit {
     const logged = (until ? days : days.slice(0, -1)).filter(d => d.value > 0);
     const average = logged.reduce((sum, d) => sum + d.value, 0) / (logged.length || 1);
     this.dayAverage = logged.length
-      ? { value: Math.round(average), diff: Math.round(average - this.todayStats.calories.target) }
+      ? { value: Math.round(average), diff: Math.round(average - this.todayStats.calories.target), partial: average < this.todayStats.calories.target * 0.6 }
       : null;
   }
 

@@ -45,7 +45,8 @@ export class BodyCard implements AfterViewInit, OnDestroy {
 
   /** 0 = dnešná váha, 100 = cieľ. Po novom zápise váhy sa vráti na dnešok. */
   progress = linkedSignal({ source: this.weight, computation: () => 0 });
-  hasGoal = computed(() => this.goal() > 0 && Math.abs(this.goal() - this.weight()) >= 0.5);
+  /** Cesta do podváhy sa neukazuje. */
+  hasGoal = computed(() => this.goal() > 0 && (this.goal() > this.weight() || this.goal() / (this.height() / 100) ** 2 >= 18.5) && Math.abs(this.goal() - this.weight()) >= 0.5);
   shown = computed(() => this.weight() + (this.hasGoal() ? (this.goal() - this.weight()) * this.progress() / 100 : 0));
   bmi = computed(() => this.shown() / (this.height() / 100) ** 2);
   range = computed(() => { const m2 = (this.height() / 100) ** 2; return `${Math.ceil(18.5 * m2)} až ${Math.floor(24.9 * m2)} kg`; });

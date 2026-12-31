@@ -559,7 +559,7 @@ export function parseMenuOptions(text: string, ctx: CoachContext, excludeFoods: 
   const said = dietsHere(text);
   if (said.length) opts.diets = said;
   if (/bielkovin|protein|high protein/.test(text)) opts.highProtein = true;
-  if (/bez varen|nevar|netreba varit|nechce sa mi varit|nemam cas varit|\bstuden(?:e|a|y|u|ej|ou|eho)\b/.test(text)) opts.noCook = true;
+  if (/bez varen|nevar|netreba varit|nechce sa mi varit|nechcem varit|(?:nemam cas|nestiha\w*|nestihn\w*|nevladz\w*) (?:\w+ )?varit|\bza (?:5|10|15|pat|desat|patnast) min\w*|\bstuden(?:e|a|y|u|ej|ou|eho)\b/.test(text)) opts.noCook = true;
   if (LOW_CARB.test(text) || (ctx.health || ctx.memory?.health || []).includes('keto')) opts.lowCarb = true;
   if (excludeFoods.length) opts.exclude = excludeFoods;
 

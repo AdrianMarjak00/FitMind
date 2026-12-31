@@ -228,7 +228,13 @@ export function care(full: string, ctx: CoachContext, question: boolean, logging
   }
 
   // ---- cukrovka
-  const sugar = /\bcukrovk\w*|\bdiabet\w*/.test(full), other = OTHER.test(full) && sugar;
+  const high = /\b(?:vysok|vyss|zvysen)\w* (?:\w+ )?(?:cukor|cukru|cukry|cukrom|glykemi\w*)\b|\bcukor (?:\w+ )?(?:vysok|zvysen)\w*/.test(full), sugar = high || /\bcukrovk\w*|\bdiabet\w*/.test(full), other = OTHER.test(full) && sugar;
+  if (high && !other && !alcohol && !/\bpost\b|\bhladov|\bketo|\bdavk/.test(full) && !hits.some(h => !/cukor/i.test(h.item.name))) {
+    return say('topic:diabetes', `🩺 **Vysoký cukor patrí k lekárovi**, on povie, či ide o cukrovku a čo s ňou. Jedlom mu vieš pomôcť:\n\n${SUGAR_MEALS}\n  • sladené nápoje, džúsy a sladkosti vynechaj ako prvé\n  • po jedle sa 10 až 15 minút prejdi\n\nLieky sám nemeň. Pri veľkom smäde, častom močení, vracaní alebo ospalosti volaj lekárovi hneď, v noci **155**.`);
+  }
+  if (alcohol && asks && !/\bnealko|\bkcal|\bkalor/.test(full) && (sugar || ill.has('diabetes'))) {
+    return say('topic:diabetes', '🍺 **Najprv sa opýtaj svojho diabetológa, a ak dovolí, tak len málo a nikdy nalačno.** Alkohol vie znížiť cukor aj o niekoľko hodín neskôr, v noci, a jeho príznaky sa ľahko pomýlia s opitosťou.\n\n  • s **metformínom** je nebezpečné hlavne väčšie množstvo naraz alebo časté pitie, zvyšuje riziko vážnej laktátovej acidózy\n  • pri **inzulíne** a niektorých tabletkách hrozí nízky cukor\n  • ku každému poháru jedlo a voda, cukor si zmeraj pred spaním aj ráno\n\nPri vracaní, bolesti brucha, ťažkom dýchaní alebo zmätenosti volaj **155**.', true);
+  }
   if ((sugar || ill.has('diabetes')) && !/\bbolus|\bpost\b|\bhladov|\bschud|\bketo|\binzulin\w*|\bdavk\w*|\bvynech/.test(full)) {
     if (asks && hits.length && !/\bkolko (?:sacharid|kalori)/.test(full)) {
       const c = hits.map(carbsOf), sum = c.reduce((a, b) => a + b, 0), names = list(hits.map(h => `${h.item.name.toLowerCase()} (${h.item.custom ? '1 ks' : `${h.grams} ${h.item.drink ? 'ml' : 'g'}`})`));

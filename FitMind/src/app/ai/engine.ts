@@ -1,3 +1,4 @@
+import { everyday, KINDNESS, SELF_HATE, WHOLE } from './everyday';
 import { ActivityItem } from './exercise-db';
 import { askedFoods, askedNutrient, burnFood, burnLookup, compareFoods, excludedFoods, fitsToday, fromPantry, homeSession, mealSize, mealSuggestion, nutritionLookup } from './answers';
 import { answerPending, followUp, hitFromName, nameOf, why } from './follow';
@@ -21,7 +22,7 @@ import { care, unsafeFood } from './care';
 import { ended, pregnancyChange, weekOf } from './pregnancy';
 import { ORDER } from './remove';
 import { complete, offered, thread } from './thread';
-import { habitsTold, healthOf, healthTold } from './health';
+import { aboutOther, habitsTold, healthOf, healthTold } from './health';
 import { ASKS, ASKS_LAST, INSIDE, MONTH_WORDS, Meal, Segment, When, findMeal, findWhen, segment, withoutDates } from './clauses';
 import { answerHistory, verdict, rangeOf, twoDays } from './history';
 import { Guess, classify } from './intent-model';
@@ -55,7 +56,8 @@ function adjustLast(full: string, ctx: CoachContext): EngineResult | null {
   const about = findFoods(full, customIndex(ctx.customFoods)).hits.map(h => h.item.name), mine = foods.filter(e => about.includes(baseName(e.data.name)));
   if (about.length && !mine.length) return null;
   let factor = 0;
-  if (/dvojnasob|dvojit\w* porci|dve porcie|2 porcie/.test(full)) factor = 2;
+  if (WHOLE.test(full)) factor = 2;
+  else if (/dvojnasob|dvojit\w* porci|dve porcie|2 porcie/.test(full)) factor = 2;
   else if (/polovic|pol porcie/.test(full)) factor = 0.5;
   else if (/(bol[aoi]?|bolo) (to |toho )?(ovela |trochu |o nieco )?(velk|vacs|viac|vela|poriadn)|(velk|vacs|poriadn|obrovsk)\w* porci|^(viac|vacsie)$/.test(full)) factor = 1.4;
   else if (/(bol[aoi]?|bolo) (to |toho )?(ovela |trochu |o nieco )?(mal|mens|menej)|(mal|mens)\w* porci|^(menej|mensie)$/.test(full)) factor = 0.7;
@@ -426,7 +428,7 @@ function farDay(message: string, r: EngineResult, now: Date): EngineResult {
 
 /** Pamäť na zmazané: „vráť ryžu“ platí aj o pár správ neskôr a nikdy nezmaže to, čo je v denníku. */
 export function respond(message: string, ctx: CoachContext): EngineResult {
-  const r = reply(message, ctx), was = ctx.memory, acted = r.actions.some(a => a.kind === 'save' || a.kind === 'remove' || a.kind === 'undo');
+  const first = reply(message, ctx), r = first.actions.some(a => a.kind === 'save' && a.type === 'food') && SELF_HATE.test(norm(message)) ? { ...first, text: `${KINDNESS}\n\n${first.text}` } : first, was = ctx.memory, acted = r.actions.some(a => a.kind === 'save' || a.kind === 'remove' || a.kind === 'undo');
   const cut = acted && r.memory?.topic === 'removed' && !!r.memory.removed?.length, own = acted && r.memory?.last === 'cut' && r.memory !== was;
   const trash = cut ? [r.memory!.removed!, ...(was?.trash || [])].slice(0, 5) : own || acted && r.memory?.trash && r.memory !== was ? r.memory!.trash : was?.trash;
   const last = cut || own ? 'cut' : acted ? 'save' : was?.last;
@@ -536,7 +538,14 @@ function reply(message: string, ctx: CoachContext): EngineResult {
   result.memory = result.memory || remember(result, message, ctx);
   // po „nemám rád tvaroh“ sa dá stále povedať „daj mi iné“
   if (result.intent === 'diet' && ctx.memory?.ask && result.memory && !result.memory.ask) result.memory = { ...result.memory, ask: ctx.memory.ask, seen: ctx.memory.seen };
-  if (result.intent === 'safety:eating-disorder' && !health.includes('eating')) health.push('eating');
+  if (result.intent === 'safety:eating-disorder' && !health.includes('eating')) {
+    health.push('eating');
+    // platí aj zajtra v novom rozhovore a v jedálničku, nielen kým je okno otvorené; o niekom inom sa neukladá nič
+    if (!ctx.profile?.['recovering'] && !ctx.profileFailed && !aboutOther(full)) {
+      result.actions = [...result.actions, { kind: 'profile', fields: { recovering: true } }];
+      result.text += '\n\nDenný cieľ ti odteraz nastavím bez uberania. Keď budeš chcieť pokračovať ako predtým, napíš „chcem pokračovať normálne“.';
+    }
+  }
   if (health.length || result.memory?.health) result.memory = { ...(result.memory || { topic: 'health' }), health };
   if (later) result.memory = { ...(result.memory || { topic: 'health' }), baby: later };
   if (ctx.profileFailed && (!urgent || ctx.memory?.blind)) result.memory = { ...(result.memory || { topic: 'health' }), blind: true };
@@ -750,6 +759,10 @@ function answer(message: string, ctx: CoachContext): EngineResult {
   if (looked) return { text: looked.text, actions: [], intent: looked.intent, firm: true, ...(looked.memory ? { memory: looked.memory } : looked.foods ? { memory: { topic: 'nutrition', foods: looked.foods } } : {}) };
   const kin = !danger && !ctx.pending ? theirAllergy(message, full, ctx, question) : null;
   if (kin) return { ...kin, firm: true };
+  const plain = !danger && !ctx.pending ? everyday(full, ctx, question) : null;
+  if (plain) return { text: plain.text, actions: [], intent: plain.intent, firm: true, memory: ctx.memory };
+  const whole = !danger && WHOLE.test(full) ? adjustLast(full, ctx) : null;
+  if (whole) return { ...whole, firm: true };
   const talk = !danger && !ctx.pending ? thread(full, message, ctx, question, !question && tells && EAT_VERB.test(full)) : null;
   if (talk?.intent === 'repeat') return { ...logAgain(talk.memory!.foods!, ctx, findMeal(full), findWhen(full, ctx.now, message)), firm: true };
   if (talk) return talk;

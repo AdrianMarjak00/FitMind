@@ -29,7 +29,7 @@
       @if (userProfile) {
       <div class="hero-content">
         <div class="greeting">
-          <h1>Vitaj späť, {{ userProfile.firstName }}!</h1>
+          <h1>{{ isNew ? 'Vitaj' : 'Vitaj späť' }}, {{ userProfile.firstName }}!</h1>
           <p>{{ getCurrentDateMessage() }}</p>
         </div>
 
@@ -175,7 +175,7 @@
           @if (card.average && !loading) {
           <p class="chart-average">
             <strong>{{ card.average.value | number:'1.0-0' }} kcal</strong>
-            <span>priemer na deň, {{ card.average.diff > 0 ? card.average.diff : -card.average.diff }} {{ card.average.diff > 0 ? 'nad cieľom' : 'pod cieľom' }}</span>
+            <span>{{ card.average.partial ? 'priemer zo zapísaných dní, asi v nich nie je všetko jedlo' : 'priemer na deň, ' + (card.average.diff > 0 ? card.average.diff + ' nad cieľom' : -card.average.diff + ' pod cieľom') }}</span>
           </p>
           }
 
