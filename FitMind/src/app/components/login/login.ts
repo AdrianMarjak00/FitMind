@@ -12,6 +12,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../services/auth.service';
 import { authError, isEmail } from '../../services/account-check';
 import { isNativeApp } from '../../services/native';
+import { afterLogin, pendingSave } from '../../pot/pending';
 
 @Component({
   selector: 'app-login',
@@ -38,6 +39,9 @@ export class LoginComponent {
   hidePassword = true;
   /** Prihlásenie cez Google potrebuje v natívnej appke vlastnú konfiguráciu – zatiaľ len na webe. */
   readonly socialLogin = !isNativeApp;
+
+  /** Prišiel sem uložiť porciu z hrnca, po prihlásení sa uloží. */
+  readonly savingPlate = !!pendingSave();
 
   constructor(
     private auth: AuthService,
@@ -105,7 +109,7 @@ export class LoginComponent {
       next: (hasProfile) => {
         this.isLoading = false;
         if (hasProfile) {
-          this.router.navigate(['/dashboard']);
+          this.router.navigateByUrl(afterLogin());
         } else {
           this.router.navigate(['/complete-profile']);
         }
@@ -113,7 +117,7 @@ export class LoginComponent {
       // profil sa nedal overiť: prihlásený už je, chýbajúci profil si appka vypýta neskôr
       error: () => {
         this.isLoading = false;
-        this.router.navigate(['/dashboard']);
+        this.router.navigateByUrl(afterLogin());
       }
     });
   }

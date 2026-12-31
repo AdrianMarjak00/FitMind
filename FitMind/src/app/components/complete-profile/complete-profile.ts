@@ -14,6 +14,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 
 import { AuthService } from '../../services/auth.service';
 import { UserFitnessService } from '../../services/user-fitness.service';
+import { afterLogin } from '../../pot/pending';
 import { UserProfile } from '../../models/user-profile.interface';
 import { bmiText, checkBody, checkPerson, cleanProfile } from '../../services/account-check';
 
@@ -135,7 +136,7 @@ export class CompleteProfileComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: () => {
         this.isLoading = false;
-        this.router.navigate(['/dashboard']);
+        this.router.navigateByUrl(afterLogin());
       },
       error: () => {
         this.isLoading = false;

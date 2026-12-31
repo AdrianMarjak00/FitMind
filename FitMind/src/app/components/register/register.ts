@@ -15,6 +15,7 @@ import { sendEmailVerification, ActionCodeSettings, User } from '@angular/fire/a
 
 import { AuthService } from '../../services/auth.service';
 import { UserFitnessService } from '../../services/user-fitness.service';
+import { afterLogin } from '../../pot/pending';
 import { UserProfile } from '../../models/user-profile.interface';
 import { authError, bmiText, checkBody, checkPerson, cleanProfile, isEmail } from '../../services/account-check';
 
@@ -151,7 +152,7 @@ export class RegisterComponent {
         // e-mail sa dá poslať znova z Prehľadu, registráciu preto nezdržuje
         sendEmailVerification(user, settings).catch(err => console.warn('Overovací e-mail sa neodoslal:', err?.code));
         this.isLoading = false;
-        this.router.navigate(['/dashboard']);
+        this.router.navigateByUrl(afterLogin());
       },
       error: () => {
         this.isLoading = false;

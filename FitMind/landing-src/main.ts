@@ -12,6 +12,7 @@ const part = (name: string) => import(new URL(name + '.js', import.meta.url).hre
 near('trener', '600px', () => part('coach'));
 near('databaza', '600px', () => part('coach'));
 near('postava', '500px', () => part('figure'));
+near('hrniec', '600px', () => part('hrniec'));
 if (matchMedia('(prefers-reduced-motion: no-preference)').matches) near('zariadenia', '900px', () => part('scene'));
 
 // na mobile by pevné tlačidlo dole prekrývalo pole, do ktorého sa práve píše
