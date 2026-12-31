@@ -1,0 +1,81 @@
+<section class="page">
+  <div class="container">
+    <header class="page-header">
+      <h1 class="title-lg">Zbierka jedál</h1>
+      <p class="subtitle">Keď si zapíšeš jedlo, ktoré tu ešte nemáš, pribudne ti jeho obrázok. Ide o pestrosť, kalórie tu nehrajú rolu.</p>
+    </header>
+
+    @if (game.status() === 'failed') {
+    <div class="note" role="alert">
+      <p>Zbierku sa nepodarilo načítať. Skontroluj pripojenie.</p>
+      <button type="button" class="btn" (click)="game.start()">Skúsiť znova</button>
+    </div>
+    } @else if (game.status() === 'loading') {
+    <p class="note" role="status">Načítavam zbierku…</p>
+    } @else {
+    @if (game.state().off) {
+    <div class="note">
+      <p>Zbierka je vypnutá: v Prehľade ju nevidíš a nič ti neoznamuje.</p>
+      <button type="button" class="btn" (click)="game.setOff(false)">Zapnúť</button>
+    </div>
+    }
+
+    @let level = game.level();
+    <div class="summary">
+      <section class="card" aria-labelledby="lvl-h">
+        <h2 id="lvl-h"><span>Úroveň {{ level.n }}</span>{{ level.name }}</h2>
+        <div class="bar" aria-hidden="true"><i [style.transform]="'scaleX(' + level.part + ')'"></i></div>
+        <p>Počet bodov: {{ game.points() }}. @if (level.next) { Do úrovne {{ level.next }} ti chýba {{ level.left }}. } @else { Vyššia úroveň už nie je. }</p>
+      </section>
+      <section class="card" aria-labelledby="week-h">
+        <h2 id="week-h">Úlohy na tento týždeň</h2>
+        <app-game-tasks [tasks]="game.tasks()"></app-game-tasks>
+      </section>
+    </div>
+
+    <div class="pages">
+      @for (page of pages; track page.id) {
+      <section [attr.aria-labelledby]="'page-' + page.id">
+        <div class="page-top"><h2 [id]="'page-' + page.id">{{ page.name }}</h2><span>{{ count(page) }}</span></div>
+        <ul>
+          @for (f of page.foods; track f.id) {
+          <li>
+            <button type="button" [class.found]="game.state().found[f.id]" [class.skipped]="game.state().skip[f.id] && !game.state().found[f.id]"
+              [class.is-new]="game.fresh().has(f.id)" [attr.aria-expanded]="open() === f.id" [attr.aria-controls]="'info-' + page.id"
+              (click)="open.set(open() === f.id ? '' : f.id)">
+              <app-food-pic [food]="f.id"></app-food-pic>
+              <span class="name">{{ f.name }}<span class="cdk-visually-hidden">, {{ stateOf(f) }}</span></span>
+            </button>
+          </li>
+          }
+        </ul>
+        <div class="info" role="status" [id]="'info-' + page.id">
+          @if (chosen(page); as f) {
+          @if (game.state().found[f.id]; as day) {
+          <p><b>{{ f.name }}</b> máš v zbierke od {{ dayText(day) }}.</p>
+          } @else if (game.state().skip[f.id]) {
+          <p><b>{{ f.name }}</b> neješ, do zbierky sa ti neráta.</p>
+          <button type="button" class="btn" (click)="game.setSkip(f.id, false)">Vrátiť do zbierky</button>
+          } @else {
+          <p><b>{{ f.name }}</b> ešte nemáš. {{ f.tip }}</p>
+          <button type="button" class="btn" (click)="game.setSkip(f.id, true)">Toto nejem</button>
+          }
+          }
+        </div>
+      </section>
+      }
+    </div>
+
+    <section class="rules" aria-labelledby="rules-h">
+      <h2 id="rules-h">Ako sa zbierajú body</h2>
+      <ul>
+        <li>{{ gain.day }} bodov za deň, v ktorom si čokoľvek zapíšeš. Viac zápisov v jeden deň body nepridá.</li>
+        <li>{{ gain.food }} bodov za nové jedlo v zbierke.</li>
+        <li>{{ gain.task }} bodov za splnenú týždennú úlohu. Nové úlohy prídu v pondelok.</li>
+        <li>Vynechaný deň nič neuberie.</li>
+      </ul>
+      @if (!game.state().off) { <button type="button" class="btn" (click)="game.setOff(true)">Vypnúť zbierku</button> }
+    </section>
+    }
+  </div>
+</section>

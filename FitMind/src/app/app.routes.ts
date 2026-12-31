@@ -15,6 +15,7 @@ export const routes: Routes = [
     { path: 'register', loadComponent: () => import('./components/register/register').then(m => m.RegisterComponent), canActivate: [guestGuard] },
     { path: 'complete-profile', loadComponent: () => import('./components/complete-profile/complete-profile').then(m => m.CompleteProfileComponent) },
     { path: 'dashboard', loadComponent: () => import('./components/dashboard/dashboard').then(m => m.DashboardComponent), canActivate: [AuthGuard] },
+    { path: 'zbierka', loadComponent: () => import('./components/album/album').then(m => m.AlbumComponent), canActivate: [AuthGuard] },
     { path: 'piechart', loadComponent: () => import('./components/piechart/piechart').then(m => m.Piechart), canActivate: [AdminGuard] },
     { path: 'sukromie', loadComponent: () => import('./components/privacy/privacy').then(m => m.PrivacyComponent) },
     // odkaz od kuchára otvára statická stránka landing/hrniec; appka ho vie tiež (staršia nainštalovaná verzia, uloženie do denníka)

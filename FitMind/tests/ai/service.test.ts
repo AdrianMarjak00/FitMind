@@ -48,7 +48,7 @@ function store() {
 
 function open() {
   const d = store();
-  const s = new AiService(d as any, { ready: false } as any, { ensureCatalog: async () => undefined } as any);
+  const s = new AiService(d as any, { ready: false } as any, { ensureCatalog: async () => undefined } as any, { takeNews: () => '' } as any);
   const say = async (user: string, text: string) => {
     const r = await new Promise<any>((ok, no) => s.sendMessage(user, text).subscribe({ next: ok, error: no }));
     await tick();

@@ -7,6 +7,7 @@ import { BottomNav } from './Shared/bottom-nav/bottom-nav';
 import { AuthService } from './services/auth.service';
 import { filter } from 'rxjs';
 import { initNativeShell } from './services/native';
+import { GameService } from './services/game.service';
 import { InstallService } from './services/install.service';
 import { DemoBar } from './Shared/demo-bar/demo-bar';
 import { isDemo } from './demo/demo-mode';
@@ -24,6 +25,7 @@ export class App implements OnInit {
   private router = inject(Router);
   private auth = inject(AuthService);
   private notify = inject(NotifyService);
+  private game = inject(GameService);
   /** Komu sme už overili, že má vyplnený profil. */
   private ready = '';
   /** Prihlásený používateľ dostane na mobile spodnú navigáciu ako v appke. */
@@ -41,7 +43,7 @@ export class App implements OnInit {
   /** Účet bez profilu (prerušená registrácia, prvé prihlásenie cez Google) by v appke videl len prázdne čísla. */
   private needProfile() {
     const uid = this.uid;
-    if (!uid || uid === this.ready || !/^\/(?:dashboard|ai-chat|jedalnicek|training|settings)/.test(this.router.url)) return;
+    if (!uid || uid === this.ready || !/^\/(?:dashboard|ai-chat|jedalnicek|training|settings|zbierka)/.test(this.router.url)) return;
     this.auth.checkUserHasProfile(uid).subscribe({
       next: has => { if (has) this.ready = uid; else if (uid === this.uid) this.router.navigate(['/complete-profile']); },
       error: () => { /* bez siete sa to overí nabudúce */ }
@@ -57,6 +59,7 @@ export class App implements OnInit {
       this.signedIn.set(!!user);
       // odhlásenie v inej karte: táto by ďalej ukazovala cudzí denník a jej zápisy by sa stratili
       if (changed && !this.auth.leaving) return location.assign('/login');
+      this.game.start(uid);
       this.needProfile();
     });
     window.addEventListener('offline', () => this.signedIn() && !isDemo && this.notify.ok('Si bez internetu. Zápisy ostanú v zariadení a odošlú sa po pripojení.'));

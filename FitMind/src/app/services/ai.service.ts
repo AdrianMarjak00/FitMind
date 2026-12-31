@@ -9,6 +9,7 @@ import { IntentFile, intentsReady, loadIntents } from '../ai/intent-model';
 import { toDate } from '../ai/text';
 import { FoodLookupService } from './food-lookup.service';
 import { FitDataService } from './fit-data.service';
+import { GameService } from './game.service';
 import { LlmService } from './llm.service';
 
 export interface ChatMessage {
@@ -106,7 +107,7 @@ export class AiService {
   private epoch = 0;
   private saving: Promise<void> = Promise.resolve();
 
-  constructor(private data: FitDataService, private llm: LlmService, private lookup: FoodLookupService) { }
+  constructor(private data: FitDataService, private llm: LlmService, private lookup: FoodLookupService, private game: GameService) { }
 
   /** Prihlásil sa niekto iný bez obnovenia stránky: po predošlom tu nesmie nič ostať. */
   private enter(userId: string): void {
@@ -255,6 +256,8 @@ export class AiService {
       this.saving = this.saving.then(() => this.persist(userId, message, text, chat, here)).catch(err =>
         console.warn('[AI] konverzáciu sa nepodarilo uložiť', err));
 
+      const news = batch.length ? this.game.takeNews() : '';
+      if (news) saved.push(news);
       return { odpoved: text, saved_entries: saved, source };
     } catch (err) {
       if (here()) this.messagesSubject.next(before);

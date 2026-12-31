@@ -1,0 +1,43 @@
+@use 'theme' as *;
+
+:host { display: block; container-type: inline-size; }
+
+section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-bottom: 32px;
+  background: $surface;
+  border: 1px solid $line;
+  border-radius: $radius-lg;
+  overflow: hidden;
+}
+h2 { margin: 0 0 12px; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+.week { padding: 20px 24px; }
+
+.album {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px;
+  border-left: 1px solid $line;
+  color: $ink;
+  text-decoration: none;
+  transition: background $dur-quick $ease-out;
+  &:hover { background: $surface-2; }
+  &:focus-visible { outline: 2px solid $primary; outline-offset: -4px; border-radius: $radius-lg; }
+}
+.top { display: flex; align-items: center; gap: 8px; b { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; } }
+.count { margin-left: auto; color: $ink-soft; font-variant-numeric: tabular-nums; }
+.top mat-icon { flex: none; color: $muted; }
+.pics { display: grid; grid-template-columns: repeat(5, minmax(0, 56px)); gap: 12px; margin-block: auto; }
+.hint { color: $ink-soft; font-size: 0.9375rem; line-height: 1.4; }
+
+.is-new { animation: food-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes food-in { from { transform: scale(0.4) rotate(-14deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .is-new { animation: none; } }
+
+@container (max-width: 620px) {
+  section { grid-template-columns: minmax(0, 1fr); }
+  .album { border-left: 0; border-top: 1px solid $line; }
+  .week, .album { padding: 20px; }
+}

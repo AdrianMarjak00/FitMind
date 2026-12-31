@@ -1,8 +1,8 @@
 import { ApplicationConfig, Injectable } from '@angular/core';
-import { EMPTY, Observable, of } from 'rxjs';
+import { EMPTY, Observable, Subject, of } from 'rxjs';
 import { CoachEntries, CustomFood, EntryType } from '../ai/context';
 import { AuthService } from '../services/auth.service';
-import { FitDataService, StoredConversation, StoredMessage } from '../services/fit-data.service';
+import { DiaryChange, FitDataService, StoredConversation, StoredMessage } from '../services/fit-data.service';
 import { UserFitnessService } from '../services/user-fitness.service';
 import { DEMO_PROFILE, DEMO_UID, buildDemoEntries } from './demo-data';
 import { leaveDemo } from './demo-mode';
@@ -15,6 +15,7 @@ const DEMO_USER = {
 @Injectable()
 class DemoDataService {
   profile: any = { ...DEMO_PROFILE };
+  readonly changes = new Subject<DiaryChange>();
   private all = buildDemoEntries();
   private foods: CustomFood[] = [];
   private conversations: StoredConversation[] = [];
@@ -34,15 +35,18 @@ class DemoDataService {
       .map(e => ({ ...e }));
   }
 
-  async addEntry(_uid: string, type: EntryType, data: any): Promise<string> {
+  async addEntry(userId: string, type: EntryType, data: any): Promise<string> {
     const { date, id: _id, timestamp, ...rest } = data || {};
     const id = `demo-new-${this.nextId++}`;
-    this.all[type].push({ ...rest, id, timestamp: new Date(date || timestamp || Date.now()).toISOString() });
+    const entry = { ...rest, id, timestamp: new Date(date || timestamp || Date.now()).toISOString() };
+    this.all[type].push(entry);
+    this.changes.next({ userId, type, id, data: entry });
     return id;
   }
 
-  async deleteEntry(_uid: string, type: EntryType, id: string): Promise<void> {
+  async deleteEntry(userId: string, type: EntryType, id: string): Promise<void> {
     this.all[type] = this.all[type].filter(e => e.id !== id);
+    this.changes.next({ userId, type, id });
   }
 
   async getCoachEntries(uid: string, span = 7): Promise<CoachEntries> {
@@ -59,6 +63,10 @@ class DemoDataService {
 
   async getCustomFoods() { return [...this.foods]; }
   async saveCustomFood(_uid: string, food: CustomFood) { this.foods.push(food); }
+
+  // GameService si stav drží sám, ukážka ho po obnovení stránky zráta nanovo
+  async getGame() { return null; }
+  async saveGame() { /* v ukážke sa nič neukladá */ }
 
   async getConversations() { return [...this.conversations]; }
 
