@@ -23,6 +23,7 @@ import { mondayOf } from '../../ai/meal-planner';
 import { LIMITS, Limit, limitsOf } from '../../ai/limits';
 import { buildWorkoutPlan } from '../../ai/planner';
 import { clipsFor } from '../../moves/find';
+import { guideFor } from '../../guides/text';
 import { openMoves } from '../moves/move-dialog';
 import { dateKey, workoutEntry } from '../../plans/plans';
 
@@ -66,7 +67,7 @@ export class Training implements OnInit, OnDestroy {
     const today = now.toLocaleDateString('sk-SK', { weekday: 'long' });
     return this.plan().days.map(day => {
       const key = `${week} ${day.day}`, ticks = done[key] || {};
-      const items = day.items.map(item => ({ ...item, done: !!ticks[item.name], clips: clipsFor(item.name) }));
+      const items = day.items.map(item => ({ ...item, done: !!ticks[item.name], clips: clipsFor(item.name), guide: guideFor(item.name)?.id }));
       return { ...day, items, key, today: day.day.toLowerCase() === today, count: items.filter(i => i.done).length, minutes: logged[key] || 0 };
     });
   });

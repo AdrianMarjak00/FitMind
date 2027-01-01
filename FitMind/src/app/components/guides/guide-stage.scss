@@ -1,0 +1,42 @@
+@use 'theme' as *;
+
+:host { display: block; }
+button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+.stage {
+  position: relative; overflow: hidden; border: 1px solid $line; border-radius: $radius-lg;
+  background: radial-gradient(120% 90% at 50% 15%, #2a332e 0%, #1a1f1c 60%, #151917 100%);
+  transition: border-color $dur-fast $ease-out;
+  &.is-ok { border-color: rgba($primary, 0.55); }
+  &.is-bad { border-color: rgba($danger, 0.7); }
+  canvas { display: block; width: 100%; height: clamp(250px, 42dvh, 420px); }
+}
+.breath {
+  position: absolute; top: 12px; left: 12px; padding: 6px 14px; border-radius: $radius-pill; background: rgba($bg, 0.7); color: $ink; font-size: $t-small; font-weight: 600;
+  &[data-b='out'] { color: $primary; }
+}
+.buttons {
+  position: absolute; top: 8px; right: 8px; display: flex; gap: 6px;
+  button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba($bg, 0.6); color: $ink; &.active { background: $primary; color: $primary-ink; } }
+  mat-icon { color: inherit; }
+  // na telefóne pod sebou, aby nezakryli hlavu figuríny
+  @media (max-width: $bp-phone) { flex-direction: column; }
+}
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+  button { flex: 1 1 auto; min-height: 44px; padding: 0 14px; border: 1px solid $line-strong; border-radius: $radius-md; background: none; color: $ink-soft; font-size: $t-small; font-weight: 600; &.active { border-color: $primary; background: rgba($primary, 0.12); color: $ink; } }
+}
+.tempo {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 16px; color: $ink-soft; font-size: $t-small;
+  b { color: $primary; font-size: $t-h3; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  em { margin-left: auto; font-style: normal; font-variant-numeric: tabular-nums; }
+  input {
+    flex: 1 0 100%; min-width: 0; height: 44px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y;
+    &::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, $primary var(--at), $line-strong var(--at)); }
+    &::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 0; border-radius: 50%; background: $ink; }
+    &::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, $primary var(--at), $line-strong var(--at)); }
+    &::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: $ink; }
+  }
+}
+.caption { min-height: 3em; margin: 10px 0 0; color: $ink; line-height: 1.5; }
+@media (max-height: 560px) { .stage canvas { height: 220px; } }

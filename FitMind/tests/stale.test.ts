@@ -22,7 +22,7 @@ it('stránka appky sa nikdy neberie zo starej pamäte prehliadača a chýbajúci
   const paths = [...readFileSync('src/app/app.routes.ts', 'utf8').matchAll(/path: '([^'*]+)'/g)].map(m => m[1]).filter(p => p !== 'en/pot'); // tá je statická
   expect(paths.length).toBeGreaterThan(12);
   // adresa s lomkou má vlastné pravidlo, do zoznamu @(a|b) sa lomka dať nedá
-  const own = (p: string) => hosting.headers.some((h: any) => h.source === `/${p}` && h.headers.some((x: any) => x.value === 'no-cache'));
+  const own = (p: string) => hosting.headers.some((h: any) => h.source === `/${p.replace(':id', '*')}` && h.headers.some((x: any) => x.value === 'no-cache'));
   for (const p of paths) expect(fresh.includes(p) || own(p), p).toBe(true);
   expect(hosting.rewrites[0].source).toBe('!/**/*.@(js|css)');
 });

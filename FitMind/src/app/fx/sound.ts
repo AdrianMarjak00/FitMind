@@ -3,7 +3,7 @@
 
 /** Tón: začiatok a dĺžka v sekundách, výška v Hz, hlasitosť 0–1, prípadne výška, kam dokĺzne. */
 export interface Note { at: number; hz: number; len: number; vol: number; to?: number; }
-export type Sound = 'saved' | 'found' | 'task' | 'level' | 'right' | 'miss' | 'scoop' | 'food';
+export type Sound = 'saved' | 'found' | 'task' | 'level' | 'right' | 'miss' | 'scoop' | 'food' | 'step';
 
 /** Pentatonika od C5: ktorékoľvek dva tóny spolu ladia, preto sa na zbierke dá „hrať“. */
 const SCALE = [0, 2, 4, 7, 9];
@@ -21,6 +21,8 @@ export function notes(sound: Sound, n = 0): Note[] {
     // vedľa nie je chyba: dva tiché hlbšie tóny, žiadny bzučiak
     case 'miss': return [{ at: 0, hz: pitch(-2), len: 0.3, vol: 0.32 }, { at: 0.12, hz: pitch(-4), len: 0.4, vol: 0.32 }];
     case 'scoop': { const hz = 260 + 260 * Math.min(1, Math.max(0, n)); return [{ at: 0, hz, to: hz * 1.7, len: 0.14, vol: 0.45 }]; }
+    // dopad chodidla: krátky tlmený ťuk, pravá a ľavá noha znejú trochu inak
+    case 'step': { const hz = n ? 190 : 230; return [{ at: 0, hz, to: hz * 0.55, len: 0.07, vol: 0.5 }]; }
     case 'food': return run([n], 0, 0.7, 0.42);
   }
 }

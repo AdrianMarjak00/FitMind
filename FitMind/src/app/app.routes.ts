@@ -6,6 +6,8 @@ import { environment } from '../environments/environment';
 
 const pot = () => import('./components/pot/pot').then(m => m.PotComponent);
 const moves = () => import('./components/moves/moves').then(m => m.MovesComponent);
+const guides = () => import('./components/guides/guides').then(m => m.GuidesComponent);
+const guide = () => import('./components/guides/guide').then(m => m.GuideComponent);
 
 // Každá obrazovka sa sťahuje, až keď ju treba; ostatné si potichu dotiahne PreloadAllModules (app.config.ts).
 export const routes: Routes = [
@@ -26,6 +28,11 @@ export const routes: Routes = [
     // ukážky techniky, verejné aj po anglicky
     { path: 'cviky', loadComponent: moves },
     { path: 'en/exercises', loadComponent: moves, data: { lang: 'en' } },
+    // manuály so zdrojmi: beh, držanie tela, dvíhanie…
+    { path: 'manualy', loadComponent: guides },
+    { path: 'manualy/:id', loadComponent: guide },
+    { path: 'en/guides', loadComponent: guides, data: { lang: 'en' } },
+    { path: 'en/guides/:id', loadComponent: guide, data: { lang: 'en' } },
     { path: 'review', loadComponent: () => import('./reviews/reviews').then(m => m.Reviews) },
     { path: 'jedalnicek', loadComponent: () => import('./components/jedalnicek/jedalnicek').then(m => m.JedalnicekComponent), canActivate: [AuthGuard] },
     { path: 'training', loadComponent: () => import('./components/training/training').then(m => m.Training), canActivate: [AuthGuard] },

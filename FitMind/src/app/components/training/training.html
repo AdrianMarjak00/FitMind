@@ -28,7 +28,7 @@
         <button type="button" [class.active]="plan.daysPerWeek === option" [attr.aria-pressed]="plan.daysPerWeek === option" (click)="setDays(option)">{{ option }}×</button>
         }
       </div>
-      <p class="moves-link">Nevieš, ako na cvik? Ťukni pri ňom na <mat-icon aria-hidden="true">play_arrow</mat-icon> alebo si pozri <a routerLink="/cviky">všetky ukážky</a>.</p>
+      <p class="moves-link">Nevieš, ako na cvik? Ťukni pri ňom na <mat-icon aria-hidden="true">play_arrow</mat-icon> alebo si pozri <a routerLink="/cviky">všetky ukážky</a>. Beh, držanie tela aj prvý deň vo fitku nájdeš v <a routerLink="/manualy">manuáloch</a>.</p>
     </header>
 
     <div class="training-grid plan-grid" [class.is-four]="plan.days.length === 4">
@@ -54,6 +54,8 @@
             </label>
             @if (item.clips.length) {
             <button type="button" class="plan-show" (click)="show(item.clips)" [attr.aria-label]="'Ukážka: ' + item.name"><mat-icon aria-hidden="true">play_arrow</mat-icon></button>
+            } @else if (item.guide) {
+            <a class="plan-show" [routerLink]="['/manualy', item.guide]" [attr.aria-label]="'Manuál: ' + item.name"><mat-icon aria-hidden="true">menu_book</mat-icon></a>
             }
             </div>
             }

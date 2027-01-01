@@ -22,9 +22,11 @@ export type Prop =
   | { t: 'knees'; side: 1 | -1 }
   /** plošina leg pressu pod chodidlom */
   | { t: 'sled' }
+  /** krabica v rukách; ruky ju držia za boky */
+  | { t: 'load'; w: number; h: number }
   | { t: 'dot'; at: P; r: number };
 
-export interface Scene { keys: Key[]; props?: Prop[]; main: Muscle[]; also?: Muscle[]; /** zem sa posúva s chodcom */ walk?: number; /** pohľad zhora nemá zem */ above?: boolean; }
+export interface Scene { keys: Key[]; props?: Prop[]; main: Muscle[]; also?: Muscle[]; /** zem sa posúva s chodcom */ walk?: number; /** rozostup značiek na zemi; cyklus musí byť jeho násobok, inak zem preskočí */ tick?: number; /** pohľad zhora nemá zem */ above?: boolean; }
 
 const SKIN = '#d8a17c', SKIN_FAR = '#9c7359', SHIRT = '#e4ebe5', SHIRT_FAR = '#9fa8a1', SHORT = '#4a5a50', SHORT_FAR = '#333f38';
 const SHOE = '#f4f7f4', SHOE_FAR = '#a9b2ab', HAIR = '#3a2a20', STEEL = '#aab3ac', GEAR = '#59655d', SOFT = '#39443d', LIT = '61,220,132', BAND = '#ffb84d', BAD = '255,96,96';
@@ -184,7 +186,10 @@ export function boundsOf(scene: Scene): [number, number, number, number] {
     see(add(b.head, dx), 14);
     for (const l of [b.leg, b.leg2]) { see(add(l.knee, dx), 9); see(add(l.ankle, dx), 9); see(add(soleOf(l).toe, dx), 2); }
     for (const a of [b.arm, b.arm2]) { see(add(a.elbow, dx), 6); see(add(a.hand, dx), 8); }
-    for (const p of scene.props || []) if (p.t === 'bar') see(barAt(p, b), p.r);
+    for (const p of scene.props || []) {
+      if (p.t === 'bar') see(barAt(p, b), p.r);
+      if (p.t === 'load') { const o = add(loadAt(p, b), dx); see(o, 1); see(add(o, [p.w, p.h]), 1); }
+    }
   }
   for (const p of scene.props || []) {
     if (p.t === 'box') { see([p.x, p.y], 2); see([p.x + p.w, p.y + p.h], 2); }
@@ -194,6 +199,8 @@ export function boundsOf(scene: Scene): [number, number, number, number] {
   }
   return [x0, y0, x1, y1];
 }
+/** Ľavý dolný roh krabice v rukách. */
+function loadAt(p: Extract<Prop, { t: 'load' }>, b: Body): P { return add(b.arm.hand, [-p.w / 2, -p.h * 0.7]); }
 function barAt(p: Extract<Prop, { t: 'bar' }>, b: Body): P {
   if (p.on === 'hand') return b.arm.hand;
   if (p.on === 'hip') return add(b.hip, dir(b.torso - 90), 14);
@@ -221,7 +228,8 @@ export function drawScene(c: Ctx, scene: Scene, time: number, v: View): void {
     const from = follow + x0 - v.w / s, to = follow + x1 + v.w / s;
     c.fillStyle = 'rgba(238,242,238,.045)'; c.fillRect(from, -v.h / s, to - from, v.h / s);
     stroke(c, [from, -0.8], [to, -0.8], 1.6, 'rgba(238,242,238,.22)');
-    if (scene.walk) for (let x = Math.floor(from / 46) * 46; x < to; x += 46) stroke(c, [x, -7], [x + 14, -7], 1.6, 'rgba(238,242,238,.16)');
+    const tick = scene.tick || 46;
+    if (scene.walk) for (let x = Math.floor(from / tick) * tick; x < to; x += tick) stroke(c, [x, -7], [x + 14, -7], 1.6, 'rgba(238,242,238,.16)');
     // tieň pod telom
     const xs = [b.hip[0], b.shoulder[0], b.leg.ankle[0], b.leg2.ankle[0]], a = Math.min(...xs) - 12, z = Math.max(...xs) + 16;
     c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse((a + z) / 2, -2.5, (z - a) / 2, 3.2, 0, 0, 7); c.fill();
@@ -253,7 +261,13 @@ export function drawScene(c: Ctx, scene: Scene, time: number, v: View): void {
     armOf(c, b.arm2, true, lit); legOf(c, b.leg2, true, lit);
     torsoSide(c, b, lit, !!v.bad && !!(m.pose as { curve?: number }).curve);
     legOf(c, b.leg, false, lit); glutes(c, b, lit);
-    head(c, b); armOf(c, b.arm, false, lit);
+    head(c, b);
+    for (const p of props) if (p.t === 'load') {
+      const [x, y] = loadAt(p, b);
+      c.fillStyle = '#b98b56'; c.beginPath(); c.roundRect(x, y, p.w, p.h, 2); c.fill();
+      c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(x, y + p.h * 0.42, p.w, 3.5);
+    }
+    armOf(c, b.arm, false, lit);
   }
 
   for (const p of props) {
