@@ -1,11 +1,15 @@
 @let t = ui();
 @let text = words();
-<div class="stage" [class.is-bad]="bad()">
-  <canvas #stage role="img" [attr.aria-label]="text.name"></canvas>
-  <span class="breath" [attr.data-b]="breath()">{{ t[breath()] }}</span>
-  @if (clip().above) { <span class="view">{{ t.above }}</span> }
+<div class="stage" [class.is-bad]="bad() && !watching()">
+  @if (watching()) {
+  <iframe [src]="player()" [title]="text.name + ', ' + video()?.by" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  }
+  <canvas #stage [hidden]="watching()" role="img" [attr.aria-label]="text.name"></canvas>
+  @if (!watching()) { <span class="breath" [attr.data-b]="breath()">{{ t[breath()] }}</span> }
+  @if (clip().above && !watching()) { <span class="view">{{ t.above }}</span> }
 </div>
 
+@if (!watching()) {
 <div class="controls">
   <button type="button" class="round" (click)="playing.set(!playing())" [attr.aria-label]="playing() ? t.pause : t.play">
     <mat-icon aria-hidden="true">{{ playing() ? 'pause' : 'play_arrow' }}</mat-icon>
@@ -13,20 +17,30 @@
   <input type="range" min="0" max="1000" step="10" [value]="at()" (input)="scrub($any($event.target).value)" [attr.aria-label]="t.time" [style.--at]="at() / 10 + '%'">
   <button type="button" class="pill" [class.active]="slow()" [attr.aria-pressed]="slow()" (click)="slow.set(!slow())">{{ t.slow }}</button>
 </div>
+}
 
-@if (clip().bad) {
+@if (video(); as v) {
+<div class="video">
+  @if (canEmbed) {
+  <button type="button" (click)="watching.set(!watching())"><mat-icon aria-hidden="true">{{ watching() ? 'accessibility_new' : 'smart_display' }}</mat-icon>{{ watching() ? t.figure : t.video }}</button>
+  }
+  <a [href]="'https://www.youtube.com/watch?v=' + v.id" target="_blank" rel="noopener" [attr.aria-label]="t.youtube + ': ' + v.by">{{ t.videoBy }} {{ v.by }}</a>
+</div>
+}
+
+@if (clip().bad && !watching()) {
 <div class="switch">
   <button type="button" [class.active]="!bad()" [attr.aria-pressed]="!bad()" (click)="toggleBad(false)"><mat-icon aria-hidden="true">check</mat-icon>{{ t.right }}</button>
   <button type="button" class="wrong" [class.active]="bad()" [attr.aria-pressed]="bad()" (click)="toggleBad(true)"><mat-icon aria-hidden="true">close</mat-icon>{{ t.wrong }}</button>
 </div>
 }
 
-@if (bad()) {
+@if (bad() && !watching()) {
 <p class="bad-text">{{ text.wrong[0] }}</p>
 } @else {
 <ol class="steps" [attr.aria-label]="t.steps">
   @for (line of text.steps; track $index) {
-  <li><button type="button" [class.active]="step() === $index" (click)="toStep($index)"><b>{{ $index + 1 }}</b><span>{{ line }}</span></button></li>
+  <li><button type="button" [class.active]="step() === $index && !watching()" [disabled]="watching()" (click)="toStep($index)"><b>{{ $index + 1 }}</b><span>{{ line }}</span></button></li>
   }
 </ol>
 }

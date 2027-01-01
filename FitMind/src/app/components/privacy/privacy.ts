@@ -13,7 +13,7 @@ import { AuthService } from '../../services/auth.service';
     <section class="page">
       <article class="container privacy">
         <h1 class="title-lg">Ochrana súkromia</h1>
-        <p class="lead">Čo o tebe FitMind ukladá, kde to je a ako to zmažeš. Platí od 31. decembra 2026.</p>
+        <p class="lead">Čo o tebe FitMind ukladá, kde to je a ako to zmažeš. Platí od 1. januára 2027.</p>
 
         <h2>Kto za FitMind zodpovedá</h2>
         <p>Prevádzkovateľ webu a aplikácie FitMind, kontakt: <a href="mailto:fitmind.supp&#64;gmail.com">fitmind.supp&#64;gmail.com</a>. Na túto adresu píš všetko, čo sa týka tvojich údajov.</p>
@@ -36,6 +36,9 @@ import { AuthService } from '../../services/auth.service';
 
         <h2>Skenovanie obalov</h2>
         <p>Obraz z kamery ostáva v zariadení, nikam ho neposielame ani neukladáme. Ak výrobok nie je v našej databáze, pošleme číslo kódu službe <a href="https://world.openfoodfacts.org/privacy" rel="noopener">Open Food Facts</a>. Tá pritom vidí tvoju IP adresu, ale nie to, kto si.</p>
+
+        <h2>Videá k cvikom</h2>
+        <p>Animácie cvikov sú naše a bežia u teba. Skutočné video je z YouTube a načíta sa, až keď ťukneš na Pozrieť skutočné video. Vtedy Google uvidí tvoju IP adresu a to, čo pozeráš, a prehrávač si môže uložiť údaje do zariadenia. Platia preň <a href="https://policies.google.com/privacy" rel="noopener">pravidlá Googlu</a>. Tvoj denník ani účet FitMind mu neposielame.</p>
 
         <h2>Odkaz na hrniec</h2>
         <p>Keď rozdelíš hrniec, jeho názov, suroviny a dátum varenia sú zapísané priamo v odkaze, za znakom #. Túto časť prehliadač na náš server neposiela a my ju neukladáme. Prečíta ju každý, komu odkaz pošleš. Koľko si kto nabral, nevidíme my ani kuchár. Rozpísaný hrniec a zoznam tvojich posledných hrncov ostávajú len v prehliadači, v ktorom varíš, a zo zoznamu ich vieš odstrániť.</p>

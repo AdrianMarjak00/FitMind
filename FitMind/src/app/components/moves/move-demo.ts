@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { DomSanitizer } from '@angular/platform-browser';
 import { Clip } from '../../moves/clips';
 import { boundsOf, drawScene } from '../../moves/draw';
 import { lengthOf, momentAt, peakOf, timeOfStep } from '../../moves/rig';
+import { VIDEOS } from '../../moves/videos';
 import { Lang, MUSCLE_NAMES, WORDS } from '../../moves/words';
+import { isNativeApp } from '../../services/native';
 import { UI } from './ui-text';
 
 /** Jeden cvik: pohyblivá figurína, kroky zosynchronizované s pohybom a časté chyby. */
@@ -25,6 +28,13 @@ export class MoveDemo implements OnDestroy {
     main: this.clip().main.map(m => MUSCLE_NAMES[m][this.lang()]).join(', '),
     also: (this.clip().also || []).map(m => MUSCLE_NAMES[m][this.lang()]).join(', ')
   }));
+  protected readonly video = computed(() => VIDEOS[this.clip().id]);
+  /** Video beží namiesto figuríny. Do YouTube sa appka pripojí až vtedy. */
+  protected readonly watching = signal(false);
+  /** V nainštalovanej aplikácii YouTube vložené video často odmietne, tam sa otvorí odkaz. */
+  protected readonly canEmbed = !isNativeApp;
+  private readonly safe = inject(DomSanitizer);
+  protected readonly player = computed(() => this.safe.bypassSecurityTrustResourceUrl(`https://www.youtube-nocookie.com/embed/${this.video()?.id}?autoplay=1&playsinline=1&rel=0&hl=${this.lang()}`));
   protected readonly playing = signal(true);
   protected readonly slow = signal(false);
   protected readonly bad = signal(false);
@@ -51,7 +61,7 @@ export class MoveDemo implements OnDestroy {
     // iný cvik začína od začiatku; bez animácií sa ukáže hneď spodná poloha
     effect(() => {
       const clip = this.clip();
-      untracked(() => { this.bad.set(false); this.time = calm ? peakOf(clip.keys) : 0; this.paint(); });
+      untracked(() => { this.bad.set(false); this.watching.set(false); this.time = calm ? peakOf(clip.keys) : 0; this.paint(); });
     });
     effect(() => { this.scene(); untracked(() => this.paint()); });
     afterNextRender(() => this.zone.runOutsideAngular(() => {

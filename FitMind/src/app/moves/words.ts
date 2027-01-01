@@ -199,6 +199,110 @@ export const WORDS: Record<string, Record<Lang, Words>> = {
     sk: w('Horolezec', 'Postav sa do polohy na klik, ruky pod ramenami.', 'Pritiahni jedno koleno k hrudníku.', 'V rýchlom rytme nohy striedaj, boky držia výšku.', 'Zadok vyskakuje hore.', 'Ramená utekajú za dlane.'),
     en: w('Mountain climber', 'Start in a push-up position, hands under your shoulders.', 'Bring one knee toward your chest.', 'Switch legs quickly and keep your hips level.', 'Hips bounce up.', 'Shoulders drift behind your hands.')
   },
+  'deadlift': {
+    sk: w('Mŕtvy ťah zo zeme', 'Činka je nad stredom chodidla, tesne pri holeniach. Chrbát je rovný a brucho pevné.', 'Zatlač nohami do zeme. Boky a ramená idú hore naraz, činka kĺže pri nohách.', 'Hore stoj rovno, potom pošli boky dozadu a polož činku tou istou cestou.', 'Chrbát sa hrbí.', 'Činka sa vzďaľuje od nôh alebo ju trhneš zo zeme.'),
+    en: w('Conventional deadlift', 'The bar is over mid-foot, close to your shins. Back flat, core tight.', 'Push the floor away. Hips and shoulders rise together and the bar stays close.', 'Stand tall, then send your hips back and lower the bar the same way.', 'The back rounds.', 'The bar drifts away from your legs, or you jerk it off the floor.')
+  },
+  'goblet': {
+    sk: w('Goblet drep', 'Drž jednu činku zvislo pri hrudníku oboma rukami.', 'Sadaj si dole s hrudníkom hore, kolená idú smerom k špičkám.', 'Zatlač do celého chodidla a postav sa.', 'Kolená padajú dovnútra.', 'Činka sa vzďaľuje od tela a ťahá ťa dopredu.'),
+    en: w('Goblet squat', 'Hold one dumbbell upright at your chest with both hands.', 'Sit down with your chest up, knees following your toes.', 'Push through your whole foot and stand up.', 'Knees cave in.', 'The weight drifts away and pulls you forward.')
+  },
+  'step-up': {
+    sk: w('Výstup na lavičku', 'Celé chodidlo polož na pevnú lavičku, činky visia pri tele.', 'Zatlač do hornej nohy a vystúp hore.', 'Pomaly zostúp, spodná noha ide na zem prvá.', 'Odrážaš sa spodnou nohou.', 'Lavička sa hýbe alebo je privysoká.'),
+    en: w('Dumbbell step-up', 'Place your whole foot on a solid bench, dumbbells at your sides.', 'Push through the top leg and step up.', 'Step back down slowly with the trailing leg first.', 'Pushing off the bottom leg.', 'The bench moves or is too high.')
+  },
+  'leg-extension': {
+    sk: w('Predkopávanie na stroji', 'Opri si chrbát, valec je nad priehlavkom a kolená sú pri osi stroja.', 'Pomaly vystieraj nohy, kým sú takmer rovné.', 'Spúšťaj pomaly späť do pravého uhla.', 'Kolená hore prudko zamkneš.', 'Zadok sa dvíha zo sedadla.'),
+    en: w('Leg extension', 'Back against the pad, roller just above your feet, knees in line with the machine\'s pivot.', 'Slowly straighten your legs until they are almost straight.', 'Lower slowly back to a right angle.', 'Snapping the knees straight.', 'Hips lift off the seat.')
+  },
+  'calf-seated': {
+    sk: w('Výpony v sede', 'Špičky sú na stupienku, opierka leží nad kolenami a päty sú nízko.', 'Zdvihni päty čo najvyššie a chvíľu vydrž.', 'Pomaly spúšťaj päty, kým cítiš natiahnuté lýtka.', 'Hopkáš rýchlo a bez výdrže.', 'Robíš len malý kúsok pohybu.'),
+    en: w('Seated calf raise', 'Toes on the platform, pad above your knees, heels low.', 'Lift your heels as high as you can and pause.', 'Lower slowly until you feel your calves stretch.', 'Bouncing fast with no pause.', 'Using only a small part of the movement.')
+  },
+  'abductor': {
+    sk: w('Odťahovanie nôh na stroji', 'Seď opretý, opierky sú na vonkajšej strane kolien.', 'Zatlač kolenami do strán a chvíľu vydrž.', 'Pomaly sa vráť, závažie nenechaj spadnúť.', 'Hádžeš nohy švihom.', 'Kývaš trupom.'),
+    en: w('Hip abduction machine', 'Sit against the backrest with the pads on the outside of your knees.', 'Push your knees apart and pause.', 'Return slowly without dropping the weight.', 'Throwing your legs with momentum.', 'Rocking your torso.')
+  },
+  'adductor': {
+    sk: w('Priťahovanie nôh na stroji', 'Seď opretý, opierky sú na vnútornej strane kolien. Rozsah nastav tak, aby to neťahalo nepríjemne.', 'Stlač kolená k sebe a chvíľu vydrž.', 'Pomaly povoľ do strán.', 'Začínaš z príliš širokej polohy.', 'Púšťaš nohy do strán bez brzdenia.'),
+    en: w('Hip adduction machine', 'Sit against the backrest with the pads inside your knees. Set a range that feels comfortable.', 'Squeeze your knees together and pause.', 'Open slowly.', 'Starting from a position that is too wide.', 'Letting your legs fly open.')
+  },
+  'back-extension': {
+    sk: w('Extenzie na rímskej stoličke', 'Opierka je pod stehnami, päty sú zapreté a telo je v jednej línii.', 'Predkloň sa v bokoch s rovným chrbtom, kým cítiš zadné stehná.', 'Zatni zadok a zdvihni sa späť do jednej línie.', 'Hore sa prehýbaš dozadu.', 'Padáš dole a odrážaš sa.'),
+    en: w('45-degree back extension', 'Pad under your thighs, heels locked, body in one line.', 'Bend at your hips with a flat back until you feel your hamstrings.', 'Squeeze your glutes and rise back to one line.', 'Arching backward at the top.', 'Dropping down and bouncing.')
+  },
+  'row-db': {
+    sk: w('Príťahy jednoručky', 'Koleno a ruku opri o lavičku, chrbát je rovný a činka visí.', 'Ťahaj lakeť hore a dozadu k boku.', 'Pomaly spusti činku a potom vymeň strany.', 'Trup sa pri ťahu vytáča.', 'Chrbát sa hrbí.'),
+    en: w('One-arm dumbbell row', 'Knee and hand on the bench, back flat, dumbbell hanging.', 'Pull your elbow up and back toward your hip.', 'Lower slowly, and later switch sides.', 'Twisting your torso as you pull.', 'The back rounds.')
+  },
+  'row-machine': {
+    sk: w('Príťahy na stroji', 'Hrudník opri o opierku a chyť rukoväti vystretými rukami.', 'Ťahaj lakte dozadu a stiahni lopatky k sebe.', 'Pomaly vystri ruky, hrudník ostáva opretý.', 'Odliepaš hrudník a zakláňaš sa.', 'Dvíhaš ramená k ušiam.'),
+    en: w('Seated row machine', 'Chest against the pad, arms straight on the handles.', 'Pull your elbows back and squeeze your shoulder blades.', 'Straighten your arms slowly with your chest on the pad.', 'Pulling your chest off the pad and leaning back.', 'Shrugging your shoulders to your ears.')
+  },
+  'pull-up-assist': {
+    sk: w('Zhyby s dopomocou', 'Kľakni si na plošinu a chyť rukoväti. Viac závažia znamená viac pomoci.', 'Stiahni ramená dole a vytiahni sa, kým je brada pri rukovätiach.', 'Spúšťaj sa pomaly do vystretých rúk.', 'Plošinou sa odrážaš.', 'Zostupuješ z plošiny bez držania.'),
+    en: w('Assisted pull-up machine', 'Kneel on the pad and grab the handles. More weight means more help.', 'Pull your shoulders down and rise until your chin reaches the handles.', 'Lower slowly until your arms are straight.', 'Bouncing off the pad.', 'Stepping off the pad without holding on.')
+  },
+  'pulldown-straight': {
+    sk: w('Sťahovanie vystretými rukami', 'Mierne sa predkloň, ruky sú takmer vystreté pred tebou.', 'Stiahni tyč oblúkom k stehnám, lakte sa nehýbu.', 'Pomaly ju pusti hore, trup ostáva na mieste.', 'Ohýbaš lakte a robíš z toho triceps.', 'Pomáhaš si kývaním trupu.'),
+    en: w('Straight-arm pulldown', 'Lean forward slightly with your arms almost straight in front.', 'Pull the bar in an arc to your thighs and keep your elbows still.', 'Let it rise slowly without moving your torso.', 'Bending your elbows and turning it into a triceps exercise.', 'Rocking your torso.')
+  },
+  'shrug': {
+    sk: w('Krčenie ramien s činkami', 'Stoj rovno, činky visia pri tele.', 'Zdvihni ramená rovno hore k ušiam a sekundu vydrž.', 'Pomaly ich spusti.', 'Krúžiš ramenami s váhou.', 'Ohýbaš lakte.'),
+    en: w('Dumbbell shrug', 'Stand tall with dumbbells at your sides.', 'Lift your shoulders straight up to your ears and hold for a second.', 'Lower them slowly.', 'Rolling your shoulders with the weight.', 'Bending your elbows.')
+  },
+  'bench-db': {
+    sk: w('Tlaky s jednoručkami na rovnej lavici', 'Ľahni si, činky drž nad hrudníkom a lopatky stiahni k sebe.', 'Spúšťaj činky k bokom hrudníka, lakte šikmo k telu.', 'Vytlač ich späť nad ramená.', 'Činky dole spadnú príliš hlboko.', 'Zápästia sa lámu dozadu.'),
+    en: w('Dumbbell bench press', 'Lie down, dumbbells above your chest, shoulder blades together.', 'Lower them to the sides of your chest, elbows at an angle to your body.', 'Press them back up over your shoulders.', 'Letting the dumbbells drop too deep.', 'Wrists bend backward.')
+  },
+  'chest-press': {
+    sk: w('Tlaky na prsia na stroji', 'Sedadlo nastav tak, aby rukoväti boli vo výške hrudníka, najviac po ramená.', 'Pomaly tlač dopredu, lakte úplne nezamkni.', 'Vráť sa pomaly, kým sú nadlaktia pri bokoch.', 'Prehýbaš chrbát a odliepaš sa od operadla.', 'Lakte idú ďaleko za telo.'),
+    en: w('Chest press machine', 'Set the seat so the handles are at chest height, no higher than your shoulders.', 'Press forward slowly without locking your elbows.', 'Return slowly until your upper arms are at your sides.', 'Arching your back off the pad.', 'Elbows go far behind your body.')
+  },
+  'pec-deck': {
+    sk: w('Rozpažovanie na stroji (motýlik)', 'Opri si chrbát, ruky sú vo výške hrudníka a lakte mierne ohnuté.', 'Spoj rukoväti pred sebou a zatni prsia.', 'Pomaly otváraj, len kým cítiš príjemné natiahnutie.', 'Otváraš ruky príliš ďaleko dozadu.', 'Ramená dvíhaš k ušiam.'),
+    en: w('Pec deck fly', 'Back on the pad, hands at chest height, elbows slightly bent.', 'Bring the handles together in front and squeeze your chest.', 'Open slowly, only to a comfortable stretch.', 'Opening your arms too far back.', 'Shrugging your shoulders to your ears.')
+  },
+  'crossover': {
+    sk: w('Kladky krížom', 'Postav sa medzi horné kladky, nakroč a lakte mierne ohni.', 'Stiahni ruky oblúkom dole a k sebe pred telom.', 'Rovnakým oblúkom ich pomaly pusti späť.', 'Tlačíš lakťami a robíš z toho tlaky.', 'Váha ťa ťahá dozadu a strácaš postoj.'),
+    en: w('Cable crossover', 'Stand between two high pulleys, one foot forward, elbows slightly bent.', 'Pull your hands down and together in an arc in front of you.', 'Let them go back slowly in the same arc.', 'Pushing with your elbows like a press.', 'The weight pulls you back and you lose your stance.')
+  },
+  'dips-bars': {
+    sk: w('Kliky na bradlách', 'Vzopri sa na vystretých rukách, ramená drž dole.', 'Mierne sa predkloň a klesaj, kým cítiš ľahké natiahnutie hrudníka.', 'Zatlač a vystri ruky.', 'Klesáš príliš hlboko a bolia ťa ramená.', 'Hojdáš sa nohami.'),
+    en: w('Parallel bar dip', 'Support yourself on straight arms, shoulders down.', 'Lean forward slightly and lower until you feel a light stretch in your chest.', 'Push up until your arms are straight.', 'Going too deep so your shoulders hurt.', 'Swinging your legs.')
+  },
+  'shoulder-machine': {
+    sk: w('Tlaky na ramená na stroji', 'Rukoväti nastav do výšky ramien alebo trochu vyššie, chrbát je opretý.', 'Vytlač ich hore a zastav tesne pred zamknutím lakťov.', 'Pomaly spusti späť k ramenám.', 'Prehýbaš sa v krížoch.', 'Ramená dvíhaš k ušiam.'),
+    en: w('Shoulder press machine', 'Set the handles at shoulder height or slightly above, back on the pad.', 'Press up and stop just before your elbows lock.', 'Lower slowly to your shoulders.', 'Arching your lower back.', 'Shrugging your shoulders to your ears.')
+  },
+  'reverse-fly': {
+    sk: w('Zapažovanie na stroji', 'Seď hrudníkom k opierke, rukoväti sú vo výške ramien.', 'Otváraj takmer vystreté ruky do strán a dozadu.', 'Pomaly sa vráť pred seba.', 'Váha je ťažká a trháš ňou.', 'Ramená dvíhaš k ušiam.'),
+    en: w('Reverse fly machine', 'Sit with your chest on the pad, handles at shoulder height.', 'Open your almost straight arms out and back.', 'Return slowly to the front.', 'The weight is too heavy and you jerk it.', 'Shrugging your shoulders to your ears.')
+  },
+  'preacher': {
+    sk: w('Bicepsový zdvih na Scottovej lavici', 'Nadlaktia polož celé na opierku, podpazušie je pri jej hornom okraji.', 'Ohýbaj lakte, kým sú predlaktia takmer zvislo.', 'Spúšťaj pomaly do takmer vystretých rúk.', 'Dole činku pustíš a lakte sa prudko vystrú.', 'Nadlaktia sa dvíhajú z opierky.'),
+    en: w('Preacher curl', 'Rest your whole upper arms on the pad, armpits near its top edge.', 'Bend your elbows until your forearms are almost vertical.', 'Lower slowly until your arms are almost straight.', 'Dropping the bar so your elbows snap straight.', 'Upper arms lift off the pad.')
+  },
+  'curl-cable': {
+    sk: w('Bicepsový zdvih na kladke', 'Postav sa k spodnej kladke, lakte sú pri tele.', 'Ohni lakte a pritiahni tyč k ramenám.', 'Pomaly vystri ruky, lanko ostáva napnuté.', 'Lakte utekajú dopredu.', 'Zakláňaš sa.'),
+    en: w('Cable curl', 'Face the low pulley with your elbows at your sides.', 'Bend your elbows and bring the bar to your shoulders.', 'Straighten your arms slowly and keep the cable tight.', 'Elbows drift forward.', 'Leaning back.')
+  },
+  'triceps-overhead': {
+    sk: w('Tricepsové tlaky za hlavou', 'Drž jednu činku oboma rukami za hlavou, lakte smerujú hore.', 'Vystri lakte a vytlač činku nad hlavu.', 'Pomaly ju spusti za hlavu, nadlaktia sa nehýbu.', 'Prehýbaš sa v krížoch.', 'Lakte sa rozbiehajú do strán.'),
+    en: w('Overhead triceps extension', 'Hold one dumbbell behind your head with both hands, elbows pointing up.', 'Straighten your elbows and press the dumbbell overhead.', 'Lower it slowly behind your head and keep your upper arms still.', 'Arching your lower back.', 'Elbows flare out to the sides.')
+  },
+  'skull-crusher': {
+    sk: w('Francúzsky tlak v ľahu', 'Ľahni si, činka je nad ramenami a ruky sú vystreté.', 'Ohýbaj len lakte a pomaly spúšťaj činku tesne za hlavu.', 'Vystri lakte, nadlaktia sa nehýbu.', 'Činku spúšťaš rýchlo smerom na tvár.', 'Lakte sa rozbiehajú do strán.'),
+    en: w('Lying triceps extension', 'Lie down with the bar over your shoulders, arms straight.', 'Bend only your elbows and slowly lower the bar just behind your head.', 'Straighten your elbows and keep your upper arms still.', 'Lowering the bar fast toward your face.', 'Elbows flare out to the sides.')
+  },
+  'crunch-cable': {
+    sk: w('Skracovačky na kladke', 'Kľakni si pod hornú kladku a lano drž pri hlave.', 'Zaobli trup a ťahaj lakte k stehnám, boky sa nehýbu.', 'Pomaly sa vráť hore.', 'Sadáš si na päty a ťaháš bokmi.', 'Ťaháš rukami namiesto brucha.'),
+    en: w('Cable crunch', 'Kneel under a high pulley and hold the rope by your head.', 'Curl your torso and bring your elbows toward your thighs. Keep your hips still.', 'Come back up slowly.', 'Sitting back and pulling with your hips.', 'Pulling with your arms instead of your abs.')
+  },
+  'knee-raise': {
+    sk: w('Zdvihy kolien vo vise', 'Zaves sa na hrazdu, ramená drž aktívne stiahnuté dole.', 'Pritiahni kolená hore a mierne podsaď panvu.', 'Pomaly spusti nohy a nehojdaj sa.', 'Hojdáš sa a dvíhaš nohy švihom.', 'Nohy pustíš dole bez brzdenia.'),
+    en: w('Hanging knee raise', 'Hang from a bar and keep your shoulders pulled down.', 'Bring your knees up and tuck your pelvis slightly.', 'Lower your legs slowly without swinging.', 'Swinging and using momentum.', 'Dropping your legs without control.')
+  },
   'cat-cow': {
     sk: w('Mačací chrbát', 'Na štyroch zaobli chrbát a hlavu nechaj visieť.', 'S nádychom pomaly prehni chrbát a pozri sa pred seba.', 'S výdychom ho znova zaobli.', 'Ideš rýchlo a cez bolesť.', 'Krčíš lakte namiesto chrbta.'),
     en: w('Cat-cow', 'On all fours, round your back and let your head hang.', 'Breathe in, slowly arch your back and look ahead.', 'Breathe out and round it again.', 'Going fast or through pain.', 'Bending your elbows instead of your back.')
@@ -226,7 +330,7 @@ export const WORDS: Record<string, Record<Lang, Words>> = {
 };
 
 export const MUSCLE_NAMES: Record<Muscle, Record<Lang, string>> = {
-  quads: { sk: 'predné stehná', en: 'quads' }, hams: { sk: 'zadné stehná', en: 'hamstrings' }, glutes: { sk: 'zadok', en: 'glutes' },
+  quads: { sk: 'predné stehná', en: 'quads' }, adductors: { sk: 'vnútorné stehná', en: 'inner thighs' }, hams: { sk: 'zadné stehná', en: 'hamstrings' }, glutes: { sk: 'zadok', en: 'glutes' },
   calves: { sk: 'lýtka', en: 'calves' }, chest: { sk: 'prsia', en: 'chest' }, lats: { sk: 'široký chrbát', en: 'lats' },
   upback: { sk: 'lopatky', en: 'upper back' }, lowback: { sk: 'spodný chrbát', en: 'lower back' }, abs: { sk: 'brucho', en: 'abs' },
   obliques: { sk: 'šikmé brucho', en: 'obliques' }, shoulders: { sk: 'ramená', en: 'shoulders' }, biceps: { sk: 'biceps', en: 'biceps' }, triceps: { sk: 'triceps', en: 'triceps' }

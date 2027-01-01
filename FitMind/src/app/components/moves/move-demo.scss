@@ -11,7 +11,8 @@ button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparen
   background: radial-gradient(120% 90% at 50% 15%, #2a332e 0%, #1a1f1c 60%, #151917 100%);
   transition: border-color $dur-fast $ease-out;
   &.is-bad { border-color: rgba($danger, 0.7); }
-  canvas { display: block; width: 100%; height: clamp(210px, 38dvh, 360px); }
+  canvas { display: block; width: 100%; height: clamp(210px, 38dvh, 360px); &[hidden] { display: none; } }
+  iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
 }
 .breath, .view {
   position: absolute;
@@ -51,6 +52,12 @@ button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparen
     &::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, $primary var(--at), $line-strong var(--at)); }
     &::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: $ink; }
   }
+}
+
+.video {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 12px;
+  button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid $line-strong; border-radius: $radius-pill; background: none; color: $ink; font-size: $t-small; font-weight: 600; mat-icon { color: $primary; } }
+  a { display: inline-flex; align-items: center; min-height: 44px; color: $ink-soft; font-size: $t-label; text-decoration: underline; text-underline-offset: 3px; }
 }
 
 .switch {

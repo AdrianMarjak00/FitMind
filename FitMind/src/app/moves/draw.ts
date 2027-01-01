@@ -1,19 +1,25 @@
 import { Body, Key, Leg, P, add, dir, dist, lengthOf, momentAt, soleOf, solve } from './rig';
 
 /** Svaly, ktoré vie figurína rozsvietiť. */
-export type Muscle = 'quads' | 'hams' | 'glutes' | 'calves' | 'chest' | 'lats' | 'upback' | 'lowback' | 'abs' | 'obliques' | 'shoulders' | 'biceps' | 'triceps';
+export type Muscle = 'quads' | 'adductors' | 'hams' | 'glutes' | 'calves' | 'chest' | 'lats' | 'upback' | 'lowback' | 'abs' | 'obliques' | 'shoulders' | 'biceps' | 'triceps';
 
 /** Náradie okolo figuríny. */
 export type Prop =
   | { t: 'box'; x: number; y: number; w: number; h: number; soft?: boolean }
   | { t: 'line'; a: P; b: P; w: number; soft?: boolean }
   /** činka alebo tyč pri pohľade od konca */
-  | { t: 'bar'; on: 'hand' | 'neck' | 'hip'; r: number }
-  | { t: 'dumbbell'; /** uhol rukoväte; bez neho ide k divákovi */ tilt?: number; both?: boolean }
+  | { t: 'bar'; on: 'hand' | 'neck' | 'hip'; r: number; /** aj druhá ruka, pri pohľade spredu */ both?: boolean }
+  | { t: 'dumbbell'; /** uhol rukoväte; bez neho ide k divákovi */ tilt?: number; both?: boolean; /** len v bližšej ruke, alebo jedna v oboch */ one?: boolean }
   /** lanko alebo guma od bodu k ruke či členku */
-  | { t: 'cable'; from: P; to: 'hand' | 'ankle'; band?: boolean; both?: boolean }
+  | { t: 'cable'; from: P; to: 'hand' | 'ankle'; band?: boolean; /** spredu aj zrkadlovo z druhej strany */ both?: boolean }
   /** valec trenažéra, ktorý sa opiera o členok */
-  | { t: 'roller' }
+  /** rameno stroja od čapu k rukoväti */
+  | { t: 'lever'; from: P }
+  | { t: 'roller'; /** pred holeňou */ front?: boolean }
+  /** opierka nad kolenom alebo plošina pod kolenami */
+  | { t: 'knee'; under?: boolean }
+  /** opierky zvonka alebo zvnútra kolien pri pohľade spredu */
+  | { t: 'knees'; side: 1 | -1 }
   /** plošina leg pressu pod chodidlom */
   | { t: 'sled' }
   | { t: 'dot'; at: P; r: number };
@@ -111,6 +117,8 @@ function legOf(c: Ctx, l: Leg, far: boolean, lit: Power, front = false): void {
   if (front) taper(c, l.ankle, add(l.ankle, dir(l.foot), 3.5), 4.4, 5.6, SHOE); else shoe(c, l, far ? SHOE_FAR : SHOE);
   const dim = far ? 0.45 : 1;
   if (lit('quads')) glow(c, l.hip, l.knee, 0.2, 0.9, 4, 5.4, lit('quads') * dim);
+  if (front && lit('adductors')) glow(c, l.hip, l.knee, 0.1, 0.9, l.hip[0] > l.knee[0] ? 3 : -3, 6, lit('adductors'));
+  if (front && lit('glutes')) glow(c, l.hip, l.knee, -0.1, 0.5, l.hip[0] > l.knee[0] ? -6 : 6, 7, lit('glutes'));
   if (lit('hams')) glow(c, l.hip, l.knee, 0.25, 0.9, -4, 4.8, lit('hams') * dim);
   if (lit('calves')) glow(c, l.knee, l.ankle, 0.08, 0.55, -2.4, 4.2, lit('calves') * dim);
 }
@@ -181,7 +189,7 @@ export function boundsOf(scene: Scene): [number, number, number, number] {
   for (const p of scene.props || []) {
     if (p.t === 'box') { see([p.x, p.y], 2); see([p.x + p.w, p.y + p.h], 2); }
     if (p.t === 'line') { see(p.a, p.w / 2); see(p.b, p.w / 2); }
-    if (p.t === 'cable') see(p.from, 5);
+    if (p.t === 'cable' || p.t === 'lever') see(p.from, 5);
     if (p.t === 'dot') see(p.at, p.r + 1);
   }
   return [x0, y0, x1, y1];
@@ -224,15 +232,17 @@ export function drawScene(c: Ctx, scene: Scene, time: number, v: View): void {
     if (p.t === 'box') { c.fillStyle = p.soft ? SOFT : GEAR; c.beginPath(); c.roundRect(p.x, p.y, p.w, p.h, Math.min(3, p.w / 2, p.h / 2)); c.fill(); }
     if (p.t === 'line') stroke(c, p.a, p.b, p.w, p.soft ? SOFT : GEAR);
     if (p.t === 'cable') {
-      const ends = p.to === 'ankle' ? [b.leg.ankle] : p.both ? [b.arm2.hand, b.arm.hand] : [b.arm.hand];
-      for (const e of ends) stroke(c, p.from, e, p.band ? 3 : 1.6, p.band ? BAND : STEEL);
-      c.fillStyle = GEAR; c.beginPath(); c.arc(...p.from, p.band ? 3 : 5, 0, 7); c.fill();
+      const lines: Array<[P, P]> = [[p.from, p.to === 'ankle' ? b.leg.ankle : b.arm.hand]];
+      if (p.both) lines.push([[-p.from[0], p.from[1]], b.arm2.hand]);
+      for (const [from, end] of lines) { stroke(c, from, end, p.band ? 3 : 1.6, p.band ? BAND : STEEL); c.fillStyle = GEAR; c.beginPath(); c.arc(...from, p.band ? 3 : 5, 0, 7); c.fill(); }
     }
+    if (p.t === 'lever') { stroke(c, p.from, b.arm2.hand, 4, SOFT); stroke(c, p.from, b.arm.hand, 4, GEAR); }
     if (p.t === 'sled') {
       const { toe, heel } = soleOf(b.leg), d = dir(b.leg.foot);
       stroke(c, add(heel, d, -10), add(toe, d, 12), 6, GEAR);
     }
-    if (p.t === 'dumbbell' && b.view === 'side') dumbbell(c, b.arm2.hand, p.tilt);
+    if (p.t === 'knee' && p.under) { const k = b.leg.knee, a = b.leg.ankle; stroke(c, [a[0] + 4, k[1] - 10], [k[0] + 8, k[1] - 10], 7, GEAR); stroke(c, [k[0] + 8, k[1] - 10], [58, k[1] - 10], 4, SOFT); }
+    if (p.t === 'dumbbell' && b.view === 'side' && !p.one) dumbbell(c, b.arm2.hand, p.tilt);
   }
 
   if (b.view === 'front') {
@@ -247,10 +257,12 @@ export function drawScene(c: Ctx, scene: Scene, time: number, v: View): void {
   }
 
   for (const p of props) {
-    if (p.t === 'bar') plate(c, barAt(p, b), p.r);
+    if (p.t === 'bar') { plate(c, barAt(p, b), p.r); if (p.both) plate(c, b.arm2.hand, p.r); }
     if (p.t === 'dot') { c.fillStyle = STEEL; c.beginPath(); c.arc(...p.at, p.r, 0, 7); c.fill(); }
     if (p.t === 'dumbbell') { dumbbell(c, b.arm.hand, p.tilt); if (b.view === 'front' && p.both !== false) dumbbell(c, b.arm2.hand, p.tilt); }
-    if (p.t === 'roller') { c.fillStyle = GEAR; c.beginPath(); c.arc(...add(b.leg.ankle, dir(b.leg.foot), -7), 5.5, 0, 7); c.fill(); }
+    if (p.t === 'roller') { c.fillStyle = GEAR; c.beginPath(); c.arc(...add(add(b.leg.ankle, dir(b.leg.foot), p.front ? 8 : -7), dir(b.leg.foot + 90), p.front ? 4 : 0), 5.5, 0, 7); c.fill(); }
+    if (p.t === 'knee' && !p.under) { const k = b.leg.knee; stroke(c, [k[0] - 14, k[1] + 10], [k[0] + 4, k[1] + 10], 8, GEAR); stroke(c, [k[0] + 4, k[1] + 10], [72, 52], 4, GEAR); }
+    if (p.t === 'knees') for (const [l, s] of [[b.leg, 1], [b.leg2, -1]] as const) { const k = l.knee; stroke(c, [k[0] + 10.5 * s * p.side, k[1] - 7], [k[0] + 10.5 * s * p.side, k[1] + 7], 6, GEAR); }
   }
   c.restore();
 }
