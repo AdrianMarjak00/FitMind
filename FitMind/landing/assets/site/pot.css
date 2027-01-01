@@ -111,6 +111,9 @@
 .pt-layer { transition: transform .7s var(--pt-ease); }
 .pt-layer > path, .pt-slice > path:first-child, .pt-plate__food > circle { fill: var(--c); }
 .pt-bits { opacity: .2; }
+.pt-bubbles circle { fill: #fff; opacity: 0; } .pt-plate__food { transform-origin: 120px 120px; }
+.pt-chip.is-miss { animation: pt-nod .36s var(--pt-ease); }
+@keyframes pt-nod { 25% { transform: translateX(-6px); } 55% { transform: translateX(5px); } 80% { transform: translateX(-2px); } }
 .pt-marks path { stroke: #eef2ee; stroke-width: 2; opacity: .7; }
 .pt-sums { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .pt-sums dt { font-size: 15px; color: var(--pt-soft); }

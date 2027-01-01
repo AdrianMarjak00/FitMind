@@ -1,5 +1,5 @@
 import { A11yModule } from '@angular/cdk/a11y';
-import { Component, HostListener, signal, OnInit } from '@angular/core';
+import { Component, HostListener, inject, signal, OnInit } from '@angular/core';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -8,6 +8,7 @@ import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { wasSignedIn } from '../../services/signed-hint';
+import { SoundService } from '../../services/sound.service';
 import { User } from '@angular/fire/auth';
 
 @Component({
@@ -28,6 +29,7 @@ export class Header implements OnInit {
   currentUser = signal<User | null>(null);
   /** Kým Firebase overí prihlásenie, rozhoduje značka z minula, aby ani rýchle ťuknutie na logo neodviedlo z appky. */
   inApp = signal(wasSignedIn());
+  protected sound = inject(SoundService);
   isMobileMenuOpen = signal<boolean>(false);
 
   constructor(

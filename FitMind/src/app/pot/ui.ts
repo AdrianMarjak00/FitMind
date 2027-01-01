@@ -1,6 +1,8 @@
 // Obrazovka „jeden hrniec, viac tanierov“. Bez frameworku, aby ju mala rovnakú verejná stránka
 // (landing/hrniec, landing/en/pot – otvorí sa rýchlo aj bez účtu) aj appka (components/pot).
 import { cookedGrams, dayDate, dayNumber, fatMissing, firstShare, hands, partsFor, plate, Pot, ShareUnit, STEP, suggestParts, totals } from './core';
+import { burst } from '../fx/burst';
+import { initSound, onSound, play, setSound, soundOn } from '../fx/sound';
 import { PlateDrawing, PotDrawing } from './draw';
 import { INGREDIENTS, OIL } from './foods';
 import { cleanTitle, decodePot, encodePot } from './link';
@@ -98,6 +100,9 @@ const setText = (el: HTMLElement, s: string) => { if (el.textContent !== s) el.t
 export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): void; /** Adresa sa mohla zmeniť bez udalosti hashchange. */ refresh(): void } {
   const t = TEXT[options.lang];
   const abort = new AbortController();
+  initSound();
+  const soundBtn = h('button', { type: 'button', class: 'pt-link', onclick: () => setSound(!soundOn()) }, soundOn() ? t.soundOff : t.soundOn);
+  abort.signal.addEventListener('abort', onSound(on => setText(soundBtn, on ? t.soundOff : t.soundOn)));
   const draft = loadDraft(options.lang);
   const usOunces = options.lang === 'en' && !/-(GB|IE|AU|NZ|IN|ZA|CA)$/i.test(navigator.language);
   let quietChoice = loadQuiet();   // stolovník si prepol čísla
@@ -153,7 +158,7 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
     };
     const fresh = h('button', { type: 'button', class: 'pt-link', onclick: () => { start(''); text.focus(); } }, t.fresh);
     const examples = h('div', { class: 'pt-chips', role: 'group', 'aria-label': t.examples }, ...t.exampleList.map(([name, value]) =>
-      h('button', { type: 'button', class: 'pt-chip', onclick: () => start(value) }, name)));
+      h('button', { type: 'button', class: 'pt-chip', onclick: () => { start(value); play('scoop', 0.3); } }, name)));
 
     const list = h('ul', { class: 'pt-rows' });
     const rows = new Map<number, { el: HTMLLIElement; input: HTMLInputElement; kcal: HTMLElement; note: HTMLElement; gone: boolean }>();
@@ -222,7 +227,7 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
       h('div', { class: 'pt-finish' },
         h('label', { class: 'pt-when', htmlFor: 'pt-when' }, h('span', {}, t.when), when),
         h('label', { class: 'pt-switch', htmlFor: 'pt-quiet' }, quiet, h('span', { class: 'pt-switch__track', 'aria-hidden': 'true' }), h('span', {}, h('b', {}, t.quiet), h('span', { class: 'pt-small' }, t.quietHint))),
-        actions, status, url, labelBox, h('p', { class: 'pt-small' }, t.private)));
+        actions, status, url, labelBox, h('p', { class: 'pt-small' }, t.private), soundBtn));
 
     // posledné hrnce: otvoriť, čo sa už delilo, alebo to isté uvariť znova
     const recentList = h('ul', { class: 'pt-rows' });
@@ -432,6 +437,7 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
           b.classList.add(ids[i] === odd ? 'is-odd' : ids[i] === id ? 'is-miss' : 'is-in');
         });
         setText(answer, id === odd ? t.guessRight(name(odd)) : t.guessWrong(name(id), name(odd)));
+        if (id === odd) { play('right'); burst(buttons[ids.indexOf(odd)], 18); } else play('miss');
         reveal();
       }
     }, name(id)));
@@ -459,6 +465,7 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
       if (save && isSaved) { save.disabled = false; isSaved = false; }   // iné množstvo je nový zápis
       setText(status, '');
       update();
+      play('scoop', n / pot.parts);
       // celá adresa, lebo appka má <base href="/"> a samotné #… by viedlo na úvodnú stránku
       shown = `${code}.${n}`;
       history.replaceState(history.state, '', `${location.pathname}${location.search}#${shown}`);
@@ -538,7 +545,7 @@ export function mountPot(host: HTMLElement, options: PotOptions): { destroy(): v
         h('div', { role: 'status', class: 'pt-result' }, numbersBox, handsBox), left,
         h('p', { class: 'pt-small' }, pot.partial ? t.partialNote : t.estimateNote, ' ', toggle),
         h('div', { class: 'pt-actions' }, save, copy), status),
-      h('div', { class: 'pt-more' }, guess, inside, h('button', { type: 'button', class: 'pt-link', onclick: () => go('') }, t.own)));
+      h('div', { class: 'pt-more' }, guess, inside, h('button', { type: 'button', class: 'pt-link', onclick: () => go('') }, t.own), soundBtn));
     update();
     if (save && options.autoSave?.(hash)) save.click();
     return view;

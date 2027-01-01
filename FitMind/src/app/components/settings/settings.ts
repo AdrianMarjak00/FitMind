@@ -18,6 +18,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog } from '@angular/material/dialog';
 import { InstallCard } from '../../Shared/install-card/install-card';
 import { GameService } from '../../services/game.service';
+import { SoundService } from '../../services/sound.service';
 import { FitDataService } from '../../services/fit-data.service';
 import { bmiText, checkBody, checkPerson, cleanProfile } from '../../services/account-check';
 import { isNativeApp } from '../../services/native';
@@ -87,6 +88,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
   private authSubscription?: Subscription;
 
   protected game = inject(GameService);
+  protected sound = inject(SoundService);
 
   constructor(
     private authService: AuthService,

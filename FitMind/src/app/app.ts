@@ -10,6 +10,8 @@ import { initNativeShell } from './services/native';
 import { GameService } from './services/game.service';
 import { InstallService } from './services/install.service';
 import { DemoBar } from './Shared/demo-bar/demo-bar';
+import { Party } from './Shared/party/party';
+import { SoundService } from './services/sound.service';
 import { isDemo } from './demo/demo-mode';
 import { NotifyService } from './services/notify.service';
 import { FitDataService } from './services/fit-data.service';
@@ -19,7 +21,7 @@ import { rememberSignedIn } from './services/signed-hint';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, Header, Footer, BottomNav, DemoBar],
+  imports: [RouterOutlet, Header, Footer, BottomNav, DemoBar, Party],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -28,7 +30,7 @@ export class App implements OnInit {
   private router = inject(Router);
   private auth = inject(AuthService);
   private notify = inject(NotifyService);
-  private game = inject(GameService);
+  protected game = inject(GameService);
   private data = inject(FitDataService);
   /** Komu sme už overili, že má vyplnený profil. */
   private ready = '';
@@ -37,6 +39,9 @@ export class App implements OnInit {
   protected readonly isDemo = isDemo;
   /** Vzniká už tu, lebo prehliadač ponúkne inštaláciu hneď po načítaní stránky. */
   private install = inject(InstallService);
+
+  /** Pripraví zvuky na prvé ťuknutie. */
+  private sound = inject(SoundService);
 
   constructor() {
     effect(() => document.body.classList.toggle('has-bottom-nav', this.signedIn()));
