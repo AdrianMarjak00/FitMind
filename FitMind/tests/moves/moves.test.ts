@@ -5,6 +5,7 @@ import { LIMITS } from '../../src/app/ai/limits';
 import { CLIPS, Clip, clipById } from '../../src/app/moves/clips';
 import { clipsFor } from '../../src/app/moves/find';
 import { Body, Key, P, dist, lengthOf, momentAt, soleOf, solve, timeOfStep } from '../../src/app/moves/rig';
+import { VIDEOS } from '../../src/app/moves/videos';
 import { WORDS } from '../../src/app/moves/words';
 
 const frames = (keys: Key[], n = 80): Body[] => Array.from({ length: n }, (_, i) => solve(momentAt(keys, lengthOf(keys) * i / n).pose));
@@ -69,6 +70,12 @@ describe('texty a priradenie', () => {
     expect(Object.keys(WORDS).sort()).toEqual(CLIPS.map(c => c.id).sort());
     expect(new Set(CLIPS.map(c => c.id)).size).toBe(CLIPS.length);
     for (const both of Object.values(WORDS)) for (const t of Object.values(both)) { expect(t.name).toBeTruthy(); for (const s of [...t.steps, ...t.wrong]) expect(s).toMatch(/[.]$/); }
+  });
+
+  it('video má platnú adresu, autora a patrí k existujúcemu cviku, každé len raz', () => {
+    for (const [id, v] of Object.entries(VIDEOS)) { expect(clipById(id), id).toBeTruthy(); expect(v.id).toMatch(/^[\w-]{11}$/); expect(v.by).toBeTruthy(); }
+    expect(new Set(Object.values(VIDEOS).map(v => v.id)).size).toBe(Object.keys(VIDEOS).length);
+    expect(CLIPS.filter(c => !VIDEOS[c.id]).map(c => c.id)).toEqual(['dead-bug-legs']);
   });
 
   // pohyb bez jednej pevnej techniky ukážku nemá, a je to zámer
