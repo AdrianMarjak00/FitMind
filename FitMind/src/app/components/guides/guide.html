@@ -1,0 +1,82 @@
+@if (guide(); as g) {
+<section class="page" [attr.lang]="lang">
+  <div class="container">
+    <a class="back" [routerLink]="home"><mat-icon aria-hidden="true">arrow_back</mat-icon>{{ ui.all }}</a>
+    <header class="page-header">
+      <h1 class="title-lg">{{ g.title[lang] }}</h1>
+      <p class="subtitle">{{ g.lead[lang] }}</p>
+    </header>
+
+    <div class="layout">
+      <div class="figure"><app-guide-stage [guide]="g" [lang]="lang"></app-guide-stage></div>
+
+      <div class="text">
+        <h2>{{ ui.how }}</h2>
+        <ol class="points">
+          @for (p of g.points; track $index) {
+          <li>
+            <b class="num" aria-hidden="true">{{ $index + 1 }}</b>
+            <div>
+              <h3>{{ p.head[lang] }}</h3>
+              <p>{{ p.text[lang] }}
+                @for (id of p.src; track id) { <button type="button" class="cite" (click)="toSource(numberOf(id))" [attr.aria-label]="ui.source + ' ' + numberOf(id)">{{ numberOf(id) }}</button> }
+              </p>
+              @if (!p.src.length) { <small>{{ ui.habit }}</small> }
+            </div>
+          </li>
+          }
+        </ol>
+
+        @if (g.extra === 'run-plan') { <app-run-plan [lang]="lang"></app-run-plan> }
+        @if (g.extra === 'next-weight') { <app-next-weight [lang]="lang"></app-next-weight> }
+
+        <h2>{{ ui.quiz }}</h2>
+        <p class="lead">{{ ui.quizLead }}</p>
+        <ul class="claims">
+          @for (c of g.claims; track $index; let i = $index) {
+          @let mine = guesses()[i];
+          <li [class.is-open]="mine">
+            <h3>{{ c.claim[lang] }}</h3>
+            <div class="guess" role="group" [attr.aria-label]="c.claim[lang]">
+              @for (v of verdicts; track v) {
+              <button type="button" [attr.aria-disabled]="!!mine" [attr.aria-pressed]="mine === v" [class.right]="mine && v === c.verdict" [class.wrong]="mine === v && v !== c.verdict" (click)="guess(i, c, v)">{{ verdict(v) }}</button>
+              }
+            </div>
+            <div aria-live="polite">
+              @if (mine) {
+              <p class="why"><strong>{{ mine === c.verdict ? ui.hit : ui.miss }} {{ verdict(c.verdict) }}.</strong> {{ c.why[lang] }}
+                @for (id of c.src; track id) { <button type="button" class="cite" (click)="toSource(numberOf(id))" [attr.aria-label]="ui.source + ' ' + numberOf(id)">{{ numberOf(id) }}</button> }
+              </p>
+              }
+            </div>
+          </li>
+          }
+        </ul>
+
+        <aside class="stop">
+          <mat-icon aria-hidden="true">medical_services</mat-icon>
+          <div>
+            <h2>{{ ui.stop }}</h2>
+            <p>{{ g.stop[lang] }}
+              @for (id of g.stopSrc; track id) { <button type="button" class="cite" (click)="toSource(numberOf(id))" [attr.aria-label]="ui.source + ' ' + numberOf(id)">{{ numberOf(id) }}</button> }
+            </p>
+          </div>
+        </aside>
+
+        <h2>{{ ui.sources }}</h2>
+        <p class="lead">{{ ui.note }}</p>
+        <ol class="sources">
+          @for (s of sources(); track s.url) {
+          <li [attr.data-source]="$index + 1" [class.lit]="lit() === $index + 1">
+            <b aria-hidden="true">{{ $index + 1 }}</b>
+            <div><small>{{ kind(s) }}</small><a [href]="s.url" target="_blank" rel="noopener">{{ local(s.title) }}</a><span>{{ local(s.by) }}, {{ s.where }}</span></div>
+          </li>
+          }
+        </ol>
+
+        <a class="next" [routerLink]="[home, slug(next())]"><span>{{ ui.next }}<strong>{{ next().title[lang] }}</strong></span><mat-icon aria-hidden="true">arrow_forward</mat-icon></a>
+      </div>
+    </div>
+  </div>
+</section>
+}

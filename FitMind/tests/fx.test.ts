@@ -3,7 +3,7 @@ import { Sound, notes, pitch, play } from '../src/app/fx/sound';
 import { FOODS } from '../src/app/game/album';
 import { FACTS } from '../src/app/game/facts';
 
-const ALL: Sound[] = ['saved', 'found', 'task', 'level', 'right', 'miss', 'scoop', 'food'];
+const ALL: Sound[] = ['saved', 'found', 'task', 'level', 'right', 'miss', 'scoop', 'food', 'step'];
 
 describe('zvuky', () => {
   it('sú krátke a súčet hlasitostí nikdy neprebudí', () => {
