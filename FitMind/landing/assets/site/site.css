@@ -87,7 +87,10 @@ footer.closing .wrap :is(div, p, span, ul) { min-width: 0; overflow-wrap: anywhe
   .live { grid-template-columns: minmax(0, 1fr); }
   .live__day { padding: 20px; border-right: 0; border-bottom: 1px solid var(--line); }
   .live__sum b { font-size: 34px; }
-  .live__rows { display: none; }
+  /* na mobile len posledné tri zápisy, nech je vidieť, že sa naozaj zapisuje */
+  .live__rows { margin-top: 14px; }
+  .live__rows li { padding: 9px 0; }
+  .live__rows li:nth-child(n + 4) { display: none; }
   .live__talk { height: min(600px, 74svh); min-height: 430px; }
   .live__chat { padding: 20px 16px; }
   .live__foot { padding: 0 16px 16px; }
