@@ -53,7 +53,16 @@
         ]
       },
       {
-        "source": "/@(ukazka|login|register|complete-profile|dashboard|zbierka|piechart|sukromie|varim|hrniec|review|jedalnicek|training|ai-chat|settings|payment-success)",
+        "source": "/@(ukazka|login|register|complete-profile|dashboard|zbierka|piechart|sukromie|varim|cviky|hrniec|review|jedalnicek|training|ai-chat|settings|payment-success)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/en/exercises",
         "headers": [
           {
             "key": "Cache-Control",

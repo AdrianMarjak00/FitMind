@@ -1,0 +1,18 @@
+@use 'theme' as *;
+
+:host { display: flex; flex-direction: column; min-height: 0; max-height: inherit; }
+header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 8px 20px;
+  h2 { flex: 1; margin: 0; padding: 0; font-size: 1.25rem; &::before { display: none; } }
+}
+.close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: $surface-2; color: $ink; cursor: pointer; }
+mat-dialog-content { max-height: none !important; padding: 4px 20px calc(24px + env(safe-area-inset-bottom)) !important; }
+.versions {
+  display: flex; gap: 8px; margin: 0 -20px 12px; padding: 0 20px; overflow-x: auto; scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+  button {
+    flex: 1 0 auto; min-height: 52px; padding: 6px 16px; border: 1px solid $line-strong; border-radius: $radius-md; background: none; color: $ink-soft; font: inherit; font-size: $t-small; font-weight: 600; text-align: left; cursor: pointer;
+    small { display: block; color: $muted; font-size: $t-label; font-weight: 500; }
+    &.active { border-color: $primary; background: rgba($primary, 0.1); color: $ink; small { color: $primary; } }
+  }
+}

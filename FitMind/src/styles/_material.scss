@@ -140,6 +140,12 @@ body.has-bottom-nav .mat-mdc-snack-bar-container {
 .mat-mdc-button-base { --mat-button-text-label-text-color: #{$ink}; --mat-button-outlined-label-text-color: #{$ink}; --mat-button-outlined-outline-color: #{$line-strong}; }
 .mat-mdc-outlined-button.mat-primary:not(:disabled) { color: $ink; border-color: $line-strong; }
 
+// Ukážka cviku: na telefóne sa vysunie zdola cez celú šírku, na počítači okno
+.move-dialog .mat-mdc-dialog-surface { padding: 0; }
+@media (max-width: 640px) {
+  .cdk-overlay-pane.move-dialog { align-self: flex-end; width: 100vw !important; max-height: calc(100dvh - env(safe-area-inset-top) - 12px) !important; .mat-mdc-dialog-surface { border-radius: $radius-lg $radius-lg 0 0; border-width: 1px 0 0; } }
+}
+
 // Skener: na telefóne cez celú obrazovku, na počítači okno
 .scanner-dialog .mat-mdc-dialog-surface { padding: 0; overflow: hidden; }
 @media (max-width: 640px), (max-height: 660px) {

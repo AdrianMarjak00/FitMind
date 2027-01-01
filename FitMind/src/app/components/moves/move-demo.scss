@@ -1,0 +1,105 @@
+@use 'theme' as *;
+
+:host { display: block; color: $ink-soft; }
+button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid $line;
+  border-radius: $radius-lg;
+  background: radial-gradient(120% 90% at 50% 15%, #2a332e 0%, #1a1f1c 60%, #151917 100%);
+  transition: border-color $dur-fast $ease-out;
+  &.is-bad { border-color: rgba($danger, 0.7); }
+  canvas { display: block; width: 100%; height: clamp(210px, 38dvh, 360px); }
+}
+.breath, .view {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 12px;
+  border-radius: $radius-pill;
+  background: rgba($bg, 0.7);
+  color: $ink;
+  font-size: $t-label;
+  font-weight: 600;
+  &[data-b='out'] { color: $primary; }
+}
+.view { left: auto; right: 12px; color: $ink-soft; }
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+
+  .round { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: $primary; color: $primary-ink; mat-icon { color: inherit; } }
+  .pill { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid $line-strong; border-radius: $radius-pill; background: none; color: $ink-soft; font-size: $t-small; font-weight: 600; &.active { border-color: $primary; color: $primary; } }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    background: none;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    touch-action: pan-y;
+    &::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, $primary var(--at), $line-strong var(--at)); }
+    &::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border: 0; border-radius: 50%; background: $ink; }
+    &::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, $primary var(--at), $line-strong var(--at)); }
+    &::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: $ink; }
+  }
+}
+
+.switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 4px;
+  border-radius: $radius-md;
+  background: $surface-2;
+
+  button {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; border: 0; border-radius: $radius-sm; background: none; color: $ink-soft; font-weight: 600;
+    mat-icon { width: 20px; height: 20px; font-size: 20px; }
+    &.active { background: rgba($primary, 0.16); color: $primary; }
+    &.wrong.active { background: rgba($danger, 0.16); color: #ff8585; }
+  }
+}
+.bad-text { margin: 14px 0 0; padding: 14px 16px; border-radius: $radius-md; background: rgba($danger, 0.1); color: $ink; font-weight: 600; }
+
+.steps {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 12px;
+    width: 100%; min-height: 48px; padding: 10px 12px; border: 0; border-radius: $radius-md; background: none; color: $ink-soft; text-align: left; line-height: 1.45;
+    transition: background-color $dur-quick $ease-out, color $dur-quick $ease-out;
+    b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: $surface-2; color: $ink-soft; font-size: $t-label; }
+    &.active { background: rgba($primary, 0.1); color: $ink; b { background: $primary; color: $primary-ink; } }
+  }
+}
+
+.muscles {
+  display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid $line;
+  dt { color: $muted; font-size: $t-label; }
+  dd { margin: 2px 0 0; color: $ink; font-weight: 600; &.lit { color: $primary; } }
+}
+h3 { margin: 20px 0 8px; color: $ink; font-size: $t-body; font-weight: 600; }
+.wrongs {
+  margin: 0; padding: 0; list-style: none;
+  li { display: flex; gap: 10px; padding: 4px 0; line-height: 1.45; }
+  mat-icon { flex: none; width: 20px; height: 20px; color: #ff8585; font-size: 20px; }
+}
+.note { margin: 16px 0 0; color: $muted; font-size: $t-label; }
+
+// počítač a telefón na šírku: figurína vľavo nemá zabrať celé okno
+@media (max-height: 560px) { .stage canvas { height: 200px; } }

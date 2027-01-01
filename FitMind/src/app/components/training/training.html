@@ -28,6 +28,7 @@
         <button type="button" [class.active]="plan.daysPerWeek === option" [attr.aria-pressed]="plan.daysPerWeek === option" (click)="setDays(option)">{{ option }}×</button>
         }
       </div>
+      <p class="moves-link">Nevieš, ako na cvik? Ťukni pri ňom na <mat-icon aria-hidden="true">play_arrow</mat-icon> alebo si pozri <a routerLink="/cviky">všetky ukážky</a>.</p>
     </header>
 
     <div class="training-grid plan-grid" [class.is-four]="plan.days.length === 4">
@@ -45,11 +46,16 @@
         <mat-card-content>
           <div class="benefits-list">
             @for (item of day.items; track item.name) {
+            <div class="plan-row">
             <label class="benefit-item plan-item" [class.is-done]="item.done">
               <input type="checkbox" [checked]="item.done" (change)="tick(day.key, item.name, $any($event.target).checked)">
               <span>{{ item.name }}</span>
               <em>{{ item.detail }}</em>
             </label>
+            @if (item.clips.length) {
+            <button type="button" class="plan-show" (click)="show(item.clips)" [attr.aria-label]="'Ukážka: ' + item.name"><mat-icon aria-hidden="true">play_arrow</mat-icon></button>
+            }
+            </div>
             }
           </div>
 

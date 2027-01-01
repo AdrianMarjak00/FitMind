@@ -1,0 +1,30 @@
+<section class="page" [attr.lang]="lang">
+  <div class="container">
+    <header class="page-header">
+      <h1 class="title-lg">{{ ui.title }}</h1>
+      <p class="subtitle">{{ ui.lead }}</p>
+    </header>
+
+    <div class="filters">
+      <div role="group" [attr.aria-label]="ui.gear">
+        <button type="button" [class.active]="!gear()" [attr.aria-pressed]="!gear()" (click)="gear.set('')">{{ ui.all }}</button>
+        @for (g of gears; track g) { <button type="button" [class.active]="gear() === g" [attr.aria-pressed]="gear() === g" (click)="gear.set(g)">{{ gearName(g) }}</button> }
+      </div>
+      <div role="group" [attr.aria-label]="ui.area">
+        <button type="button" [class.active]="!area()" [attr.aria-pressed]="!area()" (click)="area.set('')">{{ ui.all }}</button>
+        @for (a of areas; track a) { <button type="button" [class.active]="area() === a" [attr.aria-pressed]="area() === a" (click)="area.set(a)">{{ areaName(a) }}</button> }
+      </div>
+    </div>
+
+    <ul class="moves">
+      @for (c of shown(); track c.id) {
+      <li><button type="button" (click)="open(c)">
+        <canvas [appMoveThumb]="c" aria-hidden="true"></canvas>
+        <mat-icon aria-hidden="true">play_arrow</mat-icon>
+        <strong>{{ name(c) }}</strong>
+        <small>{{ gearName(c.gear) }}</small>
+      </button></li>
+      } @empty { <li class="none">{{ ui.none }}</li> }
+    </ul>
+  </div>
+</section>
