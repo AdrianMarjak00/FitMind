@@ -41,7 +41,7 @@ export interface SidePose {
 /** Ruka spredu: odtiahnutie od tela (0 = visí, 90 = vodorovne, 180 = hore) a skrátenie kostí. */
 export interface FrontArm { u: number; l: number; uk?: number; lk?: number; }
 /** Póza spredu alebo zhora. */
-export interface FrontPose { c: P; axis: number; legs: number; spread?: number; arm: FrontArm; arm2?: FrontArm; }
+export interface FrontPose { c: P; axis: number; legs: number; spread?: number; /** sediaci: o koľko sú kolená širšie než boky; stehná mieria k divákovi */ sit?: number; arm: FrontArm; arm2?: FrontArm; }
 export type Pose = SidePose | FrontPose;
 
 export interface Leg { hip: P; knee: P; ankle: P; foot: number; }
@@ -123,6 +123,10 @@ function solveFront(p: FrontPose): Body {
   };
   const leg = (side: number): Leg => {
     const from = add(hip, dir(p.axis - 90 * side, 8)), way = p.legs + (p.spread ?? 3) * side;
+    if (p.sit !== undefined) {
+      const knee = add(from, [side * p.sit, -5]);
+      return { hip: from, knee, ankle: add(knee, [0, -BONE.shank + 4]), foot: 270 };
+    }
     const knee = add(from, dir(way, BONE.thigh));
     return { hip: from, knee, ankle: add(knee, dir(way, BONE.shank)), foot: way };
   };

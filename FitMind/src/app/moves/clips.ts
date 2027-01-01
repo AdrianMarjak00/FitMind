@@ -73,6 +73,19 @@ const SIDE_LOW: FrontPose = { c: [84, 22], axis: 38, legs: 187, spread: 1, arm: 
 const SIDE_TOP: FrontPose = { c: [82, 38], axis: 17, legs: 197, spread: 1, arm: { u: 90, l: 165, lk: 0.5 }, arm2: { u: 32, l: -50, uk: 0.95, lk: 0.8 } };
 const STAND: Omit<FrontPose, 'arm'> = { c: [0, 94], axis: 90, legs: 270, spread: 4 };
 
+// mŕtvy ťah zo zeme, činka nad stredom chodidla
+const DEAD_LOW: SidePose = { ankle: FEET, shin: 66, thigh: 161, torso: 26, head: -6, arm: { u: -100, l: -99 } };
+const DEAD_MID: SidePose = { ankle: FEET, shin: 84, thigh: 134, torso: 28, head: -6, arm: { u: -96, l: -95 } };
+const DEAD_TOP: SidePose = { ...hingeUp, arm: { u: -86, l: -85 } };
+const GOBLET: Limb = { grip: [-10, 19], k: 0.9 }, HANGING: Limb = { u: -91, l: -89 }, ON_PAD: Limb = { u: -84, l: 184, foot: 186 };
+// sed na stroji s operadlom
+const SEAT: SidePose = { hip: [0, 52], torso: 96, arm: { at: [8, 46] } };
+const SEAT_BACK: Prop[] = [{ t: 'box', x: -16, y: 34, w: 50, h: 7 }, { t: 'box', x: 4, y: 0, w: 7, h: 34, soft: true }, { t: 'line', a: [-16, 48], b: [-22, 104], w: 8 }];
+const SIT: FrontPose = { c: [0, 52], axis: 90, legs: 270, sit: 6, arm: { u: 16, l: 6, uk: 0.95, lk: 0.95 } };
+const SIT_BACK: Prop[] = [{ t: 'box', x: -16, y: 44, w: 32, h: 74, soft: true }, { t: 'box', x: -22, y: 34, w: 44, h: 8 }, { t: 'box', x: -4, y: 0, w: 8, h: 34, soft: true }];
+const ONE_ARM: SidePose = { hip: [0, 92], torso: 12, head: -4, leg: { at: [-14, 8] }, leg2: { u: -93, l: 182, foot: 184 }, arm: HANGING, arm2: { at: [50, 51], k: 0.89 } };
+const PREACH: SidePose = { hip: [0, 50], torso: 82, leg: { at: [32, 8] }, arm: HANGING };
+
 const clip = (id: string, gear: Gear, area: Area, main: Muscle[], also: Muscle[], keys: Key[], props: Prop[] = [], more: Partial<Clip> = {}): Clip =>
   ({ id, gear, area, main, also, keys, props, ...more });
 
@@ -208,7 +221,69 @@ export const CLIPS: Clip[] = [
   clip('shoulder-roll', 'body', 'mobility', ['upback', 'shoulders'], [], ([[0, 0], [5, 4], [0, 8], [-6, 4]] as P[]).map((sh, i): Key => ({ pose: on(UP, { sh }), hold: 0, move: 0.7, step: [0, 0, 1, 2][i], next: [0, 1, 2, 2][i] }))),
   clip('ankle', 'body', 'mobility', ['calves'], [],
     rep({ hip: [0, 53], torso: 90, leg: { u: -4, l: -28, foot: 76 }, leg2: { at: [40, 8] }, arm: { at: [14, 62] } }, { hip: [0, 53], torso: 90, leg: { u: -4, l: -28, foot: 6 }, leg2: { at: [40, 8] }, arm: { at: [14, 62] } }, { out: 1.2, back: 1.2 }),
-    [{ t: 'box', x: -20, y: 36, w: 42, h: 6 }, { t: 'box', x: -18, y: 0, w: 4, h: 36, soft: true }, { t: 'box', x: 16, y: 0, w: 4, h: 36, soft: true }, { t: 'box', x: -22, y: 42, w: 4, h: 44, soft: true }])
+    [{ t: 'box', x: -20, y: 36, w: 42, h: 6 }, { t: 'box', x: -18, y: 0, w: 4, h: 36, soft: true }, { t: 'box', x: 16, y: 0, w: 4, h: 36, soft: true }, { t: 'box', x: -22, y: 42, w: 4, h: 44, soft: true }]),
+  // === FITKO: ČINKY, KLADKY A STROJE ===
+  clip('deadlift', 'gym', 'glutes', ['glutes', 'hams', 'quads'], ['lowback', 'upback'], [
+    { pose: DEAD_LOW, hold: 0.7, move: 0.8, effort: true, step: 0, next: 1 }, { pose: DEAD_MID, hold: 0, move: 0.8, effort: true, step: 1, next: 1 },
+    { pose: DEAD_TOP, hold: 0.6, move: 0.9, step: 1, next: 2 }, { pose: DEAD_MID, hold: 0, move: 0.9, step: 2, next: 2 }], [{ t: 'bar', on: 'hand', r: 22 }],
+    { bad: [{ pose: on(DEAD_LOW, { curve: 12, head: 20 }), hold: 0.7, move: 0.9, effort: true, step: 0, next: 1 }, { pose: on(DEAD_MID, { curve: 13, head: 22 }), hold: 0.2, move: 0.9, effort: true, step: 1, next: 1 },
+      { pose: DEAD_TOP, hold: 0.4, move: 1.4, step: 1, next: 2 }] }),
+  clip('goblet', 'gym', 'legs', ['quads', 'glutes'], ['abs', 'hams'], rep(on(squatUp, { arm: GOBLET }), on(squatLow, { torso: 60, arm: GOBLET })), [{ t: 'dumbbell', tilt: 90, one: true }]),
+  clip('step-up', 'gym', 'legs', ['quads', 'glutes'], ['hams', 'calves'], [
+    { pose: { hip: [6, 92], torso: 82, leg: { at: [36, 44] }, leg2: { at: [0, 8] }, arm: HANGING }, hold: 0.6, move: 0.8, effort: true, step: 0, next: 1 },
+    { pose: { hip: [27, 119], torso: 82, leg: { at: [36, 44] }, leg2: { at: [-2, 44], foot: -34 }, arm: HANGING }, hold: 0, move: 0.5, effort: true, step: 1, next: 1 },
+    { pose: { hip: [36, 129], torso: 90, leg: { at: [36, 44] }, leg2: { at: [36, 44] }, arm: HANGING }, hold: 0.5, move: 0.7, step: 1, next: 2 },
+    { pose: { hip: [25, 117], torso: 82, leg: { at: [36, 44] }, leg2: { at: [-2, 44], foot: -34 }, arm: HANGING }, hold: 0, move: 0.9, step: 2, next: 2 }],
+    [{ t: 'box', x: 22, y: 0, w: 52, h: 36 }, { t: 'dumbbell' }]),
+  clip('leg-extension', 'gym', 'legs', ['quads'], [], rep(on(SEAT, { leg: { u: -2, l: -92, foot: -2 } }), on(SEAT, { leg: { u: -2, l: -8, foot: 82 } }), { first: true, hold: 0.7 }), [...SEAT_BACK, { t: 'roller', front: true }]),
+  clip('calf-seated', 'gym', 'legs', ['calves'], [],
+    rep({ hip: [0, 50], torso: 90, leg: { at: [36.5, 15], foot: 15 }, arm: { at: [34, 74] } }, { hip: [0, 50], torso: 90, leg: { at: [45.8, 29], foot: -35 }, arm: { at: [33, 84] } }, { first: true, hold: 0.9 }),
+    [{ t: 'box', x: -18, y: 32, w: 34, h: 7 }, { t: 'box', x: -4, y: 0, w: 6, h: 32, soft: true }, { t: 'box', x: 49, y: 0, w: 15, h: 12 }, { t: 'box', x: 69, y: 0, w: 6, h: 54, soft: true }, { t: 'knee' }]),
+  clip('abductor', 'gym', 'glutes', ['glutes'], [], rep({ ...SIT, sit: 2 }, { ...SIT, sit: 23 }, { first: true }), [...SIT_BACK, { t: 'knees', side: 1 }]),
+  clip('adductor', 'gym', 'legs', ['adductors'], [], rep({ ...SIT, sit: 23 }, { ...SIT, sit: 3 }, { first: true }), [...SIT_BACK, { t: 'knees', side: -1 }]),
+  clip('back-extension', 'gym', 'glutes', ['lowback', 'glutes'], ['hams'],
+    rep({ ankle: [0, 24], shin: 45, thigh: 45, torso: 45, foot: -45, arm: { grip: [-12, 14], k: 0.8 } }, { ankle: [0, 24], shin: 45, thigh: 45, torso: -42, foot: -45, arm: { grip: [-12, 14], k: 0.8 } }),
+    [{ t: 'line', a: [46, 50], b: [62, 66], w: 9 }, { t: 'line', a: [56, 56], b: [56, 3], w: 6, soft: true }, { t: 'line', a: [56, 20], b: [6, 6], w: 5, soft: true }, { t: 'line', a: [-10, 6], b: [20, 6], w: 5 }, { t: 'roller' }]),
+  clip('row-db', 'gym', 'back', ['lats', 'upback'], ['biceps'],
+    rep(on(ONE_ARM, { arm: { u: -90, l: -90 } }), on(ONE_ARM, { arm: { u: -208, l: -98 } }), { first: true }), [...BENCH(-44, 118, 48), { t: 'dumbbell', one: true }]),
+  clip('row-machine', 'gym', 'back', ['lats', 'upback'], ['biceps'],
+    rep({ hip: [0, 50], torso: 88, leg: { at: [34, 8] }, arm: { at: [58, 88] } }, { hip: [0, 50], torso: 90, leg: { at: [34, 8] }, arm: { at: [20, 80] } }, { first: true }),
+    [{ t: 'box', x: -18, y: 32, w: 34, h: 7 }, { t: 'box', x: -4, y: 0, w: 6, h: 32, soft: true }, { t: 'box', x: 16, y: 62, w: 7, h: 30 }, { t: 'line', a: [22, 74], b: [84, 74], w: 4, soft: true }, { t: 'box', x: 82, y: 0, w: 8, h: 164, soft: true }, { t: 'line', a: [39, 162], b: [84, 162], w: 5, soft: true }, { t: 'lever', from: [39, 162] }, { t: 'bar', on: 'hand', r: 3.4 }]),
+  clip('pull-up-assist', 'gym', 'back', ['lats', 'biceps'], ['upback'],
+    rep(on(HANG, { leg: ON_PAD }), { hip: [-5, 149], torso: 99, head: -4, leg: ON_PAD, arm: { at: [0, 211], k: 0.8 } }, { first: true }), [...HIGH_BAR, { t: 'knee', under: true }]),
+  clip('pulldown-straight', 'gym', 'back', ['lats'], ['abs'],
+    rep(on(UP, { torso: 68, thigh: 99, shin: 86, arm: { u: 34, l: 26 } }), on(UP, { torso: 72, thigh: 98, shin: 86, arm: { u: -92, l: -84 } }), { first: true }),
+    [{ t: 'box', x: 96, y: 0, w: 8, h: 216, soft: true }, { t: 'line', a: [78, 212], b: [98, 212], w: 5, soft: true }, { t: 'cable', from: [78, 208], to: 'hand' }, { t: 'bar', on: 'hand', r: 3.4 }]),
+  clip('shrug', 'gym', 'back', ['upback'], [], rep(on(UP, { arm: HANGING, sh: [0, 0] }), on(UP, { arm: HANGING, sh: [0, 11] }), { first: true, hold: 0.9 }), [{ t: 'dumbbell' }]),
+  clip('bench-db', 'gym', 'chest', ['chest', 'triceps'], ['shoulders'],
+    rep({ hip: [0, 53], torso: 180, leg: { at: [44, 8] }, arm: { at: [-47, 111] } }, { hip: [0, 53], torso: 180, leg: { at: [44, 8] }, arm: { at: [-37, 72], k: 0.85 } }), [...BENCH(-82, 92), { t: 'dumbbell' }]),
+  clip('chest-press', 'gym', 'chest', ['chest', 'triceps'], ['shoulders'],
+    rep(on(SEAT, { leg: { at: [40, 8] }, arm: { at: [16, 96], k: 0.85 } }), on(SEAT, { leg: { at: [40, 8] }, arm: { at: [50, 98] } }), { first: true }), [...SEAT_BACK, { t: 'line', a: [-22, 100], b: [-22, 168], w: 5, soft: true }, { t: 'line', a: [-22, 168], b: [33, 168], w: 5, soft: true }, { t: 'lever', from: [33, 168] }, { t: 'bar', on: 'hand', r: 3.4 }]),
+  clip('pec-deck', 'gym', 'chest', ['chest'], ['shoulders'],
+    rep({ ...SIT, sit: 8, arm: { u: 88, l: 94, uk: 0.98, lk: 0.85 } }, { ...SIT, sit: 8, arm: { u: 88, l: 90, uk: 0.3, lk: -0.55 } }, { first: true }), [...SIT_BACK, { t: 'bar', on: 'hand', r: 4, both: true }]),
+  clip('crossover', 'gym', 'chest', ['chest'], ['shoulders'],
+    rep({ ...STAND, arm: { u: 104, l: 112, uk: 1, lk: 1 } }, { ...STAND, arm: { u: 22, l: -24, uk: 0.85, lk: 0.9 } }, { first: true, out: 1.3, back: 2 }),
+    [{ t: 'box', x: -104, y: 0, w: 7, h: 210, soft: true }, { t: 'box', x: 97, y: 0, w: 7, h: 210, soft: true }, { t: 'cable', from: [97, 200], to: 'hand', both: true }]),
+  clip('dips-bars', 'body', 'chest', ['chest', 'triceps'], ['shoulders'],
+    rep({ hip: [-8, 119], torso: 78, leg: { u: -84, l: -124, foot: -60 }, arm: { at: [4, 110] } }, { hip: [-18, 97], torso: 62, leg: { u: -80, l: -126, foot: -60 }, arm: { at: [4, 110] } }),
+    [{ t: 'line', a: [-34, 106], b: [34, 106], w: 5 }, { t: 'box', x: -32, y: 0, w: 5, h: 104, soft: true }, { t: 'box', x: 28, y: 0, w: 5, h: 104, soft: true }]),
+  clip('shoulder-machine', 'gym', 'shoulders', ['shoulders', 'triceps'], [],
+    rep(on(SEAT, { leg: { at: [40, 8] }, arm: { at: [8, 112], k: 0.85 } }), on(SEAT, { leg: { at: [40, 8] }, arm: { at: [-1, 160] } }), { first: true }), [...SEAT_BACK, { t: 'box', x: -58, y: 0, w: 8, h: 140, soft: true }, { t: 'lever', from: [-54, 137] }, { t: 'bar', on: 'hand', r: 3.4 }]),
+  clip('reverse-fly', 'gym', 'shoulders', ['shoulders', 'upback'], [],
+    rep({ ...SIT, sit: 8, arm: { u: 80, l: 88, uk: 0.2, lk: 0.2 } }, { ...SIT, sit: 8, arm: { u: 87, l: 90, uk: 0.98, lk: 0.9 } }, { first: true }), [...SIT_BACK, { t: 'bar', on: 'hand', r: 4, both: true }]),
+  clip('preacher', 'gym', 'arms', ['biceps'], [],
+    rep(on(PREACH, { arm: { u: -44, l: -38 } }), on(PREACH, { arm: { u: -44, l: 84 } }), { first: true }),
+    [{ t: 'box', x: -18, y: 32, w: 34, h: 7 }, { t: 'box', x: -4, y: 0, w: 6, h: 32, soft: true }, { t: 'line', a: [17, 79], b: [38, 59], w: 8 }, { t: 'line', a: [30, 62], b: [30, 3], w: 6, soft: true }, { t: 'bar', on: 'hand', r: 11 }]),
+  clip('curl-cable', 'gym', 'arms', ['biceps'], [], rep(on(UP, { arm: curlArm(-58) }), on(UP, { arm: curlArm(58, -86) }), { first: true }),
+    [{ t: 'box', x: 66, y: 0, w: 8, h: 150, soft: true }, { t: 'cable', from: [64, 12], to: 'hand' }, { t: 'bar', on: 'hand', r: 3.4 }]),
+  clip('triceps-overhead', 'gym', 'arms', ['triceps'], [], rep(on(UP, { arm: { u: 86, l: 212 } }), on(UP, { arm: { u: 88, l: 92 } }), { first: true }), [{ t: 'dumbbell', tilt: 90, one: true }]),
+  clip('skull-crusher', 'gym', 'arms', ['triceps'], [],
+    rep({ hip: [0, 53], torso: 180, leg: { at: [44, 8] }, arm: { u: 94, l: 92 } }, { hip: [0, 53], torso: 180, leg: { at: [44, 8] }, arm: { u: 96, l: 184 } }), [...BENCH(-82, 92), { t: 'bar', on: 'hand', r: 10 }]),
+  clip('crunch-cable', 'gym', 'core', ['abs'], ['obliques'],
+    rep({ hip: [0, 51], torso: 72, head: 8, leg: KNEEL, arm: { grip: [20, 12], k: 0.8 } }, { hip: [0, 51], torso: 22, curve: 11, head: 34, leg: KNEEL, arm: { grip: [20, 12], k: 0.8 } }, { first: true }),
+    [{ t: 'box', x: 92, y: 0, w: 8, h: 196, soft: true }, { t: 'line', a: [62, 192], b: [94, 192], w: 5, soft: true }, { t: 'cable', from: [62, 188], to: 'hand' }]),
+  clip('knee-raise', 'body', 'core', ['abs'], ['quads'],
+    rep(on(HANG, { leg: { u: -88, l: -96, foot: -40 } }), { hip: [5, 104], torso: 96, curve: 5, leg: { u: 12, l: -84, foot: -10 }, arm: { at: [0, 211] } }, { first: true }), HIGH_BAR)
 ];
 
 /** Chôdza vo výpadoch: dva kroky, každý jednou nohou, telo putuje dopredu. */
@@ -228,5 +303,9 @@ function walk(): Key[] {
     { pose: pose([2 * S, 93], flat(2 * S), flat(2 * S)), hold: 0.02, move: 0, step: 0, next: 0 }
   ];
 }
+
+/** Poradie v prehľade: podľa časti tela, v nej tak, ako sú vyššie. */
+const AREAS: Area[] = ['legs', 'glutes', 'back', 'chest', 'shoulders', 'arms', 'core', 'mobility'];
+CLIPS.sort((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area));
 
 export const clipById = (id: string): Clip | undefined => CLIPS.find(c => c.id === id);

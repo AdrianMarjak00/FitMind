@@ -46,6 +46,14 @@ describe('technika', () => {
   it('mŕtvy ťah: činka ostáva pri nohách a chrbát je rovný', () => {
     for (const b of frames(clip('rdl').keys)) { expect(b.arm.hand[0]).toBeGreaterThan(3); expect(b.arm.hand[0]).toBeLessThan(18); expect(dist(b.mid, [(b.hip[0] + b.shoulder[0]) / 2, (b.hip[1] + b.shoulder[1]) / 2])).toBeLessThan(0.01); }
   });
+  it('mŕtvy ťah zo zeme: činka ide zvislo nad stredom chodidla, chrbát je rovný a boky nejdú hore skôr než ramená', () => {
+    const all = frames(clip('deadlift').keys), xs = all.map(b => b.arm.hand[0]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(10);
+    for (const b of all) { const sole = soleOf(b.leg); expect(b.arm.hand[0]).toBeGreaterThan(sole.heel[0]); expect(b.arm.hand[0]).toBeLessThan(sole.toe[0]); expect(b.shoulder[1]).toBeGreaterThan(b.hip[1]); expect(dist(b.mid, [(b.hip[0] + b.shoulder[0]) / 2, (b.hip[1] + b.shoulder[1]) / 2])).toBeLessThan(0.01); }
+  });
+  it('bicepsová a tricepsová izolácia: nadlaktie sa nehýbe', () => {
+    for (const id of ['preacher', 'curl-cable', 'skull-crusher', 'triceps-overhead']) { const at = frames(clip(id).keys).map(b => b.arm.elbow); for (const e of at) expect(dist(e, at[0]), id).toBeLessThan(6); }
+  });
   it('klik a plank: telo je priamka', () => {
     for (const id of ['push-up', 'plank', 'push-up-wall', 'row-body']) for (const b of frames(clip(id).keys)) expect(angle(b.leg.ankle, b.hip, b.shoulder)).toBeGreaterThan(178);
     expect(low('push-up').shoulder[1]).toBeLessThan(26);
