@@ -40,7 +40,12 @@ input[type='range'] {
 }
 
 .healthy { margin: 0 0 12px; color: $ink-soft; font-size: 0.9375rem; line-height: 1.4; }
-.ends { display: flex; justify-content: space-between; gap: 12px; color: $ink-soft; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.ends {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;
+  button { min-height: 44px; padding: 0 16px; border: 1px solid $line-strong; border-radius: $radius-pill; background: none; color: $ink-soft; font: inherit; font-size: 0.875rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+  button.on { border-color: $primary; color: $ink; }
+  button:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
+}
 .note { margin: 16px 0 0; max-width: 46ch; color: $muted; font-size: 0.875rem; line-height: 1.5; }
 
 // telefón: postava a čísla vedľa seba, posuvník pod nimi na celú šírku
