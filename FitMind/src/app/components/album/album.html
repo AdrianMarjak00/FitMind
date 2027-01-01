@@ -34,15 +34,15 @@
     </div>
 
     <div class="pages">
-      @for (page of pages; track page.id) {
+      @for (page of pages; track page.id; let row = $index) {
       <section [attr.aria-labelledby]="'page-' + page.id">
         <div class="page-top"><h2 [id]="'page-' + page.id">{{ page.name }}</h2><span>{{ count(page) }}</span></div>
         <ul>
-          @for (f of page.foods; track f.id) {
+          @for (f of page.foods; track f.id; let at = $index) {
           <li>
             <button type="button" [class.found]="game.state().found[f.id]" [class.skipped]="game.state().skip[f.id] && !game.state().found[f.id]"
               [class.is-new]="game.fresh().has(f.id)" [attr.aria-expanded]="open() === f.id" [attr.aria-controls]="'info-' + page.id"
-              (click)="open.set(open() === f.id ? '' : f.id)">
+              [class.is-tapped]="tapped() === f.id" (click)="tap(f, row, at)">
               <app-food-pic [food]="f.id"></app-food-pic>
               <span class="name">{{ f.name }}<span class="cdk-visually-hidden">, {{ stateOf(f) }}</span></span>
             </button>
@@ -52,7 +52,7 @@
         <div class="info" role="status" [id]="'info-' + page.id">
           @if (chosen(page); as f) {
           @if (game.state().found[f.id]; as day) {
-          <p><b>{{ f.name }}</b> máš v zbierke od {{ dayText(day) }}.</p>
+          <p><b>{{ f.name }}</b> máš v zbierke od {{ dayText(day) }}. {{ facts[f.id] }}</p>
           } @else if (game.state().skip[f.id]) {
           <p><b>{{ f.name }}</b> neješ, do zbierky sa ti neráta.</p>
           <button type="button" class="btn" (click)="game.setSkip(f.id, false)">Vrátiť do zbierky</button>
@@ -73,6 +73,7 @@
         <li>{{ gain.food }} bodov za nové jedlo v zbierke.</li>
         <li>{{ gain.task }} bodov za splnenú týždennú úlohu. Nové úlohy prídu v pondelok.</li>
         <li>Vynechaný deň nič neuberie.</li>
+        <li>Ťukni na obrázok, ktorý už máš. Dozvieš sa o jedle niečo nové a každé hrá iný tón.</li>
       </ul>
       @if (!game.state().off) { <button type="button" class="btn" (click)="game.setOff(true)">Vypnúť zbierku</button> }
     </section>

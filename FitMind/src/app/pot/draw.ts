@@ -1,4 +1,5 @@
 // Kresby: hrniec v reze a tanier zhora. Kreslia sa zo skutočného zloženia, pohyb rieši CSS (pot.css).
+import { calm } from '../fx/burst';
 import { groups, Pot } from './core';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -21,6 +22,8 @@ export class PotDrawing implements Drawing {
   readonly el: SVGSVGElement;
   private layers = new Map<Layer, SVGGElement>();
   private marks: SVGGElement;
+  private bubbles: SVGCircleElement[];
+  private left = -1;
 
   constructor(label: string) {
     const id = `pt${++serial}`;
@@ -33,11 +36,12 @@ export class PotDrawing implements Drawing {
       <defs><clipPath id="${id}c"><path d="M46 40h268v166a38 38 0 0 1-38 38H84a38 38 0 0 1-38-38z"/></clipPath>${patterns(id)}</defs>
       <path class="pt-pot__handle" d="M38 74H22a13 13 0 0 0-13 13v12a13 13 0 0 0 13 13h16M322 74h16a13 13 0 0 1 13 13v12a13 13 0 0 1-13 13h-16"/>
       <path class="pt-pot__body" d="M38 30h284v176a46 46 0 0 1-46 46H84a46 46 0 0 1-46-46z"/>
-      <g clip-path="url(#${id}c)">${ORDER.map(k => `<g class="pt-layer pt-fill-${k}" data-k="${k}"><path d="${wave}"/>${'mvsf'.includes(k) ? `<rect class="pt-bits" x="40" y="16" width="280" height="250" fill="url(#${id}${k})"/>` : ''}</g>`).join('')}</g>
+      <g clip-path="url(#${id}c)">${ORDER.map(k => `<g class="pt-layer pt-fill-${k}" data-k="${k}"><path d="${wave}"/>${'mvsf'.includes(k) ? `<rect class="pt-bits" x="40" y="16" width="280" height="250" fill="url(#${id}${k})"/>` : ''}</g>`).join('')}<g class="pt-bubbles">${[84, 128, 176, 226, 274].map((x, i) => `<circle cx="${x}" cy="262" r="${[7, 4, 8, 5, 6][i]}"/>`).join('')}</g></g>
       <g class="pt-marks"></g>
       <path class="pt-pot__rim" d="M28 30h304"/>`;
     for (const g of this.el.querySelectorAll<SVGGElement>('.pt-layer')) this.layers.set(g.dataset['k'] as Layer, g);
     this.marks = this.el.querySelector<SVGGElement>('.pt-marks')!;
+    this.bubbles = [...this.el.querySelectorAll<SVGCircleElement>('.pt-bubbles circle')];
   }
 
   /** left = aká časť hrnca ostala po nabratí (1 = plný). parts = čiarky po dieloch, 0 ich skryje. */
@@ -52,6 +56,11 @@ export class PotDrawing implements Drawing {
       el.style.transform = `translateY(${(h > 0.5 ? y - 7 : 250).toFixed(1)}px)`;
       y += h;
     }
+    // po každom nabratí hrniec zabuble; pri prvom kreslení je v pokoji
+    if (this.left >= 0 && this.left !== left && full * left > 24 && !calm()) this.bubbles.forEach((b, i) => b.animate?.(
+      [{ transform: 'none', opacity: 0 }, { opacity: 0.5, offset: 0.25 }, { transform: `translateY(${-full * left - 12}px)`, opacity: 0 }],
+      { duration: 620 + i % 3 * 160, delay: i * 70, easing: 'ease-in' }));
+    this.left = left;
     const n = parts >= 2 && parts <= 24 ? Math.floor(parts) : 0;
     this.marks.innerHTML = Array.from({ length: n }, (_, i) => `<path d="M46 ${(244 - full * (i + 1) / parts).toFixed(1)}h${(i + 1) % 5 ? 9 : 16}"/>`).join('');
   }
@@ -60,6 +69,7 @@ export class PotDrawing implements Drawing {
 export class PlateDrawing implements Drawing {
   readonly el: SVGSVGElement;
   private food: SVGGElement;
+  private share = -1;
   private id = `pl${++serial}`;
 
   constructor(label: string) {
@@ -85,5 +95,9 @@ export class PlateDrawing implements Drawing {
       a = b;
     }
     this.food.innerHTML = out;
+    // naberačka dopadne: jedlo sa na tanieri trochu rozpľasne
+    if (this.share >= 0 && share > this.share && !calm()) this.food.animate?.(
+      [{ transform: 'scale(.9)' }, { transform: 'scale(1.05)', offset: 0.45 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
+    this.share = share;
   }
 }

@@ -114,4 +114,10 @@ p { margin: 0; line-height: 1.5; }
 
 .is-new app-food-pic { animation: food-in 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 @keyframes food-in { from { transform: scale(0.3) rotate(-16deg); } }
-@media (prefers-reduced-motion: reduce) { .is-new app-food-pic { animation: none; } .bar i { transition: none; } }
+.is-tapped app-food-pic { animation: food-hop 480ms both; }
+@keyframes food-hop {
+  25% { transform: scale(1.14, 0.84); }
+  55% { transform: translateY(-9px) rotate(-7deg) scale(0.95, 1.08); }
+  80% { transform: rotate(4deg) scale(1.03, 0.98); }
+}
+@media (prefers-reduced-motion: reduce) { .is-tapped app-food-pic, .is-new app-food-pic { animation: none; } .bar i { transition: none; } }
