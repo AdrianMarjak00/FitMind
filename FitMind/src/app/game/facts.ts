@@ -31,7 +31,7 @@ export const FACTS: Record<string, string> = {
   chlieb: 'Kvások je živý: cesto v ňom kypria divé kvasinky a baktérie.',
   vlocky: 'Vločky sú celé zrná ovsa, ktoré niekto naparil a vyvalcoval.',
   pohanka: 'Pohánka nie je obilnina. Bližšie má k rebarbore a šťavelu.',
-  halusky: 'Slovo bryndza prišlo s valaskými pastiermi. Po rumunsky brânză znamená syr.',
+  halusky: 'Bryndzu k haluškám pomenovali valaskí pastieri. Po rumunsky brânză znamená syr.',
   kapustnica: 'Kyslá kapusta vydrží celú zimu vďaka mliečnemu kvaseniu, ocot netreba.',
   gulas: 'Maďarské slovo gulyás znamená pastier dobytka. Guláš si varili v kotlíku.',
   lokse: 'Lokše sa robia zo zemiakového cesta a pečú nasucho, bez tuku.',

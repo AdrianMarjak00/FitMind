@@ -41,7 +41,8 @@ export class GameTasks {
     effect(() => {
       const tasks = this.tasks(), done = tasks.filter(t => t.done && this.open?.includes(t.id)).map(t => t.id);
       this.open = tasks.filter(t => !t.done).map(t => t.id);
-      if (done.length) untracked(() => this.just.update(set => new Set([...set, ...done])));
+      // zmazaný zápis môže úlohu znova otvoriť, značka sa jej vtedy vezme
+      untracked(() => this.just.update(set => new Set([...[...set].filter(id => !this.open!.includes(id)), ...done])));
     });
   }
 }
