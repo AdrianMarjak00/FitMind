@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Title } from '@angular/platform-browser';
 import { MatIconModule } from '@angular/material/icon';
 import { ALBUM, Food, Page } from '../../game/album';
+import { FACTS } from '../../game/facts';
+import { play } from '../../fx/sound';
 import { POINTS } from '../../game/game';
 import { GameService } from '../../services/game.service';
 import { FoodPic } from '../../Shared/food-pic/food-pic';
@@ -20,11 +22,23 @@ export class AlbumComponent {
   protected game = inject(GameService);
   protected readonly pages = ALBUM;
   protected readonly gain = POINTS;
+  protected readonly facts = FACTS;
   protected open = signal('');
+  /** Obrázok, na ktorý sa práve ťuklo. */
+  protected tapped = signal('');
 
   constructor() {
     inject(Title).setTitle('Zbierka jedál | FitMind');
     void this.game.start();
+  }
+
+  /** Nájdené jedlo sa pohne a zahrá svoj tón; šesť obrázkov v rade je stupnica. */
+  protected tap(f: Food, page: number, at: number): void {
+    this.open.update(id => id === f.id ? '' : f.id);
+    if (!this.game.state().found[f.id]) return;
+    play('food', page + at);
+    this.tapped.set('');
+    requestAnimationFrame(() => this.tapped.set(f.id));
   }
 
   protected chosen(page: Page): Food | undefined { return page.foods.find(f => f.id === this.open()); }

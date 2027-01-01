@@ -1,0 +1,65 @@
+@use 'theme' as *;
+
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  pointer-events: none;
+}
+
+.card {
+  display: grid;
+  justify-items: center;
+  box-sizing: border-box;
+  width: min(100%, 340px);
+  padding: 28px 24px 24px;
+  border: 1px solid $line-strong;
+  border-radius: $radius-lg;
+  background: $surface-2;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+  text-align: center;
+  animation: card-in 320ms $ease-out both;
+}
+b { margin-top: 18px; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+p { margin: 10px 0 0; color: $ink-soft; font-size: 1rem; line-height: 1.45; text-wrap: pretty; }
+.done { display: flex; gap: 8px; align-items: flex-start; color: $ink; text-align: left; mat-icon { flex: none; color: $primary; } }
+.level { color: $primary; font-weight: 600; }
+b + .level { margin-top: 2px; }
+
+// prázdne miesto v zbierke, do ktorého sa obrázok vlepí
+.slots { display: flex; gap: 10px; justify-content: center; }
+.slot {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 132px;
+  aspect-ratio: 1;
+  border: 2px dashed $line-strong;
+  border-radius: 24px;
+  background: $surface;
+  &:not(:only-child) { width: 86px; border-radius: 18px; }
+  app-food-pic { width: 74%; animation: stick 520ms calc(160ms + var(--i) * 110ms) both; }
+}
+.stamp {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: $primary;
+  animation: stick 520ms 120ms both;
+  mat-icon { width: 56px; height: 56px; font-size: 56px; color: $primary-ink; }
+}
+
+@keyframes card-in { from { opacity: 0; transform: translateY(20px) scale(0.96); } }
+// priletí zhora ako nálepka, pritlačí sa a narovná
+@keyframes stick {
+  0% { opacity: 0; transform: translateY(-46px) rotate(-22deg) scale(1.9); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  45% { opacity: 1; transform: translateY(0) rotate(5deg) scale(1.12, 0.84); animation-timing-function: $ease-out; }
+  72% { transform: rotate(-3deg) scale(0.95, 1.07); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .card, .slot app-food-pic, .stamp { animation: none; } }

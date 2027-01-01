@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { EntryType } from '../ai/context';
 import { GameEntry, GamePatch, News, advance, album, daysToRead, emptyState, level, newsText, points, readState, retract, toGameEntry, weekTasks } from '../game/game';
+import { play } from '../fx/sound';
 import { DiaryChange, FitDataService } from './fit-data.service';
 
 const none = (): News => ({ foods: [], tasks: [], level: '' });
@@ -27,6 +28,9 @@ export class GameService {
   /** Jedlá nájdené od otvorenia appky, na obrazovke dostanú značku. */
   readonly fresh = signal<ReadonlySet<string>>(new Set());
 
+  /** Čo sa práve oslavuje (Shared/party). */
+  readonly party = signal<News | null>(null);
+
   readonly tasks = computed(() => weekTasks(this.state(), this.entries(), this.now()));
   readonly points = computed(() => points(this.state()));
   readonly level = computed(() => level(this.points()));
@@ -44,6 +48,7 @@ export class GameService {
       this.entries.set([]);
       this.state.set(emptyState());
       this.fresh.set(new Set());
+      this.party.set(null);
       this.status.set('loading');
     }
     this.now.set(new Date());
@@ -106,17 +111,20 @@ export class GameService {
     this.news = { foods: [...old.foods, ...news.foods], tasks: [...old.tasks, ...news.tasks], level: news.level || old.level };
   }
 
-  /** Novinky od posledného zápisu; druhé volanie už vráti prázdne. */
+  /** Volá sa po uložení zápisu: ozve sa a novinky ukáže oslava. Vráti ich aj ako text, druhé volanie už prázdny. */
   takeNews(): string {
-    const news = newsText(this.news);
+    const news = this.news, text = newsText(news);
     this.news = none();
-    return news;
+    if (text) this.party.set(news);
+    play(news.level ? 'level' : news.foods.length ? 'found' : news.tasks.length ? 'task' : 'saved');
+    return text;
   }
 
   /** Zápis hneď po otvorení appky: chvíľu počká, kým sa zbierka načíta, potvrdenie však nezdrží. */
   soon(): Promise<unknown> { return Promise.race([this.start(), new Promise(r => setTimeout(r, 1200))]); }
 
-  withNews(message: string): string { return [message, this.takeNews()].filter(Boolean).join(' '); }
+  /** Potvrdenie zápisu. Novinky v ňom nie sú, tie ukáže a prečíta oslava. */
+  withNews(message: string): string { this.takeNews(); return message; }
 
   setOff(off: boolean): void {
     this.state.update(s => ({ ...s, off }));

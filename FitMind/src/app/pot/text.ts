@@ -81,7 +81,7 @@ const sk = {
   about: 'asi', protein: 'Bielkoviny', carbs: 'Sacharidy', fats: 'Tuky',
   estimateNote: 'Je to odhad z kuchárových surovín, nie laboratórne meranie.',
   partialNote: 'Kuchár pridal aj niečo, čo sa nedalo zrátať. Skutočné číslo je vyššie.',
-  showNumbers: 'Ukázať čísla', hideNumbers: 'Bez čísel',
+  showNumbers: 'Ukázať čísla', hideNumbers: 'Bez čísel', soundOn: 'Zapnúť zvuky', soundOff: 'Vypnúť zvuky',
   hands: (h: Hands) => [
     h.palm && ['m', count(h.palm, 'dlaň', 'dlane', 'dlaní', 'dlane'), 'mäsa, rýb alebo vajec'],
     h.veg && ['v', count(h.veg, 'hrsť', 'hrste', 'hrstí', 'hrste'), 'zeleniny'],
@@ -161,7 +161,7 @@ const en: typeof sk = {
   about: 'about', protein: 'Protein', carbs: 'Carbs', fats: 'Fat',
   estimateNote: 'This is an estimate from the cook’s ingredients, not a lab measurement.',
   partialNote: 'The cook added something that couldn’t be counted. The real number is higher.',
-  showNumbers: 'Show numbers', hideNumbers: 'Hide numbers',
+  showNumbers: 'Show numbers', hideNumbers: 'Hide numbers', soundOn: 'Turn sounds on', soundOff: 'Turn sounds off',
   hands: h => [
     h.palm && ['m', countEn(h.palm, 'palm', 'palms'), 'of meat, fish or eggs'],
     h.veg && ['v', countEn(h.veg, 'handful', 'handfuls'), 'of vegetables'],

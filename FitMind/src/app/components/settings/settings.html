@@ -227,6 +227,16 @@
           <a routerLink="/zbierka">Otvoriť zbierku</a></p>
       </section>
 
+      <section class="account-data" aria-labelledby="sound-h">
+        <h3 id="sound-h">Zvuky</h3>
+        <p>{{ sound.on() ? 'Appka sa krátko ozve, keď niečo zapíšeš alebo nájdeš do zbierky.' : 'Zvuky máš vypnuté.' }} Platí to pre toto zariadenie.</p>
+        <div class="account-data__actions">
+          <button mat-stroked-button type="button" (click)="sound.toggle()">
+            <mat-icon>{{ sound.on() ? 'volume_off' : 'volume_up' }}</mat-icon> {{ sound.on() ? 'Vypnúť zvuky' : 'Zapnúť zvuky' }}
+          </button>
+        </div>
+      </section>
+
       <app-install-card></app-install-card>
 
       <section class="account-data" aria-labelledby="data-h">
