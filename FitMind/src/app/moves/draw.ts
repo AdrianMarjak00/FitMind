@@ -180,7 +180,7 @@ export function boundsOf(scene: Scene): [number, number, number, number] {
     for (const a of [b.arm, b.arm2]) { see(add(a.elbow, dx), 6); see(add(a.hand, dx), 8); }
     for (const p of scene.props || []) {
       if (p.t === 'bar') see(barAt(p, b), p.r);
-      if (p.t === 'load') { const o = loadAt(p, b); see(o, 1); see(add(o, [p.w, p.h]), 1); }
+      if (p.t === 'load') { const o = add(loadAt(p, b), dx); see(o, 1); see(add(o, [p.w, p.h]), 1); }
     }
   }
   for (const p of scene.props || []) {

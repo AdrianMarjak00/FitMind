@@ -233,10 +233,12 @@ export const RUN_PLAN: number[][][] = [
   [[25]], [[28]], [[30]]
 ];
 
-/** Ďalšia váha podľa ACSM: o 2–10 % viac, ale až keď človek zvládne aspoň o jedno opakovanie nad plán. Zaokrúhlené na pol kila. */
-export function nextWeight(kg: number, goal: number, done: number): { from: number; to: number } | 'same' {
+/** Ďalšia váha podľa ACSM: o 2–10 % viac, ale až keď človek zvládne aspoň o jedno opakovanie nad plán. Zaokrúhlené na pol kila;
+ * pri ľahkých činkách je aj to priveľa, vtedy radšej pridať opakovania (`reps`). */
+export function nextWeight(kg: number, goal: number, done: number): { from: number; to: number } | 'same' | 'reps' {
   if (done <= goal) return 'same';
   const half = (x: number, up: boolean) => (up ? Math.ceil : Math.floor)(x * 2 - (up ? 1e-6 : -1e-6)) / 2;
   const from = half(kg * 1.02, true);
-  return { from, to: Math.max(from, half(kg * 1.1, false)) };
+  const to = half(kg * 1.1, false);
+  return from > to ? 'reps' : { from, to };
 }

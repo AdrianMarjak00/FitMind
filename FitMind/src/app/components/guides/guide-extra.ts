@@ -52,9 +52,10 @@ export class RunPlan {
       <label>{{ t.done }}<input type="number" inputmode="numeric" min="0" max="50" [value]="done()" (input)="done.set(+$any($event.target).value)"></label>
     </div>
     <p class="answer" aria-live="polite">
-      @if (next(); as n) {
+      @let n = next();
+      @if (!n) { {{ t.fill }} } @else if (n === 'same') { {{ t.same }} } @else if (n === 'reps') { {{ t.reps }} } @else {
       {{ t.add }} <b>{{ num(n.from) }}@if (n.to > n.from) {&nbsp;–&nbsp;{{ num(n.to) }}}{{ lang() === 'sk' ? ' kg' : '' }}</b>. {{ t.addNote }}
-      } @else { {{ t.same }} }
+      }
     </p>
   `,
   styleUrl: './guide-extra.scss',
@@ -66,6 +67,6 @@ export class NextWeight {
   protected readonly kg = signal(40);
   protected readonly goal = signal(12);
   protected readonly done = signal(13);
-  protected readonly next = computed(() => { const n = this.kg() > 0 && this.goal() > 0 ? nextWeight(this.kg(), this.goal(), this.done()) : 'same'; return n === 'same' ? null : n; });
+  protected readonly next = computed(() => this.kg() > 0 && this.goal() > 0 && this.done() > 0 ? nextWeight(this.kg(), this.goal(), this.done()) : null);
   protected num(n: number): string { return show(n, this.lang()); }
 }

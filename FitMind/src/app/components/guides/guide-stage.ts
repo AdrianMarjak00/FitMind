@@ -71,11 +71,12 @@ export class GuideStage implements OnDestroy {
   private last = 0;
   private frame = 0;
   private foot = 0;
+  private borrowed = false;
   private size?: ResizeObserver;
 
   constructor() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) this.playing.set(false);
-    effect(() => { this.guide(); untracked(() => { this.index.set(0); this.sound.set(false); }); });
+    effect(() => { this.guide(); untracked(() => { this.index.set(0); this.giveBack(); this.sound.set(false); }); });
     effect(() => { const start = this.view().tempo?.start; untracked(() => { this.phase = 0; this.foot = 0; if (start) this.cadence.set(start); }); });
     effect(() => { this.scene(); untracked(() => this.paint()); });
     afterNextRender(() => this.zone.runOutsideAngular(() => {
@@ -91,13 +92,17 @@ export class GuideStage implements OnDestroy {
     }));
   }
 
-  ngOnDestroy(): void { cancelAnimationFrame(this.frame); this.size?.disconnect(); }
+  ngOnDestroy(): void { cancelAnimationFrame(this.frame); this.size?.disconnect(); this.giveBack(); }
 
   protected toggleSound(): void {
     const on = !this.sound();
-    if (on && !soundOn()) setSound(true);
+    if (on && !soundOn()) { this.borrowed = true; setSound(true); }
+    if (!on) this.giveBack();
     this.sound.set(on);
   }
+
+  /** Kto má zvuky appky vypnuté, tomu po krokoch ostanú vypnuté. */
+  private giveBack(): void { if (this.borrowed) { this.borrowed = false; setSound(false); } }
 
   private paint(): void {
     let el: HTMLCanvasElement;

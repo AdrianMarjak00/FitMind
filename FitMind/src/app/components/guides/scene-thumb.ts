@@ -15,7 +15,7 @@ export class SceneThumb {
     const draw = (time: number) => {
       const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), c = el.getContext('2d'), scene = this.scene();
       if (!c || !w) return;
-      if (el.width !== Math.round(w * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); }
+      if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); }
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawScene(c, scene, time % lengthOf(scene.keys), { w, h, bounds: boundsOf(scene) });
     };

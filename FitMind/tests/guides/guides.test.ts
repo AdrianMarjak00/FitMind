@@ -46,6 +46,7 @@ describe('čísla', () => {
     expect(nextWeight(40, 12, 12)).toBe('same');
     expect(nextWeight(40, 12, 13)).toEqual({ from: 41, to: 44 });
     expect(nextWeight(100, 8, 10)).toEqual({ from: 102, to: 110 });
+    for (let kg = 0.5; kg < 60; kg += 0.5) { const n = nextWeight(kg, 8, 9); if (typeof n === 'object') { expect(n.from, `${kg}`).toBeGreaterThanOrEqual(kg * 1.02 - 1e-9); expect(n.to, `${kg}`).toBeLessThanOrEqual(kg * 1.1 + 1e-9); } else expect(kg).toBeLessThan(5); }
   });
 });
 
