@@ -3,7 +3,7 @@ import localeSk from '@angular/common/locales/sk';
 import { ApplicationConfig, LOCALE_ID, isDevMode, provideZoneChangeDetection } from '@angular/core';
 import { provideServiceWorker } from '@angular/service-worker';
 // Pridaný import withInMemoryScrolling
-import { PreloadAllModules, provideRouter, withInMemoryScrolling, withPreloading } from '@angular/router'; 
+import { PreloadAllModules, provideRouter, withInMemoryScrolling, withNavigationErrorHandler, withPreloading } from '@angular/router'; 
 import { routes } from './app.routes';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './interceptors/auth.interceptor';
@@ -12,6 +12,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideFirebaseApp, initializeApp, getApp } from '@angular/fire/app';
 import { provideAuth, getAuth, initializeAuth, indexedDBLocalPersistence } from '@angular/fire/auth';
 import { isNativeApp } from './services/native';
+import { reloadIfStale } from './services/stale';
 import { provideFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from '@angular/fire/firestore';
 
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
@@ -39,7 +40,8 @@ export const appConfig: ApplicationConfig = {
         scrollPositionRestoration: 'enabled',
         anchorScrolling: 'enabled'
       }),
-      withPreloading(PreloadAllModules)
+      withPreloading(PreloadAllModules),
+      withNavigationErrorHandler(e => { reloadIfStale(e.error, e.url, { now: Date.now(), online: navigator.onLine, store: sessionStorage, go: url => location.assign(url) }); })
     ),
     provideHttpClient(
       withInterceptors([authInterceptor])

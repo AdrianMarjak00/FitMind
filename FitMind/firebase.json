@@ -11,7 +11,7 @@
     ],
     "rewrites": [
       {
-        "source": "**",
+        "source": "!/**/*.@(js|css)",
         "destination": "/app.html"
       }
     ],
@@ -45,6 +45,15 @@
       },
       {
         "source": "/@(index.html|app.html|ngsw.json|ngsw-worker.js|manifest.webmanifest)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/@(ukazka|login|register|complete-profile|dashboard|zbierka|piechart|sukromie|varim|hrniec|review|jedalnicek|training|ai-chat|settings|payment-success)",
         "headers": [
           {
             "key": "Cache-Control",

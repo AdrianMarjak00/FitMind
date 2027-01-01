@@ -36,7 +36,7 @@
         </button>
       }
 
-      <button type="button" class="icon-btn mobile-menu-btn" [class.hide-with-bottom-nav]="currentUser()" (click)="toggleMobileMenu()"
+      <button type="button" class="icon-btn mobile-menu-btn" (click)="toggleMobileMenu()"
         [attr.aria-label]="isMobileMenuOpen() ? 'Zavrieť menu' : 'Otvoriť menu'" [attr.aria-expanded]="isMobileMenuOpen()">
         <mat-icon>{{ isMobileMenuOpen() ? 'close' : 'menu' }}</mat-icon>
       </button>
@@ -55,6 +55,8 @@
       </div>
       
       <div class="mobile-links">
+        <!-- prihlásený má hlavné obrazovky v spodnej lište, tu je to, čo sa do nej nezmestí -->
+        @if (!currentUser()) {
         @if (!inApp()) {
         <a href="/">
           <mat-icon>home</mat-icon> Domov
@@ -66,24 +68,31 @@
         <a routerLink="/training" routerLinkActive="active-link" (click)="toggleMobileMenu()">
           <mat-icon>fitness_center</mat-icon> Tréningy
         </a>
+        }
         <a routerLink="/varim" routerLinkActive="active-link" (click)="toggleMobileMenu()">
           <mat-icon>soup_kitchen</mat-icon> Rozdeliť hrniec
         </a>
         
         @if (currentUser()) {
-          <div class="menu-divider"></div>
-          <a routerLink="/dashboard" routerLinkActive="active-link" (click)="toggleMobileMenu()">
-            <mat-icon>dashboard</mat-icon> Prehľad
-          </a>
-          <a routerLink="/ai-chat" routerLinkActive="active-link" (click)="toggleMobileMenu()">
-            <mat-icon>chat</mat-icon> Tréner
-          </a>
           <a routerLink="/zbierka" routerLinkActive="active-link" (click)="toggleMobileMenu()">
             <mat-icon>grid_view</mat-icon> Zbierka
           </a>
           <a routerLink="/settings" routerLinkActive="active-link" (click)="toggleMobileMenu()">
             <mat-icon>settings</mat-icon> Moje nastavenia
           </a>
+          <a routerLink="/review" routerLinkActive="active-link" (click)="toggleMobileMenu()">
+            <mat-icon>star</mat-icon> Recenzie
+          </a>
+          <a href="/sukromie">
+            <mat-icon>shield</mat-icon> Ochrana súkromia
+          </a>
+          <a href="mailto:fitmind.supp@gmail.com">
+            <mat-icon>mail</mat-icon> Napíš nám
+          </a>
+          <div class="menu-divider"></div>
+          <button type="button" (click)="logout()">
+            <mat-icon>logout</mat-icon> Odhlásiť sa
+          </button>
         }
 
         @if (!currentUser()) {
