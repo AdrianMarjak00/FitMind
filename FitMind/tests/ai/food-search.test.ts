@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fromOpenFoodFacts, productCode, validGtin } from '../../src/app/ai/barcode';
 import { loadCatalog } from '../../src/app/ai/food-catalog';
 import { entryName, portionOf, searchFoods } from '../../src/app/ai/food-search';
-import { STEPS, nearest, place, widthAt } from '../../src/app/figure/body';
+import { STEPS, halfWidth, place } from '../../src/app/figure/body';
 
 beforeAll(() => { loadCatalog(JSON.parse(readFileSync('public/data/foods.json', 'utf8'))); });
 
@@ -67,6 +67,7 @@ describe('hľadanie počas písania', () => {
 });
 
 describe('postava', () => {
+  const widthAt = (bmi: number, sex: 'male' | 'female', at: number) => halfWidth(bmi, sex, 0, at * 780) + halfWidth(bmi, sex, 1, at * 780);
   it('pás aj boky rastú s BMI bez skokov', () => {
     for (const sex of ['male', 'female'] as const) for (const at of [.36, .44]) {
       let prev = widthAt(13, sex, at);
@@ -86,7 +87,7 @@ describe('postava', () => {
       expect(t).toBeGreaterThanOrEqual(0);
       expect(t).toBeLessThanOrEqual(1);
     }
-    expect(STEPS.map(nearest)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(STEPS.map(b => place(b).i + place(b).t)).toEqual([0, 1, 2, 3, 4, 5]);
     expect(place(24)).toMatchObject({ i: 1, t: 1 });
   });
 });
