@@ -5,6 +5,7 @@ import { guestGuard } from '../guards/guest.guard';
 import { environment } from '../environments/environment';
 
 const pot = () => import('./components/pot/pot').then(m => m.PotComponent);
+const moves = () => import('./components/moves/moves').then(m => m.MovesComponent);
 
 // Každá obrazovka sa sťahuje, až keď ju treba; ostatné si potichu dotiahne PreloadAllModules (app.config.ts).
 export const routes: Routes = [
@@ -22,6 +23,9 @@ export const routes: Routes = [
     { path: 'varim', loadComponent: pot },
     { path: 'hrniec', loadComponent: pot },
     { path: 'en/pot', loadComponent: pot, data: { lang: 'en' } },
+    // ukážky techniky, verejné aj po anglicky
+    { path: 'cviky', loadComponent: moves },
+    { path: 'en/exercises', loadComponent: moves, data: { lang: 'en' } },
     { path: 'review', loadComponent: () => import('./reviews/reviews').then(m => m.Reviews) },
     { path: 'jedalnicek', loadComponent: () => import('./components/jedalnicek/jedalnicek').then(m => m.JedalnicekComponent), canActivate: [AuthGuard] },
     { path: 'training', loadComponent: () => import('./components/training/training').then(m => m.Training), canActivate: [AuthGuard] },

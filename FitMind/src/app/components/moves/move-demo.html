@@ -1,0 +1,43 @@
+@let t = ui();
+@let text = words();
+<div class="stage" [class.is-bad]="bad()">
+  <canvas #stage role="img" [attr.aria-label]="text.name"></canvas>
+  <span class="breath" [attr.data-b]="breath()">{{ t[breath()] }}</span>
+  @if (clip().above) { <span class="view">{{ t.above }}</span> }
+</div>
+
+<div class="controls">
+  <button type="button" class="round" (click)="playing.set(!playing())" [attr.aria-label]="playing() ? t.pause : t.play">
+    <mat-icon aria-hidden="true">{{ playing() ? 'pause' : 'play_arrow' }}</mat-icon>
+  </button>
+  <input type="range" min="0" max="1000" step="10" [value]="at()" (input)="scrub($any($event.target).value)" [attr.aria-label]="t.time" [style.--at]="at() / 10 + '%'">
+  <button type="button" class="pill" [class.active]="slow()" [attr.aria-pressed]="slow()" (click)="slow.set(!slow())">{{ t.slow }}</button>
+</div>
+
+@if (clip().bad) {
+<div class="switch">
+  <button type="button" [class.active]="!bad()" [attr.aria-pressed]="!bad()" (click)="toggleBad(false)"><mat-icon aria-hidden="true">check</mat-icon>{{ t.right }}</button>
+  <button type="button" class="wrong" [class.active]="bad()" [attr.aria-pressed]="bad()" (click)="toggleBad(true)"><mat-icon aria-hidden="true">close</mat-icon>{{ t.wrong }}</button>
+</div>
+}
+
+@if (bad()) {
+<p class="bad-text">{{ text.wrong[0] }}</p>
+} @else {
+<ol class="steps" [attr.aria-label]="t.steps">
+  @for (line of text.steps; track $index) {
+  <li><button type="button" [class.active]="step() === $index" (click)="toStep($index)"><b>{{ $index + 1 }}</b><span>{{ line }}</span></button></li>
+  }
+</ol>
+}
+
+<dl class="muscles">
+  <div><dt>{{ t.main }}</dt><dd class="lit">{{ muscles().main }}</dd></div>
+  @if (muscles().also) { <div><dt>{{ t.also }}</dt><dd>{{ muscles().also }}</dd></div> }
+</dl>
+
+<h3>{{ t.watch }}</h3>
+<ul class="wrongs">
+  @for (line of text.wrong; track $index) { <li><mat-icon aria-hidden="true">close</mat-icon>{{ line }}</li> }
+</ul>
+<p class="note">{{ t.note }}</p>

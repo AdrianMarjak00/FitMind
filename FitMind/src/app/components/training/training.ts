@@ -6,6 +6,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterModule } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 
 import { PaymentService, SubscriptionStatus } from '../../services/payment.service';
@@ -21,6 +22,8 @@ import { ACTIVITIES } from '../../ai/exercise-db';
 import { mondayOf } from '../../ai/meal-planner';
 import { LIMITS, Limit, limitsOf } from '../../ai/limits';
 import { buildWorkoutPlan } from '../../ai/planner';
+import { clipsFor } from '../../moves/find';
+import { openMoves } from '../moves/move-dialog';
 import { dateKey, workoutEntry } from '../../plans/plans';
 
 @Component({
@@ -53,6 +56,7 @@ export class Training implements OnInit, OnDestroy {
   private data = inject(FitDataService);
   private game = inject(GameService);
   private context = signal<CoachContext>({ profile: null, entries: { ...EMPTY_ENTRIES }, now: new Date() });
+  private dialog = inject(MatDialog);
   private now = signal(new Date());
   readonly plan = computed(() => buildWorkoutPlan(this.context(), this.plans.state().train.days || undefined));
 
@@ -62,7 +66,7 @@ export class Training implements OnInit, OnDestroy {
     const today = now.toLocaleDateString('sk-SK', { weekday: 'long' });
     return this.plan().days.map(day => {
       const key = `${week} ${day.day}`, ticks = done[key] || {};
-      const items = day.items.map(item => ({ ...item, done: !!ticks[item.name] }));
+      const items = day.items.map(item => ({ ...item, done: !!ticks[item.name], clips: clipsFor(item.name) }));
       return { ...day, items, key, today: day.day.toLowerCase() === today, count: items.filter(i => i.done).length, minutes: logged[key] || 0 };
     });
   });
@@ -128,6 +132,9 @@ export class Training implements OnInit, OnDestroy {
       this.saving.set(false);
     }
   }
+
+  /** Ukážka techniky; do panela ide aj verzia pre fitko, aj s vlastnou váhou. */
+  show(clips: ReturnType<typeof clipsFor>): void { openMoves(this.dialog, clips); }
 
   tick(key: string, name: string, on: boolean): void { this.plans.tick('done', key, name, on); }
 
