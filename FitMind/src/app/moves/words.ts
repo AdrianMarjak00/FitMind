@@ -292,8 +292,8 @@ export const WORDS: Record<string, Record<Lang, Words>> = {
     en: w('Overhead triceps extension', 'Hold one dumbbell behind your head with both hands, elbows pointing up.', 'Straighten your elbows and press the dumbbell overhead.', 'Lower it slowly behind your head and keep your upper arms still.', 'Arching your lower back.', 'Elbows flare out to the sides.')
   },
   'skull-crusher': {
-    sk: w('Francúzsky tlak v ľahu', 'Ľahni si, činka je nad ramenami a ruky sú vystreté.', 'Ohýbaj len lakte a pomaly spúšťaj činku nad čelo.', 'Vystri lakte, nadlaktia sa nehýbu.', 'Činku spúšťaš rýchlo smerom na tvár.', 'Lakte sa rozbiehajú do strán.'),
-    en: w('Lying triceps extension', 'Lie down with the bar over your shoulders, arms straight.', 'Bend only your elbows and slowly lower the bar above your forehead.', 'Straighten your elbows and keep your upper arms still.', 'Lowering the bar fast toward your face.', 'Elbows flare out to the sides.')
+    sk: w('Francúzsky tlak v ľahu', 'Ľahni si, činka je nad ramenami a ruky sú vystreté.', 'Ohýbaj len lakte a pomaly spúšťaj činku tesne za hlavu.', 'Vystri lakte, nadlaktia sa nehýbu.', 'Činku spúšťaš rýchlo smerom na tvár.', 'Lakte sa rozbiehajú do strán.'),
+    en: w('Lying triceps extension', 'Lie down with the bar over your shoulders, arms straight.', 'Bend only your elbows and slowly lower the bar just behind your head.', 'Straighten your elbows and keep your upper arms still.', 'Lowering the bar fast toward your face.', 'Elbows flare out to the sides.')
   },
   'crunch-cable': {
     sk: w('Skracovačky na kladke', 'Kľakni si pod hornú kladku a lano drž pri hlave.', 'Zaobli trup a ťahaj lakte k stehnám, boky sa nehýbu.', 'Pomaly sa vráť hore.', 'Sadáš si na päty a ťaháš bokmi.', 'Ťaháš rukami namiesto brucha.'),
